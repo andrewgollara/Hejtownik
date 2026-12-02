@@ -5,6 +5,16 @@ Android w Jetpack Compose, iOS w SwiftUI, a pod spodem wspólny rdzeń w Kotlin 
 
 Nie ma żadnego związku z serwisem hejto.pl. Jest tu z miłości do plusów i z nienawiści do wolnych stron.
 
+## Pobierz
+
+Gotowy plik APK na Androida jest w zakładce **Releases**:
+https://github.com/andrewgollara/Hejtownik/releases/latest
+
+Pobierz `Hejtownik-vX.Y.Z.apk` na telefon, otwórz i zezwól na instalację z tego źródła.
+Plik jest budowany automatycznie przez GitHub Actions z kodu w tym repozytorium.
+To wersja podpisana kluczem debug, więc nowszej wersji nie zainstalujesz na starą bez odinstalowania.
+Wersji na iOS nie ma w Releases, bo trzeba ją zbudować samemu w Xcode.
+
 ## Co jest w środku
 
 - `core/` – wspólna logika: API, logowanie, modele, cache
