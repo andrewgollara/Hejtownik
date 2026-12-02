@@ -1,0 +1,42 @@
+{
+  "offset": 0,
+  "limit": 20,
+  "total": 2,
+  "_links": {"self": {"href": "/conversations?offset=0&limit=20"}},
+  "_embedded": {
+    "items": [
+      {
+        "uuid": "c0000000-0000-4000-8000-000000000001",
+        "status": "active",
+        "is_read": false,
+        "created_at": "2026-11-10T09:00:00+01:00",
+        "updated_at": "2026-11-16T10:15:00+01:00",
+        "participants": [
+          {"user": {"username": "anna_test", "current_rank": "Test rank"}, "read_at": "2026-11-16T10:00:00+01:00"},
+          {"user": {"username": "bartek_test", "current_rank": "Test rank"}, "read_at": "2026-11-16T10:15:00+01:00"}
+        ],
+        "last_message": {
+          "uuid": "m0000000-0000-4000-8000-000000000003",
+          "author": {"username": "bartek_test"},
+          "excerpt": "Hej, jestes tam?",
+          "content": "Hej, jestes tam?",
+          "attachments": [],
+          "created_at": "2026-11-16T10:15:00+01:00"
+        },
+        "_links": {"self": {"href": "/conversations/c0000000-0000-4000-8000-000000000001"}}
+      },
+      {
+        "uuid": "c0000000-0000-4000-8000-000000000002",
+        "status": "blocked",
+        "is_read": true,
+        "created_at": "2026-10-01T09:00:00+02:00",
+        "updated_at": "2026-10-02T10:15:00+02:00",
+        "participants": [
+          {"user": {"username": "anna_test"}, "read_at": null},
+          {"user": {"username": "czarek_test"}, "read_at": null}
+        ],
+        "last_message": null
+      }
+    ]
+  }
+}

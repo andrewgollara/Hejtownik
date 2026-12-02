@@ -1,0 +1,167 @@
+{
+ "page": 1,
+ "limit": 3,
+ "pages": 1000,
+ "total": 1000,
+ "_links": {
+  "self": {
+   "href": "/users?orderDir=desc&followed=0&blocked=0&orderBy=u.numFollows&page=1&limit=3"
+  },
+  "first": {
+   "href": "/users?orderDir=desc&followed=0&blocked=0&orderBy=u.numFollows&page=1&limit=3"
+  },
+  "last": {
+   "href": "/users?orderDir=desc&followed=0&blocked=0&orderBy=u.numFollows&page=1000&limit=3"
+  },
+  "next": {
+   "href": "/users?orderDir=desc&followed=0&blocked=0&orderBy=u.numFollows&page=2&limit=3"
+  }
+ },
+ "_embedded": {
+  "items": [
+   {
+    "username": "user_07",
+    "description": "https://x.com/home",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/0000000000000000000000000000003b.jpg",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/0000000000000000000000000000003b.jpg"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-00000000005d"
+    },
+    "background": {
+     "urls": {
+      "400x300": "https://cdn.hejto.pl/uploads/users/images/backgrounds/400x300/0000000000000000000000000000006a.png",
+      "1200x900": "https://cdn.hejto.pl/uploads/users/images/backgrounds/1200x900/0000000000000000000000000000006a.png"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-00000000003c"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_USER"
+    ],
+    "controversial": false,
+    "current_rank": "GURU",
+    "current_color": "#2195f3",
+    "verified": false,
+    "sponsor": false,
+    "ex_sponsor": true,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "donation_link": "https://suppi.pl/aryo",
+    "created_at": "2022-09-29T10:09:47+02:00",
+    "_links": {
+     "self": {
+      "href": "/users/user_07"
+     },
+     "follows": {
+      "href": "/users/user_07/follows"
+     }
+    }
+   },
+   {
+    "username": "hejto",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/0000000000000000000000000000006f.png",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/0000000000000000000000000000006f.png"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-000000000093"
+    },
+    "background": {
+     "urls": {
+      "400x300": "https://cdn.hejto.pl/uploads/users/images/backgrounds/400x300/00000000000000000000000000000033.png",
+      "1200x900": "https://cdn.hejto.pl/uploads/users/images/backgrounds/1200x900/00000000000000000000000000000033.png"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-0000000000a4"
+    },
+    "userbar": {
+     "urls": {
+      "original": "https://cdn.hejto.pl/uploads/users/images/userbars/00000000000000000000000000000024.png"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-00000000005f"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_ADMIN"
+    ],
+    "controversial": false,
+    "current_rank": "Fanatyk",
+    "current_color": "#c90000",
+    "verified": true,
+    "sponsor": true,
+    "ex_sponsor": false,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "donation_link": "https://suppi.pl/hejto",
+    "created_at": "2021-01-28T15:27:54+01:00",
+    "_links": {
+     "self": {
+      "href": "/users/hejto"
+     },
+     "follows": {
+      "href": "/users/hejto/follows"
+     }
+    }
+   },
+   {
+    "username": "user_06",
+    "sex": "female",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/00000000000000000000000000000075.png",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000075.png"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-000000000010"
+    },
+    "background": {
+     "urls": {
+      "400x300": "https://cdn.hejto.pl/uploads/users/images/backgrounds/400x300/00000000000000000000000000000047.jpg",
+      "1200x900": "https://cdn.hejto.pl/uploads/users/images/backgrounds/1200x900/00000000000000000000000000000047.jpg"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-00000000006d"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_USER"
+    ],
+    "controversial": false,
+    "current_rank": "Gruba ryba",
+    "current_color": "#ff1717",
+    "verified": false,
+    "sponsor": false,
+    "ex_sponsor": false,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "created_at": "2022-10-01T20:44:23+02:00",
+    "_links": {
+     "self": {
+      "href": "/users/user_06"
+     },
+     "follows": {
+      "href": "/users/user_06/follows"
+     }
+    }
+   }
+  ]
+ }
+}

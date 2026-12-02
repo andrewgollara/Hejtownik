@@ -1,0 +1,13 @@
+{
+  "offset": 0,
+  "limit": 20,
+  "total": 3,
+  "_links": {"self": {"href": "/conversations/c0000000-0000-4000-8000-000000000001/messages?offset=0&limit=20"}},
+  "_embedded": {
+    "items": [
+      {"uuid": "m0000000-0000-4000-8000-000000000003", "author": {"username": "bartek_test"}, "excerpt": "Hej, jestes tam?", "content": "Hej, jestes tam?", "attachments": [], "created_at": "2026-11-16T10:15:00+01:00"},
+      {"uuid": "m0000000-0000-4000-8000-000000000002", "author": {"username": "anna_test"}, "excerpt": "Zdjecie", "content": "Zdjecie", "attachments": [{"type": "image", "uuid": "a0000000-0000-4000-8000-000000000001"}], "created_at": "2026-11-16T10:05:00+01:00"},
+      {"uuid": "m0000000-0000-4000-8000-000000000001", "author": {"username": "bartek_test"}, "excerpt": "Czesc", "content": "Czesc **Anna**", "attachments": [], "created_at": "2026-11-16T10:00:00+01:00"}
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+name: Hejtownik
+options:
+  bundleIdPrefix: pl.hejtownik
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: pl
+  createIntermediateGroups: true
+  minimumXcodeGenVersion: "2.44.0"
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_ALLOWED: YES
+    CODE_SIGNING_REQUIRED: NO
+    DEVELOPMENT_TEAM: ""
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    COMPILER_INDEX_STORE_ENABLE: NO
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      ENABLE_TESTABILITY: YES
+
+packages:
+  HejtownikCore:
+    path: CorePackage
+
+targets:
+  HejtownikKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: HejtownikKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.hejtownik.kit
+        PRODUCT_NAME: HejtownikKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+        BUILD_LIBRARY_FOR_DISTRIBUTION: NO
+
+  Hejtownik:
+    type: application
+    platform: iOS
+    sources:
+      - path: Hejtownik
+    dependencies:
+      - target: HejtownikKit
+      - package: HejtownikCore
+        product: HejtownikCore
+    info:
+      path: Hejtownik/Info.plist
+      properties:
+        CFBundleDisplayName: Hejtownik
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        CFBundleDevelopmentRegion: pl
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSupportsIndirectInputEvents: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.hejtownik.ios
+        PRODUCT_NAME: Hejtownik
+
+  HejtownikKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: HejtownikKitTests
+    dependencies:
+      - target: HejtownikKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.hejtownik.kit.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Hejtownik:
+    build:
+      targets:
+        Hejtownik: all
+        HejtownikKit: all
+        HejtownikKitTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - name: HejtownikKitTests
+          parallelizable: false

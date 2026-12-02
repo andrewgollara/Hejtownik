@@ -1,0 +1,185 @@
+package pl.hejtownik.android.nav
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import androidx.navigation3.runtime.NavKey
+import pl.hejtownik.android.R
+import pl.hejtownik.android.feed.FeedTypeFilter
+import pl.hejtownik.android.feed.FeedView
+
+@Immutable
+sealed interface DrawerTarget {
+
+    data class FeedViewOf(val view: FeedView, val typeFilter: FeedTypeFilter? = null) : DrawerTarget
+
+    data object Search : DrawerTarget
+
+    data object Videos : DrawerTarget
+
+    data object UsersDirectory : DrawerTarget
+
+    data object Reports : DrawerTarget
+
+    data object ChristmasGift : DrawerTarget
+
+    data object Notifications : DrawerTarget
+
+    data object Messages : DrawerTarget
+
+    data object Profile : DrawerTarget
+
+    data object Settings : DrawerTarget
+
+    data object About : DrawerTarget
+
+    data object LoreLibrary : DrawerTarget
+}
+
+sealed interface TypeRequest {
+
+    data object UseAccountDefault : TypeRequest
+
+    data class Pick(val filter: FeedTypeFilter) : TypeRequest
+}
+
+data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.UseAccountDefault) {
+
+    val pickedType: FeedTypeFilter? get() = (type as? TypeRequest.Pick)?.filter
+}
+
+val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
+
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, LoreBook, Settings, Info, Users, Reports, Gift }
+
+enum class DrawerBadge { Notifications, Messages }
+
+@Immutable
+data class DrawerCounts(val notifications: Int = 0, val messages: Int = 0) {
+    fun of(badge: DrawerBadge): Int = when (badge) {
+        DrawerBadge.Notifications -> notifications
+        DrawerBadge.Messages -> messages
+    }
+}
+
+@Immutable
+data class DrawerEntry(
+    val target: DrawerTarget,
+    @StringRes val label: Int,
+    val icon: DrawerIcon,
+    val badge: DrawerBadge? = null,
+)
+
+@Immutable
+data class DrawerSection(@StringRes val title: Int, val entries: List<DrawerEntry>)
+
+val drawerSections: List<DrawerSection> = listOf(
+    DrawerSection(
+        R.string.drawer_section_my,
+        listOf(
+            DrawerEntry(DrawerTarget.Profile, R.string.title_profile, DrawerIcon.Person),
+            DrawerEntry(DrawerTarget.Messages, R.string.title_messages, DrawerIcon.Messages, badge = DrawerBadge.Messages),
+            DrawerEntry(DrawerTarget.Notifications, R.string.title_notifications, DrawerIcon.Notifications, badge = DrawerBadge.Notifications),
+            DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Saved), R.string.feed_view_saved, DrawerIcon.Saved),
+            DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Followed), R.string.feed_view_followed, DrawerIcon.Followed),
+        ),
+    ),
+    DrawerSection(
+        R.string.drawer_section_discover,
+        listOf(
+            DrawerEntry(DrawerTarget.Search, R.string.drawer_search, DrawerIcon.Search),
+            DrawerEntry(DrawerTarget.UsersDirectory, R.string.drawer_users, DrawerIcon.Users),
+            DrawerEntry(DrawerLinks, R.string.feed_type_link, DrawerIcon.Link),
+            DrawerEntry(DrawerTarget.Videos, R.string.drawer_videos, DrawerIcon.Video),
+        ),
+    ),
+)
+
+val moderationDrawerSection: DrawerSection = DrawerSection(
+    R.string.drawer_section_moderation,
+    listOf(DrawerEntry(DrawerTarget.Reports, R.string.drawer_reports, DrawerIcon.Reports)),
+)
+
+fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false): List<DrawerSection> =
+    drawerSections + listOfNotNull(if (gift) giftDrawerSection else null, if (moderator) moderationDrawerSection else null)
+
+val giftDrawerSection: DrawerSection = DrawerSection(
+    R.string.drawer_section_gift,
+    listOf(DrawerEntry(DrawerTarget.ChristmasGift, R.string.gift_title, DrawerIcon.Gift)),
+)
+
+val drawerPinnedSection: DrawerSection = DrawerSection(
+    R.string.drawer_section_app,
+    listOf(
+        DrawerEntry(DrawerTarget.LoreLibrary, R.string.drawer_lore, DrawerIcon.LoreBook),
+        DrawerEntry(DrawerTarget.Settings, R.string.settings_open, DrawerIcon.Settings),
+        DrawerEntry(DrawerTarget.About, R.string.settings_about_app, DrawerIcon.Info),
+    ),
+)
+
+object MainDrawer {
+
+    fun select(backStack: MutableList<NavKey>, target: DrawerTarget): FeedRequest? = when (target) {
+        is DrawerTarget.FeedViewOf -> {
+            MainBackStack.selectTopLevel(backStack, MainDestination.Feed)
+            FeedRequest(target.view, target.typeFilter?.let(TypeRequest::Pick) ?: TypeRequest.UseAccountDefault)
+        }
+        DrawerTarget.Search -> {
+            MainBackStack.openSearch(backStack)
+            null
+        }
+        DrawerTarget.Videos -> {
+            MainBackStack.openVideoFeed(backStack)
+            null
+        }
+        DrawerTarget.UsersDirectory -> {
+            MainBackStack.openUsersDirectory(backStack)
+            null
+        }
+        DrawerTarget.ChristmasGift -> {
+            MainBackStack.openChristmasGift(backStack)
+            null
+        }
+        DrawerTarget.Reports -> {
+            MainBackStack.openReports(backStack)
+            null
+        }
+        DrawerTarget.Notifications -> {
+            MainBackStack.selectTopLevel(backStack, MainDestination.Notifications)
+            null
+        }
+        DrawerTarget.Profile -> {
+            MainBackStack.selectTopLevel(backStack, MainDestination.Profile)
+            null
+        }
+        DrawerTarget.Settings -> {
+            MainBackStack.openSettings(backStack)
+            null
+        }
+        DrawerTarget.Messages -> {
+            MainBackStack.openMessages(backStack)
+            null
+        }
+        DrawerTarget.LoreLibrary -> {
+            MainBackStack.openLoreGuide(backStack)
+            null
+        }
+        DrawerTarget.About -> {
+            MainBackStack.openAbout(backStack)
+            null
+        }
+    }
+
+    fun selectedTarget(
+        backStack: List<NavKey>,
+        shownFeedView: FeedView,
+        shownTypePick: FeedTypeFilter? = null,
+    ): DrawerTarget? {
+        if (!MainBackStack.showsShellChrome(backStack)) return null
+        return when (MainBackStack.currentTopLevel(backStack)) {
+            MainDestination.Feed ->
+                if (shownFeedView == FeedView.Homepage && shownTypePick == FeedTypeFilter.Link) DrawerLinks else DrawerTarget.FeedViewOf(shownFeedView)
+            MainDestination.Notifications -> DrawerTarget.Notifications
+            MainDestination.Profile -> DrawerTarget.Profile
+        }
+    }
+}

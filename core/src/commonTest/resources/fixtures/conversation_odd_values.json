@@ -1,0 +1,13 @@
+{
+  "offset": 0,
+  "limit": 10,
+  "total": 4,
+  "_embedded": {
+    "items": [
+      {"uuid": "c-odd-1", "status": "muted-by-future-version", "is_read": "maybe", "created_at": "not a date", "updated_at": 17, "participants": [{"user": null, "read_at": "nope"}, {"user": {"username": "bartek_test"}}, "junk"], "last_message": []},
+      {"uuid": "c-odd-2", "status": null, "participants": {}, "last_message": {"uuid": "m-odd-1", "author": [], "content": ["not", "text"], "excerpt": 42, "attachments": [{"type": "image", "uuid": "a-1"}, {"type": "hologram", "uuid": "a-2"}, {"type": "video"}, "junk", {"type": null, "uuid": "a-3"}], "created_at": "also not a date"}},
+      {"uuid": "c-odd-3", "status": "leaved", "is_read": false, "participants": [{"user": {"username": "anna_test"}}], "unknown_future_key": {"a": 1}},
+      {"uuid": "c-odd-4", "status": "archived", "is_read": true, "participants": {"1": {"user": {"username": "bartek_test"}}, "0": {"user": {"username": "anna_test"}}}}
+    ]
+  }
+}

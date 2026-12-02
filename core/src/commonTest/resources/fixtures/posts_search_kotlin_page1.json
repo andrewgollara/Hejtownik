@@ -1,0 +1,515 @@
+{
+  "page": 1,
+  "limit": 10,
+  "pages": 12,
+  "total": 120,
+  "_links": {
+    "self": {
+      "href": "/search?q=kotlin&type=post&orderBy=relevance&period=all&page=1&limit=10"
+    },
+    "first": {
+      "href": "/search?q=kotlin&type=post&orderBy=relevance&period=all&page=1&limit=10"
+    },
+    "last": {
+      "href": "/search?q=kotlin&type=post&orderBy=relevance&period=all&page=12&limit=10"
+    },
+    "next": {
+      "href": "/search?q=kotlin&type=post&orderBy=relevance&period=all&page=2&limit=10"
+    }
+  },
+  "_embedded": {
+    "items": [
+      {
+        "title": "Opłaca się jeszcze używać javy skoro mamy Kotlin? #java #kotlin",
+        "content": "Opłaca się jeszcze używać javy skoro mamy Kotlin? [\\#java](https://www.hejto.pl/tag/java) [\\#kotlin](https://www.hejto.pl/tag/kotlin)",
+        "content_plain": "Opłaca się jeszcze używać javy skoro mamy Kotlin? #java #kotlin",
+        "excerpt": "Opłaca się jeszcze używać javy skoro mamy Kotlin? #java #kotlin",
+        "images": [],
+        "content_links": [],
+        "comments": [],
+        "type": "discussion",
+        "slug": "oplaca-sie-jeszcze-uzywac-javy-skoro-mamy-kotlin-java-kotlin",
+        "status": "published",
+        "hot": false,
+        "community": {
+          "name": "Programowanie",
+          "slug": "programowanie",
+          "status": "active",
+          "post_types": [
+            "discussion",
+            "link",
+            "article"
+          ],
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/communities/images/avatars/100x100/0000000000000000000000000000004a.jpg",
+              "250x250": "https://cdn.hejto.pl/uploads/communities/images/avatars/250x250/0000000000000000000000000000004a.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000021"
+          },
+          "background": {
+            "urls": {
+              "400x300": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/400x300/00000000000000000000000000000028.jpg",
+              "1200x900": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/1200x900/00000000000000000000000000000028.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000011"
+          },
+          "primitive": false,
+          "controversial": false,
+          "nsfw": false,
+          "war_content": false,
+          "category": {
+            "name": "Technologia",
+            "slug": "technologia",
+            "num_posts": 2700,
+            "primary_color": "#272d75"
+          },
+          "num_members": 0,
+          "num_posts": 0,
+          "is_member": false,
+          "is_blocked": false,
+          "primary_color": "#272d75",
+          "updated_at": "2021-04-08T20:14:30+02:00",
+          "_links": {
+            "self": {
+              "href": "/communities/programowanie"
+            }
+          }
+        },
+        "author": {
+          "username": "user_17",
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/0000000000000000000000000000000f.jpg",
+              "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/0000000000000000000000000000000f.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000006"
+          },
+          "status": "active",
+          "roles": [
+            "ROLE_USER"
+          ],
+          "controversial": false,
+          "current_rank": "Osobistość",
+          "current_color": "#fe999c",
+          "verified": false,
+          "sponsor": false,
+          "ex_sponsor": false,
+          "num_follows": 1,
+          "num_posts": 0,
+          "num_comments": 0,
+          "num_community_members": 0,
+          "is_followed": false,
+          "is_blocked": false,
+          "created_at": "2023-02-04T14:51:44+01:00",
+          "_links": {
+            "self": {
+              "href": "/users/user_17"
+            },
+            "follows": {
+              "href": "/users/user_17/follows"
+            }
+          }
+        },
+        "tags": [
+          {
+            "name": "java",
+            "controversial": false,
+            "war_content": false,
+            "nsfw": false,
+            "num_follows": 22,
+            "num_posts": 55,
+            "is_followed": false,
+            "is_blocked": false,
+            "_links": {
+              "self": {
+                "href": "/tags/java"
+              },
+              "follows": {
+                "href": "/tags/java/follows"
+              },
+              "blocks": {
+                "href": "/tags/java/blocks"
+              }
+            }
+          },
+          {
+            "name": "kotlin",
+            "controversial": false,
+            "war_content": false,
+            "nsfw": false,
+            "num_follows": 1,
+            "num_posts": 10,
+            "is_followed": false,
+            "is_blocked": false,
+            "_links": {
+              "self": {
+                "href": "/tags/kotlin"
+              },
+              "follows": {
+                "href": "/tags/kotlin/follows"
+              },
+              "blocks": {
+                "href": "/tags/kotlin/blocks"
+              }
+            }
+          }
+        ],
+        "nsfw": false,
+        "controversial": false,
+        "explicit_language": false,
+        "war_content": false,
+        "masked": false,
+        "num_likes": 4,
+        "num_comments": 13,
+        "num_favorites": 0,
+        "num_follows": 0,
+        "is_liked": false,
+        "is_commented": false,
+        "is_favorited": false,
+        "is_followed": false,
+        "uuid": "00000000-0000-4000-8000-00000000007b",
+        "comments_enabled": true,
+        "favorites_enabled": true,
+        "likes_enabled": true,
+        "reports_enabled": false,
+        "shares_enabled": true,
+        "created_at": "2024-11-21T13:31:59+01:00",
+        "discr": "discussion",
+        "_links": {
+          "self": {
+            "href": "/posts/oplaca-sie-jeszcze-uzywac-javy-skoro-mamy-kotlin-java-kotlin"
+          },
+          "comments": {
+            "href": "/posts/oplaca-sie-jeszcze-uzywac-javy-skoro-mamy-kotlin-java-kotlin/comments"
+          },
+          "likes": {
+            "href": "/posts/oplaca-sie-jeszcze-uzywac-javy-skoro-mamy-kotlin-java-kotlin/likes"
+          },
+          "favorites": {
+            "href": "/posts/oplaca-sie-jeszcze-uzywac-javy-skoro-mamy-kotlin-java-kotlin/favorites"
+          }
+        }
+      },
+      {
+        "title": "SpotiFlyer: Kotlin Multiplatform pobieraczka do spotify,soundcloud, gaana, yt, ytmusic",
+        "content": "Kotlin Multiplatform Music Downloader, Supports Spotify / Gaana / Youtube Music / Jio Saavn / SoundCloud. ...",
+        "content_plain": "Kotlin Multiplatform Music Downloader, Supports Spotify / Gaana / Youtube Music / Jio Saavn / SoundCloud. ...",
+        "excerpt": "Kotlin Multiplatform Music Downloader, Supports Spotify / Gaana / Youtube Music / Jio Saavn / SoundCloud. ...",
+        "images": [
+          {
+            "urls": {
+              "250x250": "https://cdn.hejto.pl/uploads/posts/images/250x250/00000000000000000000000000000010.png",
+              "500x500": "https://cdn.hejto.pl/uploads/posts/images/500x500/00000000000000000000000000000010.png",
+              "1200x900": "https://cdn.hejto.pl/uploads/posts/images/1200x900/00000000000000000000000000000010.png"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-00000000001b",
+            "position": 1
+          }
+        ],
+        "content_links": [],
+        "comments": [],
+        "type": "link",
+        "slug": "spotiflyer-kotlin-multiplatform-pobieraczka-do-spotify-soundcloud-gaana-yt-ytmus",
+        "status": "published",
+        "hot": false,
+        "community": {
+          "name": "Technologia",
+          "slug": "technologia",
+          "status": "active",
+          "post_types": [
+            "discussion",
+            "link",
+            "article"
+          ],
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/communities/images/avatars/100x100/00000000000000000000000000000005.jpg",
+              "250x250": "https://cdn.hejto.pl/uploads/communities/images/avatars/250x250/00000000000000000000000000000005.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-00000000009b"
+          },
+          "background": {
+            "urls": {
+              "400x300": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/400x300/00000000000000000000000000000037.jpg",
+              "1200x900": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/1200x900/00000000000000000000000000000037.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-00000000005e"
+          },
+          "primitive": false,
+          "controversial": false,
+          "nsfw": false,
+          "war_content": false,
+          "category": {
+            "name": "Technologia",
+            "slug": "technologia",
+            "num_posts": 2700,
+            "primary_color": "#272d75"
+          },
+          "num_members": 0,
+          "num_posts": 0,
+          "is_member": false,
+          "is_blocked": false,
+          "primary_color": "#272d75",
+          "updated_at": "2021-04-08T20:16:54+02:00",
+          "_links": {
+            "self": {
+              "href": "/communities/technologia"
+            }
+          }
+        },
+        "author": {
+          "username": "user_32",
+          "description": "Siemanko",
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/00000000000000000000000000000013.jpg",
+              "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000013.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000036"
+          },
+          "background": {
+            "urls": {
+              "400x300": "https://cdn.hejto.pl/uploads/users/images/backgrounds/400x300/0000000000000000000000000000005a.jpg",
+              "1200x900": "https://cdn.hejto.pl/uploads/users/images/backgrounds/1200x900/0000000000000000000000000000005a.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000073"
+          },
+          "status": "active",
+          "roles": [
+            "ROLE_USER"
+          ],
+          "controversial": false,
+          "current_rank": "Kosmonauta",
+          "current_color": "#ff4e00",
+          "verified": false,
+          "sponsor": false,
+          "ex_sponsor": false,
+          "num_follows": 11,
+          "num_posts": 0,
+          "num_comments": 0,
+          "num_community_members": 0,
+          "is_followed": false,
+          "is_blocked": false,
+          "created_at": "2023-01-18T23:06:52+01:00",
+          "_links": {
+            "self": {
+              "href": "/users/user_32"
+            },
+            "follows": {
+              "href": "/users/user_32/follows"
+            }
+          }
+        },
+        "tags": [],
+        "nsfw": false,
+        "controversial": false,
+        "explicit_language": false,
+        "war_content": false,
+        "masked": false,
+        "num_likes": 6,
+        "num_comments": 5,
+        "num_favorites": 1,
+        "num_follows": 0,
+        "is_liked": false,
+        "is_commented": false,
+        "is_favorited": false,
+        "is_followed": false,
+        "uuid": "00000000-0000-4000-8000-00000000007f",
+        "comments_enabled": true,
+        "favorites_enabled": true,
+        "likes_enabled": true,
+        "reports_enabled": false,
+        "shares_enabled": true,
+        "created_at": "2023-01-19T21:23:01+01:00",
+        "discr": "link",
+        "link": "https://github.com/Shabinder/SpotiFlyer",
+        "_links": {
+          "self": {
+            "href": "/posts/spotiflyer-kotlin-multiplatform-pobieraczka-do-spotify-soundcloud-gaana-yt-ytmus"
+          },
+          "comments": {
+            "href": "/posts/spotiflyer-kotlin-multiplatform-pobieraczka-do-spotify-soundcloud-gaana-yt-ytmus/comments"
+          },
+          "likes": {
+            "href": "/posts/spotiflyer-kotlin-multiplatform-pobieraczka-do-spotify-soundcloud-gaana-yt-ytmus/likes"
+          },
+          "favorites": {
+            "href": "/posts/spotiflyer-kotlin-multiplatform-pobieraczka-do-spotify-soundcloud-gaana-yt-ytmus/favorites"
+          }
+        }
+      },
+      {
+        "title": "To co Kotlin i Swift/Flutt? @hejto kiedy dokumentacja api? Jak juz cos robicie to zrobcie to porzadnie. (GDZIE PIZZA)",
+        "content": "To co Kotlin i Swift/Flutt? @hejto kiedy dokumentacja api? Jak juz cos robicie to zrobcie to porzadnie. (GDZIE PIZZA)",
+        "content_plain": "To co Kotlin i Swift/Flutt? @hejto kiedy dokumentacja api? Jak juz cos robicie to zrobcie to porzadnie. (GDZIE PIZZA)",
+        "excerpt": "To co Kotlin i Swift/Flutt? @hejto kiedy dokumentacja api? Jak juz cos robicie to zrobcie to porzadnie. (GDZIE PIZZA)",
+        "images": [],
+        "content_links": [],
+        "comments": [],
+        "type": "discussion",
+        "slug": "to-co-kotlin-i-swift-flutt-hejto-kiedy-dokumentacja-api-jak-juz-cos-robicie-to-z",
+        "status": "published",
+        "hot": false,
+        "community": {
+          "name": "Hydepark",
+          "slug": "hydepark",
+          "status": "active",
+          "post_types": [
+            "discussion",
+            "link",
+            "article"
+          ],
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/communities/images/avatars/100x100/00000000000000000000000000000009.jpg",
+              "250x250": "https://cdn.hejto.pl/uploads/communities/images/avatars/250x250/00000000000000000000000000000009.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-00000000000c"
+          },
+          "background": {
+            "urls": {
+              "400x300": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/400x300/00000000000000000000000000000034.jpg",
+              "1200x900": "https://cdn.hejto.pl/uploads/communities/images/backgrounds/1200x900/00000000000000000000000000000034.jpg"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000081"
+          },
+          "primitive": true,
+          "controversial": false,
+          "nsfw": false,
+          "war_content": false,
+          "category": {
+            "name": "Hydepark",
+            "slug": "hydepark",
+            "num_posts": 12475,
+            "primary_color": "#7c25ce"
+          },
+          "num_members": 0,
+          "num_posts": 0,
+          "is_member": false,
+          "is_blocked": false,
+          "primary_color": "#7c25ce",
+          "updated_at": "2021-04-08T20:15:26+02:00",
+          "_links": {
+            "self": {
+              "href": "/communities/hydepark"
+            }
+          }
+        },
+        "author": {
+          "username": "user_04",
+          "description": "Tak, jestem opiniotworca bez opini, pseudo specjalista od Niemiec",
+          "avatar": {
+            "urls": {
+              "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/00000000000000000000000000000020.png",
+              "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000020.png"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-000000000087"
+          },
+          "background": {
+            "urls": {
+              "400x300": "https://cdn.hejto.pl/uploads/users/images/backgrounds/400x300/0000000000000000000000000000001d.png",
+              "1200x900": "https://cdn.hejto.pl/uploads/users/images/backgrounds/1200x900/0000000000000000000000000000001d.png"
+            },
+            "type": "image",
+            "uuid": "00000000-0000-4000-8000-00000000003e"
+          },
+          "status": "active",
+          "roles": [
+            "ROLE_USER"
+          ],
+          "controversial": false,
+          "current_rank": "Kosmonauta",
+          "current_color": "#ff4e00",
+          "verified": false,
+          "sponsor": false,
+          "ex_sponsor": false,
+          "num_follows": 9,
+          "num_posts": 0,
+          "num_comments": 0,
+          "num_community_members": 0,
+          "is_followed": false,
+          "is_blocked": false,
+          "created_at": "2021-01-28T19:53:23+01:00",
+          "_links": {
+            "self": {
+              "href": "/users/user_04"
+            },
+            "follows": {
+              "href": "/users/user_04/follows"
+            }
+          }
+        },
+        "tags": [
+          {
+            "name": "amozeappka",
+            "controversial": false,
+            "war_content": false,
+            "nsfw": false,
+            "num_follows": 0,
+            "num_posts": 1,
+            "is_followed": false,
+            "is_blocked": false,
+            "_links": {
+              "self": {
+                "href": "/tags/amozeappka"
+              },
+              "follows": {
+                "href": "/tags/amozeappka/follows"
+              },
+              "blocks": {
+                "href": "/tags/amozeappka/blocks"
+              }
+            }
+          }
+        ],
+        "nsfw": false,
+        "controversial": false,
+        "explicit_language": false,
+        "war_content": false,
+        "masked": false,
+        "num_likes": 2,
+        "num_comments": 2,
+        "num_favorites": 0,
+        "num_follows": 0,
+        "is_liked": false,
+        "is_commented": false,
+        "is_favorited": false,
+        "is_followed": false,
+        "uuid": "00000000-0000-4000-8000-00000000003b",
+        "comments_enabled": true,
+        "favorites_enabled": true,
+        "likes_enabled": true,
+        "reports_enabled": false,
+        "shares_enabled": true,
+        "created_at": "2022-02-22T10:45:27+01:00",
+        "discr": "discussion",
+        "_links": {
+          "self": {
+            "href": "/posts/to-co-kotlin-i-swift-flutt-hejto-kiedy-dokumentacja-api-jak-juz-cos-robicie-to-z"
+          },
+          "comments": {
+            "href": "/posts/to-co-kotlin-i-swift-flutt-hejto-kiedy-dokumentacja-api-jak-juz-cos-robicie-to-z/comments"
+          },
+          "likes": {
+            "href": "/posts/to-co-kotlin-i-swift-flutt-hejto-kiedy-dokumentacja-api-jak-juz-cos-robicie-to-z/likes"
+          },
+          "favorites": {
+            "href": "/posts/to-co-kotlin-i-swift-flutt-hejto-kiedy-dokumentacja-api-jak-juz-cos-robicie-to-z/favorites"
+          }
+        }
+      }
+    ]
+  }
+}

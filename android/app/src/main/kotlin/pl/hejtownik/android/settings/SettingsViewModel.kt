@@ -1,0 +1,251 @@
+package pl.hejtownik.android.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import pl.hejtownik.android.feed.FeedError
+import pl.hejtownik.android.feed.toFeedError
+import pl.hejtownik.android.interact.InteractionRunner
+import pl.hejtownik.android.interact.Toggle
+import pl.hejtownik.android.interact.WriteKind
+import pl.hejtownik.android.profile.ViewerAccount
+import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.community.CommunityPick
+import pl.hejtownik.core.api.ApiResult
+import pl.hejtownik.core.auth.SessionManager
+import pl.hejtownik.core.auth.SessionState
+import pl.hejtownik.core.model.AccountFlag
+import pl.hejtownik.core.model.AccountSettings
+import pl.hejtownik.core.model.DefaultPostType
+import pl.hejtownik.core.model.DefaultSort
+import pl.hejtownik.core.repo.AccountSettingsChange
+import pl.hejtownik.core.repo.AccountSettingsRepository
+import pl.hejtownik.designsystem.theme.AvatarShape
+import pl.hejtownik.designsystem.theme.CardDensity
+import pl.hejtownik.designsystem.theme.CornerStyle
+import pl.hejtownik.designsystem.theme.HejtoPalette
+
+sealed interface AccountPanel {
+
+    data object Guest : AccountPanel
+
+    data object Loading : AccountPanel
+
+    data class Failed(val error: FeedError) : AccountPanel
+
+    data class Ready(val settings: AccountSettings) : AccountPanel
+}
+
+data class SettingsUiState(
+    val local: LocalSettings = LocalSettings(),
+    val accountName: String? = null,
+    val account: AccountPanel = AccountPanel.Guest,
+    val passwordStored: Boolean = false,
+    val versionHint: Int? = null,
+    val viewer: ViewerAccount? = null,
+    val messaging: MessagingPanel = MessagingPanel(),
+)
+
+class SettingsViewModel(
+    private val accountSettings: AccountSettingsRepository,
+    private val sessionManager: SessionManager,
+    private val local: LocalSettingsStore,
+    private val viewer: ViewerStore,
+    private val runner: InteractionRunner,
+    private val tapCounter: SecretTapCounter = SecretTapCounter(),
+    private val nowMillis: () -> Long = { pl.hejtownik.android.clock.uptimeMillis() },
+    private val reportAccount: (AccountSettings) -> Unit = {},
+) : ViewModel() {
+
+    private var sessionName: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
+
+    private val _state = MutableStateFlow(
+        SettingsUiState(
+            local = local.settings.value,
+            accountName = nameOfAccount(),
+            account = if (sessionName != null) AccountPanel.Loading else AccountPanel.Guest,
+            viewer = viewer.account.value,
+        ),
+    )
+    val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var hintJob: Job? = null
+
+    init {
+        viewModelScope.launch { local.settings.collect { settings -> _state.update { it.copy(local = settings) } } }
+        viewModelScope.launch {
+            _state.map { (it.account as? AccountPanel.Ready)?.settings }.filterNotNull().distinctUntilChanged().collect(reportAccount)
+        }
+        viewModelScope.launch { viewer.account.collect { account -> _state.update { it.copy(viewer = account) } } }
+        viewModelScope.launch { viewer.username.collect { _state.update { it.copy(accountName = nameOfAccount()) } } }
+        viewModelScope.launch {
+
+            sessionManager.state.map { (it as? SessionState.LoggedIn)?.username }.distinctUntilChanged().collect { username ->
+                sessionName = username
+                if (username == null) {
+                    loadJob?.cancel()
+                    _state.update { it.copy(account = AccountPanel.Guest, accountName = null, passwordStored = false) }
+                } else {
+                    _state.update { it.copy(accountName = nameOfAccount()) }
+                    load()
+                    _state.update { it.copy(passwordStored = sessionManager.hasStoredPassword()) }
+                }
+            }
+        }
+    }
+
+    private fun nameOfAccount(): String? = sessionName?.let { viewer.username.value ?: it }
+
+    fun setTheme(choice: ThemeChoice) = local.update { it.copy(theme = choice) }
+
+    fun setDynamicColor(on: Boolean) = local.update { it.copy(dynamicColor = on) }
+
+    fun setPreviewsFromOtherSites(on: Boolean) = local.update { it.copy(previewsFromOtherSites = on) }
+
+    fun setHomeView(choice: HomeChoice) = local.update { it.copy(homeView = choice) }
+
+    fun setDefaultCommunity(pick: CommunityPick?) = local.update { it.copy(defaultCommunity = pick) }
+
+    fun setFontSize(choice: FontSizeChoice) = local.update { it.copy(fontSize = choice) }
+
+    fun setInterfaceSize(choice: InterfaceSizeChoice) = local.update { it.copy(interfaceSize = choice) }
+
+    fun setPalette(palette: HejtoPalette) = local.update { it.copy(dynamicColor = false, look = it.look.copy(palette = palette)) }
+
+    fun setCardDensity(density: CardDensity) = local.update { it.copy(look = it.look.copy(density = density)) }
+
+    fun setCornerStyle(corners: CornerStyle) = local.update { it.copy(look = it.look.copy(corners = corners)) }
+
+    fun setAvatarShape(shape: AvatarShape) = local.update { it.copy(look = it.look.copy(avatarShape = shape)) }
+
+    fun setShowCounters(on: Boolean) = local.update { it.copy(look = it.look.copy(showCounters = on)) }
+
+    fun setShowRankBadges(on: Boolean) = local.update { it.copy(look = it.look.copy(showRankBadges = on)) }
+
+    fun setBannerSource(source: BannerSource) = local.update { it.copy(bannerSource = source) }
+
+    fun resetAppearance() = local.update { it.withDefaultAppearance() }
+
+    fun retry() = load()
+
+    fun setFlag(flag: AccountFlag, value: Boolean, onRequireLogin: () -> Unit) = change(
+        key = flag.wire,
+        current = { it.get(flag) },
+        set = { settings, wanted -> settings.with(flag, wanted) },
+        wanted = value,
+        change = AccountSettingsChange.flag(flag, value),
+        onRequireLogin = onRequireLogin,
+    )
+
+    fun setDefaultSort(sort: DefaultSort, onRequireLogin: () -> Unit) {
+        if (sort == DefaultSort.Unknown) return
+        change(
+            key = "default_sort",
+            current = { it.defaultSort },
+            set = { settings, wanted -> settings.copy(defaultSort = wanted) },
+            wanted = sort,
+            change = AccountSettingsChange.defaultSort(sort),
+            onRequireLogin = onRequireLogin,
+        )
+    }
+
+    fun setDefaultPostType(type: DefaultPostType, onRequireLogin: () -> Unit) {
+        if (type == DefaultPostType.Unknown) return
+        change(
+            key = "default_post_type",
+            current = { it.defaultPostType },
+            set = { settings, wanted -> settings.copy(defaultPostType = wanted) },
+            wanted = type,
+            change = AccountSettingsChange.defaultPostType(type),
+            onRequireLogin = onRequireLogin,
+        )
+    }
+
+    fun forgetPassword() {
+        viewModelScope.launch {
+            sessionManager.forgetPassword()
+            _state.update { it.copy(passwordStored = sessionManager.hasStoredPassword()) }
+        }
+    }
+
+    fun onVersionTap(): SecretTap {
+        val tap = tapCounter.tap(nowMillis())
+        hintJob?.cancel()
+        val hint = (tap as? SecretTap.Countdown)?.remaining
+        _state.update { it.copy(versionHint = hint) }
+        if (hint != null) {
+            hintJob = viewModelScope.launch {
+                delay(tapCounter.maxGapMillis)
+                _state.update { it.copy(versionHint = null) }
+            }
+        }
+        return tap
+    }
+
+    private fun load() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(account = AccountPanel.Loading) }
+            val answer = accountSettings.settings()
+            _state.update {
+                it.copy(
+                    account = when (answer) {
+                        is ApiResult.Ok -> AccountPanel.Ready(answer.value)
+                        is ApiResult.Err -> AccountPanel.Failed(answer.error.toFeedError())
+                    },
+                )
+            }
+        }
+    }
+
+    private fun <T> change(
+        key: String,
+        current: (AccountSettings) -> T,
+        set: (AccountSettings, T) -> AccountSettings,
+        wanted: T,
+        change: AccountSettingsChange,
+        onRequireLogin: () -> Unit,
+    ) {
+        var putBack: ((AccountSettings) -> AccountSettings)? = null
+        runner.run(
+            Toggle(
+                key = "setting:$key",
+                what = WriteKind.Setting,
+                target = key,
+                wantsOn = false,
+                onRequireLogin = onRequireLogin,
+                applyOptimistic = apply@{
+                    val ready = _state.value.account as? AccountPanel.Ready ?: return@apply false
+                    val before = current(ready.settings)
+                    if (before == wanted) return@apply false
+                    putBack = { settings -> set(settings, before) }
+                    _state.update { it.copy(account = AccountPanel.Ready(set(ready.settings, wanted))) }
+                    true
+                },
+                rollback = {
+                    _state.update { state ->
+                        val ready = state.account as? AccountPanel.Ready
+                        val restore = putBack
+                        if (ready != null && restore != null && current(ready.settings) == wanted) state.copy(account = AccountPanel.Ready(restore(ready.settings))) else state
+                    }
+                },
+                write = { accountSettings.update(change) },
+                alreadySoCounts = false,
+            ),
+        )
+    }
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
+    }
+}

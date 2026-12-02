@@ -1,0 +1,61 @@
+package pl.hejtownik.android.settings
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import pl.hejtownik.android.community.CommunityPick
+import pl.hejtownik.android.community.withRecent
+import pl.hejtownik.designsystem.theme.HejtoLook
+
+enum class ThemeChoice(val stored: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark"),
+    ;
+
+    fun isDark(systemDark: Boolean): Boolean = when (this) {
+        System -> systemDark
+        Light -> false
+        Dark -> true
+    }
+
+    companion object {
+
+        fun fromStored(value: String?): ThemeChoice = entries.firstOrNull { it.stored == value } ?: System
+    }
+}
+
+data class LocalSettings(
+    val theme: ThemeChoice = ThemeChoice.System,
+    val dynamicColor: Boolean = false,
+    val previewsFromOtherSites: Boolean = false,
+    val homeView: HomeChoice = HomeChoice.Account,
+    val fontSize: FontSizeChoice = FontSizeChoice.System,
+    val interfaceSize: InterfaceSizeChoice = InterfaceSizeChoice.Normal,
+    val look: HejtoLook = HejtoLook.Default,
+    val bannerSource: BannerSource = BannerSource.Own,
+    val defaultCommunity: CommunityPick? = null,
+    val recentCommunities: List<CommunityPick> = emptyList(),
+    val messaging: MessagingSettings = MessagingSettings(),
+) {
+
+    fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()
+
+    fun pinnedCommunities(): List<CommunityPick> =
+        listOfNotNull(defaultCommunity) + recentCommunities.filter { it.slug != defaultCommunity?.slug }
+
+    fun afterPostingIn(pick: CommunityPick): LocalSettings = copy(recentCommunities = recentCommunities.withRecent(pick))
+}
+
+interface LocalSettingsStore {
+    val settings: StateFlow<LocalSettings>
+
+    fun update(transform: (LocalSettings) -> LocalSettings)
+}
+
+class MemoryLocalSettings(initial: LocalSettings = LocalSettings()) : LocalSettingsStore {
+    private val state = MutableStateFlow(initial)
+    override val settings: StateFlow<LocalSettings> = state.asStateFlow()
+    override fun update(transform: (LocalSettings) -> LocalSettings) = state.update(transform)
+}

@@ -1,0 +1,327 @@
+{
+  "sourceLanguage": "pl",
+  "strings": {
+    "Hejtownik": {
+      "extractionState": "manual"
+    },
+    "H": {
+      "extractionState": "manual"
+    },
+    "Keychain: sprawdzanie…": {
+      "extractionState": "manual"
+    },
+    "Keychain: OK": {
+      "extractionState": "manual"
+    },
+    "Keychain: błąd": {
+      "extractionState": "manual"
+    },
+    "Wczytywanie…": {
+      "extractionState": "manual"
+    },
+    "Zaloguj się do Hejto": {
+      "extractionState": "manual"
+    },
+    "Przeglądaj bez logowania": {
+      "extractionState": "manual"
+    },
+    "Główna": {
+      "extractionState": "manual"
+    },
+    "Powiadomienia": {
+      "extractionState": "manual"
+    },
+    "Profil": {
+      "extractionState": "manual"
+    },
+    "Powiadomienia pojawią się tutaj.": {
+      "extractionState": "manual"
+    },
+    "Zalogowano jako %@": {
+      "extractionState": "manual"
+    },
+    "Wyloguj się": {
+      "extractionState": "manual"
+    },
+    "Przeglądasz jako gość": {
+      "extractionState": "manual"
+    },
+    "Zaloguj się": {
+      "extractionState": "manual"
+    },
+    "Awatar użytkownika %@": {
+      "extractionState": "manual"
+    },
+    "Filtruj po tagu #%@": {
+      "extractionState": "manual"
+    },
+    "Polub": {
+      "extractionState": "manual"
+    },
+    "Cofnij polubienie": {
+      "extractionState": "manual"
+    },
+    "Polubione, %@": {
+      "extractionState": "manual"
+    },
+    "Niepolubione, %@": {
+      "extractionState": "manual"
+    },
+    "Otwórz wpis": {
+      "extractionState": "manual"
+    },
+    "Artykuł": {
+      "extractionState": "manual"
+    },
+    "Obraz wpisu": {
+      "extractionState": "manual"
+    },
+    "Link: %@": {
+      "extractionState": "manual"
+    },
+    "Wcześniej %@": {
+      "extractionState": "manual"
+    },
+    "Kod: %@": {
+      "extractionState": "manual"
+    },
+    "Kod rabatowy: %@": {
+      "extractionState": "manual"
+    },
+    "Ukryte, dopóki nie klikniesz.": {
+      "extractionState": "manual"
+    },
+    "Pokaż": {
+      "extractionState": "manual"
+    },
+    "Pokaż: %@": {
+      "extractionState": "manual"
+    },
+    "Spróbuj ponownie": {
+      "extractionState": "manual"
+    },
+    "Czytanie nie wymaga konta. Logowanie włącza polubienia i komentarze.": {
+      "extractionState": "manual"
+    },
+    "Login": {
+      "extractionState": "manual"
+    },
+    "Hasło": {
+      "extractionState": "manual"
+    },
+    "Zapamiętaj hasło": {
+      "extractionState": "manual"
+    },
+    "Hasło trafia tylko do hejto.pl. Z zapamiętanym hasłem aplikacja odnawia sesję sama.": {
+      "extractionState": "manual"
+    },
+    "Sortowanie": {
+      "extractionState": "manual"
+    },
+    "Okres": {
+      "extractionState": "manual"
+    },
+    "Wyczyść": {
+      "extractionState": "manual"
+    },
+    "Wyczyść filtr tagów": {
+      "extractionState": "manual"
+    },
+    "Wczytywanie wpisów": {
+      "extractionState": "manual"
+    },
+    "Nic tu nie ma": {
+      "extractionState": "manual"
+    },
+    "Zmień filtry albo odśwież, żeby zobaczyć wpisy.": {
+      "extractionState": "manual"
+    },
+    "Nie udało się odświeżyć.": {
+      "extractionState": "manual"
+    },
+    "To już wszystko": {
+      "extractionState": "manual"
+    },
+    "Wpis": {
+      "extractionState": "manual"
+    },
+    "Kolejność komentarzy": {
+      "extractionState": "manual"
+    },
+    "Rozwiń wątek": {
+      "extractionState": "manual"
+    },
+    "Zwiń wątek": {
+      "extractionState": "manual"
+    },
+    "Ukryto: %@": {
+      "extractionState": "manual"
+    },
+    "Otwórz: %@": {
+      "extractionState": "manual"
+    },
+    "Wczytywanie komentarzy": {
+      "extractionState": "manual"
+    },
+    "Brak komentarzy. Bądź pierwszy.": {
+      "extractionState": "manual"
+    },
+    "Społeczność": {
+      "extractionState": "manual"
+    },
+    "Wybierz": {
+      "extractionState": "manual"
+    },
+    "Rodzaj wpisu": {
+      "extractionState": "manual"
+    },
+    "Znalezisko": {
+      "extractionState": "manual"
+    },
+    "Tytuł": {
+      "extractionState": "manual"
+    },
+    "Adres (https://…)": {
+      "extractionState": "manual"
+    },
+    "Treść wpisu": {
+      "extractionState": "manual"
+    },
+    "Tagi i wzmianki wpisz w treści: #tag, @użytkownik.": {
+      "extractionState": "manual"
+    },
+    "Treści 18+": {
+      "extractionState": "manual"
+    },
+    "Zaloguj się, żeby publikować.": {
+      "extractionState": "manual"
+    },
+    "Nowy wpis": {
+      "extractionState": "manual"
+    },
+    "Anuluj": {
+      "extractionState": "manual"
+    },
+    "Opublikuj": {
+      "extractionState": "manual"
+    },
+    "Szukaj społeczności": {
+      "extractionState": "manual"
+    },
+    "Zamknij": {
+      "extractionState": "manual"
+    },
+    "Zapisz wpis": {
+      "extractionState": "manual"
+    },
+    "Obserwuj wpis": {
+      "extractionState": "manual"
+    },
+    "Moje opcje wpisu": {
+      "extractionState": "manual"
+    },
+    "Edytuj wpis": {
+      "extractionState": "manual"
+    },
+    "Usuń wpis": {
+      "extractionState": "manual"
+    },
+    "Usunąć wpis?": {
+      "extractionState": "manual"
+    },
+    "Usunąć komentarz?": {
+      "extractionState": "manual"
+    },
+    "Usuń komentarz": {
+      "extractionState": "manual"
+    },
+    "Edytujesz komentarz": {
+      "extractionState": "manual"
+    },
+    "Odpowiedź dla %@": {
+      "extractionState": "manual"
+    },
+    "Napisz komentarz": {
+      "extractionState": "manual"
+    },
+    "Wyślij komentarz": {
+      "extractionState": "manual"
+    },
+    "Zaloguj się, żeby komentować": {
+      "extractionState": "manual"
+    },
+    "Edytuj": {
+      "extractionState": "manual"
+    },
+    "Usuń": {
+      "extractionState": "manual"
+    },
+    "Odpowiedz": {
+      "extractionState": "manual"
+    },
+    "Moje opcje komentarza": {
+      "extractionState": "manual"
+    },
+    "Zapisz": {
+      "extractionState": "manual"
+    },
+    "Oznacz wszystkie jako przeczytane": {
+      "extractionState": "manual"
+    },
+    "Zaloguj się, żeby zobaczyć powiadomienia.": {
+      "extractionState": "manual"
+    },
+    "Wczytywanie powiadomień": {
+      "extractionState": "manual"
+    },
+    "Brak powiadomień.": {
+      "extractionState": "manual"
+    },
+    "Wczytywanie profilu": {
+      "extractionState": "manual"
+    },
+    "Na Hejto od %@": {
+      "extractionState": "manual"
+    },
+    "Wpisy": {
+      "extractionState": "manual"
+    },
+    "Komentarze": {
+      "extractionState": "manual"
+    },
+    "Obserwujący": {
+      "extractionState": "manual"
+    },
+    "Obserwujesz": {
+      "extractionState": "manual"
+    },
+    "Obserwuj": {
+      "extractionState": "manual"
+    },
+    "Odblokuj": {
+      "extractionState": "manual"
+    },
+    "Zablokuj": {
+      "extractionState": "manual"
+    },
+    "Szukaj w": {
+      "extractionState": "manual"
+    },
+    "Osoby": {
+      "extractionState": "manual"
+    },
+    "Tagi": {
+      "extractionState": "manual"
+    },
+    "Szukaj": {
+      "extractionState": "manual"
+    },
+    "Wpisz co najmniej dwa znaki i zatwierdź.": {
+      "extractionState": "manual"
+    },
+    "Nic nie znaleziono.": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,37 @@
+package pl.hejtownik.android
+
+import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
+import pl.hejtownik.android.di.debugModules
+import pl.hejtownik.android.di.hejtownikModules
+import pl.hejtownik.android.messages.ForegroundState
+import pl.hejtownik.android.messages.MessagingCoordinator
+import pl.hejtownik.android.messages.notify.NotificationChannels
+import pl.hejtownik.android.image.HttpsOnlyImageInterceptor
+import pl.hejtownik.android.image.newAppImageLoader
+import pl.hejtownik.core.auth.PlatformSecretStore
+
+class HejtownikApp : Application(), SingletonImageLoader.Factory {
+
+    override fun onCreate() {
+        super.onCreate()
+        val koin = startKoin {
+            androidLogger(Level.ERROR)
+            androidContext(this@HejtownikApp)
+
+            modules(hejtownikModules(secretStore = PlatformSecretStore(this@HejtownikApp)) + debugModules(this@HejtownikApp))
+        }.koin
+
+        registerActivityLifecycleCallbacks(koin.get<ForegroundState>())
+        koin.get<NotificationChannels>().ensure()
+        koin.get<MessagingCoordinator>().start()
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = newAppImageLoader(context)
+}

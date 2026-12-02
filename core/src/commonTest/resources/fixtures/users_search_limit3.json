@@ -1,0 +1,132 @@
+{
+ "page": 1,
+ "limit": 3,
+ "pages": 1000,
+ "total": 1000,
+ "_links": {
+  "self": {
+   "href": "/users?orderDir=desc&query=kas&followed=0&blocked=0&orderBy=u.numFollows&page=1&limit=3"
+  },
+  "first": {
+   "href": "/users?orderDir=desc&query=kas&followed=0&blocked=0&orderBy=u.numFollows&page=1&limit=3"
+  },
+  "last": {
+   "href": "/users?orderDir=desc&query=kas&followed=0&blocked=0&orderBy=u.numFollows&page=1000&limit=3"
+  },
+  "next": {
+   "href": "/users?orderDir=desc&query=kas&followed=0&blocked=0&orderBy=u.numFollows&page=2&limit=3"
+  }
+ },
+ "_embedded": {
+  "items": [
+   {
+    "username": "user_23",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/00000000000000000000000000000078.jpg",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000078.jpg"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-00000000005a"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_USER"
+    ],
+    "controversial": false,
+    "current_rank": "Specjalista",
+    "current_color": "#9fee03",
+    "verified": false,
+    "sponsor": false,
+    "ex_sponsor": false,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "created_at": "2023-01-18T19:30:41+01:00",
+    "_links": {
+     "self": {
+      "href": "/users/user_23"
+     },
+     "follows": {
+      "href": "/users/user_23/follows"
+     }
+    }
+   },
+   {
+    "username": "user_24",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/0000000000000000000000000000004d.",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/0000000000000000000000000000004d."
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-000000000080"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_USER"
+    ],
+    "controversial": false,
+    "current_rank": "Statysta",
+    "current_color": "#edfcce",
+    "verified": false,
+    "sponsor": false,
+    "ex_sponsor": false,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "created_at": "2021-01-28T20:53:26+01:00",
+    "_links": {
+     "self": {
+      "href": "/users/user_24"
+     },
+     "follows": {
+      "href": "/users/user_24/follows"
+     }
+    }
+   },
+   {
+    "username": "user_25",
+    "avatar": {
+     "urls": {
+      "100x100": "https://cdn.hejto.pl/uploads/users/images/avatars/100x100/00000000000000000000000000000068.jpg",
+      "250x250": "https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000068.jpg"
+     },
+     "type": "image",
+     "uuid": "00000000-0000-4000-8000-000000000086"
+    },
+    "status": "active",
+    "roles": [
+     "ROLE_USER"
+    ],
+    "controversial": false,
+    "current_rank": "Zawodowiec",
+    "current_color": "#ffe899",
+    "verified": false,
+    "sponsor": false,
+    "ex_sponsor": false,
+    "num_follows": 0,
+    "num_posts": 0,
+    "num_comments": 0,
+    "num_community_members": 0,
+    "is_followed": false,
+    "is_blocked": false,
+    "created_at": "2021-02-18T20:56:47+01:00",
+    "_links": {
+     "self": {
+      "href": "/users/user_25"
+     },
+     "follows": {
+      "href": "/users/user_25/follows"
+     }
+    }
+   }
+  ]
+ }
+}

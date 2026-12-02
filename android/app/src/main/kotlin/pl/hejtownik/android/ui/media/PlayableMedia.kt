@@ -1,0 +1,115 @@
+package pl.hejtownik.android.ui.media
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
+import pl.hejtownik.android.media.MediaPlayback
+import pl.hejtownik.core.link.embedSpecOrNull
+import pl.hejtownik.designsystem.component.HejtoLinkPreviewCard
+import pl.hejtownik.designsystem.component.HejtoVideoThumbnail
+import pl.hejtownik.designsystem.component.MediaUi
+import pl.hejtownik.designsystem.markdown.openExternalUrl
+
+class MediaPlaybackViewModel : ViewModel() {
+    val playback = MediaPlayback()
+}
+
+@Composable
+fun rememberMediaPlayback(): MediaPlayback {
+    val playback = viewModel<MediaPlaybackViewModel>().playback
+    val activity = LocalActivity.current
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (activity?.isChangingConfigurations != true) playback.stopAll()
+    }
+    return playback
+}
+
+@Composable
+fun PlayableMedia(
+    media: MediaUi,
+    playbackId: String,
+    playback: MediaPlayback,
+    modifier: Modifier = Modifier,
+    descriptionMaxLines: Int = 2,
+) {
+    val uriHandler = LocalUriHandler.current
+    val activity = LocalActivity.current
+    when (media) {
+        is MediaUi.UploadedVideo -> {
+            if (playback.isActive(playbackId)) {
+
+                DisposableEffect(playbackId) {
+                    onDispose { if (activity?.isChangingConfigurations != true) playback.stop(playbackId) }
+                }
+                VideoPlayer(
+                    videoUrl = media.videoUrl,
+                    onClose = { playback.stop(playbackId) },
+                    modifier = modifier.stopWhenHidden(playback, playbackId),
+                    resume = playback.resumeOf(playbackId),
+                    onPositionSaved = { position, playing -> playback.savePosition(playbackId, position, playing) },
+                )
+            } else {
+                HejtoVideoThumbnail(
+                    thumbnailUrl = media.thumbnailUrl,
+                    onPlay = { playback.start(playbackId) },
+                    modifier = modifier,
+                )
+            }
+        }
+        is MediaUi.LinkPreview -> {
+
+            val spec = remember(media.url) { embedSpecOrNull(media.url) }
+            if (spec != null && playback.isActive(playbackId)) {
+                DisposableEffect(playbackId) {
+                    onDispose { if (activity?.isChangingConfigurations != true) playback.stop(playbackId) }
+                }
+                EmbedPlayer(
+                    spec = spec,
+                    linkUrl = media.url,
+                    onOpenExternal = { url -> uriHandler.openExternalUrl(url) },
+                    modifier = modifier.stopWhenHidden(playback, playbackId),
+                )
+            } else {
+                HejtoLinkPreviewCard(
+                    preview = media,
+                    onClick = { if (spec != null) playback.start(playbackId) else uriHandler.openExternalUrl(media.url) },
+                    modifier = modifier,
+                    playsInline = spec != null,
+                    descriptionMaxLines = descriptionMaxLines,
+                )
+            }
+        }
+    }
+}
+
+private const val NEVER_SEEN_GRACE_MS = 1_500L
+
+private const val SEEN_FRACTION = 0.1f
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.stopWhenHidden(playback: MediaPlayback, id: String): Modifier {
+    var seen by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        delay(NEVER_SEEN_GRACE_MS)
+        if (!seen) playback.stop(id)
+    }
+    return onVisibilityChanged(minFractionVisible = SEEN_FRACTION) { visible ->
+        if (visible) seen = true else playback.stop(id)
+    }
+}

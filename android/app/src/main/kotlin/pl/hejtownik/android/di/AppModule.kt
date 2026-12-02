@@ -1,0 +1,463 @@
+package pl.hejtownik.android.di
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+import pl.hejtownik.android.comment.CommentComposerViewModel
+import pl.hejtownik.android.detail.PostDetailViewModel
+import pl.hejtownik.android.detail.SimilarPostsViewModel
+import pl.hejtownik.android.feed.ContentPreferencesSource
+import pl.hejtownik.android.feed.FeedStrings
+import pl.hejtownik.android.feed.FeedViewModel
+import pl.hejtownik.android.feed.ResourceFeedStrings
+import pl.hejtownik.android.feed.SavedPostsViewModel
+import pl.hejtownik.android.feed.VideoFeedViewModel
+import pl.hejtownik.android.community.CommunityPageViewModel
+import pl.hejtownik.android.community.CommunityPickerViewModel
+import pl.hejtownik.android.taglists.TagListsViewModel
+import pl.hejtownik.android.feed.TagPickerViewModel
+import pl.hejtownik.android.image.ContentResolverImageReader
+import pl.hejtownik.android.interact.InteractionRunner
+import pl.hejtownik.android.interact.PostInteractions
+import pl.hejtownik.android.interact.PostStateStore
+import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.login.LoginViewModel
+import pl.hejtownik.android.messages.ConversationStarter
+import pl.hejtownik.android.messages.DataStoreMessagingState
+import pl.hejtownik.android.messages.ForegroundState
+import pl.hejtownik.android.messages.MessagePollRunner
+import pl.hejtownik.android.messages.MessageSeen
+import pl.hejtownik.android.messages.MessagingCoordinator
+import pl.hejtownik.android.messages.MessagingStateStore
+import pl.hejtownik.android.messages.PollSession
+import pl.hejtownik.android.messages.SessionPollSession
+import pl.hejtownik.android.messages.SystemNotificationPermission
+import pl.hejtownik.android.messages.WorkManagerScheduler
+import pl.hejtownik.android.messages.notify.NotificationAdapter
+import pl.hejtownik.android.messages.notify.ShortcutAdapter
+import pl.hejtownik.android.messages.notify.ShortcutStore
+import pl.hejtownik.android.messages.DefaultMessagingCleanup
+import pl.hejtownik.android.messages.DraftStore
+import pl.hejtownik.android.messages.MarkReadHandler
+import pl.hejtownik.android.messages.MessagingCleanup
+import pl.hejtownik.android.messages.ReceiverNotifier
+import pl.hejtownik.android.messages.ReceiverSession
+import pl.hejtownik.android.messages.ReplyHandler
+import pl.hejtownik.android.messages.SessionManagerReceiverSession
+import pl.hejtownik.android.messages.notify.NotificationChannels
+import pl.hejtownik.android.messages.notify.NotificationSystem
+import pl.hejtownik.android.messages.notify.NotifyStrings
+import pl.hejtownik.android.messages.notify.PendingIntents
+import pl.hejtownik.android.messages.notify.ResourceNotifyStrings
+import pl.hejtownik.android.messages.notify.SystemSettingsLinks
+import pl.hejtownik.android.nav.ShellRequests
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import pl.hejtownik.android.messages.ConversationViewModel
+import pl.hejtownik.android.messages.MessageStrings
+import pl.hejtownik.android.messages.MessagesViewModel
+import pl.hejtownik.android.messages.MessagingAccessStore
+import pl.hejtownik.android.messages.NewConversationViewModel
+import pl.hejtownik.android.messages.ResourceMessageStrings
+import pl.hejtownik.android.messages.StartConversationViewModel
+import pl.hejtownik.android.messages.StartRequests
+import pl.hejtownik.android.messages.UnreadMessagesStore
+import pl.hejtownik.android.notifications.NotificationStrings
+import pl.hejtownik.android.notifications.NotificationsViewModel
+import pl.hejtownik.android.notifications.ResourceNotificationStrings
+import pl.hejtownik.android.notifications.UnreadBadgeViewModel
+import pl.hejtownik.android.notifications.UnreadCountRefresher
+import pl.hejtownik.android.notifications.UnreadNotificationsStore
+import pl.hejtownik.android.newpost.ComposePostViewModel
+import pl.hejtownik.android.newpost.PickedImageReader
+import pl.hejtownik.android.profile.ProfileViewModel
+import pl.hejtownik.android.account.ViewerResolver
+import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.moderation.ContentModerationViewModel
+import pl.hejtownik.android.moderation.ModerationEffectTexts
+import pl.hejtownik.android.moderation.ModerationFeatures
+import pl.hejtownik.android.moderation.ReportGroupViewModel
+import pl.hejtownik.android.moderation.ResourceModerationEffectTexts
+import pl.hejtownik.android.login.AndroidWebLoginDriver
+import pl.hejtownik.core.auth.WebLoginDriver
+import pl.hejtownik.core.moderation.HejtoModerationWrites
+import pl.hejtownik.core.moderation.ModerationWrites
+import pl.hejtownik.core.moderation.UnavailableModerationWrites
+import pl.hejtownik.android.moderation.ReportsViewModel
+import pl.hejtownik.android.gift.ChristmasGiftAvailability
+import pl.hejtownik.android.gift.ChristmasGiftViewModel
+import pl.hejtownik.core.repo.ModerationRepository
+import pl.hejtownik.core.repo.moderationRepository
+import pl.hejtownik.android.root.RootViewModel
+import pl.hejtownik.android.search.DataStoreSearchHistory
+import pl.hejtownik.android.search.SearchHistoryStore
+import pl.hejtownik.android.search.SearchViewModel
+import pl.hejtownik.android.users.UsersDirectoryViewModel
+import pl.hejtownik.android.settings.AccountPreferences
+import pl.hejtownik.android.settings.DataStoreLocalSettings
+import pl.hejtownik.android.settings.LocalSettingsStore
+import pl.hejtownik.android.settings.MessagingSettingsViewModel
+import pl.hejtownik.android.settings.SettingsViewModel
+import pl.hejtownik.android.tag.TagViewModel
+import pl.hejtownik.android.useractions.BlockedUsersStore
+import pl.hejtownik.android.useractions.BlockedUsersSync
+import pl.hejtownik.android.useractions.loggedInNames
+import pl.hejtownik.android.standing.AccountRecordsViewModel
+import pl.hejtownik.android.standing.RecordsKind
+import pl.hejtownik.android.standing.WarningSheetViewModel
+import pl.hejtownik.android.useractions.BlockedUsersViewModel
+import pl.hejtownik.android.useractions.ReportViewModel
+import pl.hejtownik.core.auth.SecretStore
+import pl.hejtownik.core.auth.SessionManager
+import pl.hejtownik.core.auth.SessionState
+import pl.hejtownik.core.di.authModule
+import pl.hejtownik.core.di.contentModule
+import pl.hejtownik.core.di.coreModule
+import pl.hejtownik.core.platform.defaultUserAgent
+
+internal const val APPLICATION_SCOPE = "applicationScope"
+
+val appModule: Module = module {
+
+    viewModel { RootViewModel(sessionManager = get(), savedStateHandle = get(), beforeLogout = { get<MessagingCoordinator>().beforeLogout() }) }
+
+    viewModelOf(::LoginViewModel)
+
+    single<FeedStrings> {
+        val viewerStore = get<ViewerStore>()
+        ResourceFeedStrings(androidContext(), moderatorLevel = { viewerStore.moderatorLevel.value })
+    }
+
+    single { PostStateStore() }
+    single { SnackbarController() }
+    single {
+        PostInteractions(
+            posts = get(),
+            sessionManager = get(),
+            store = get(),
+            messages = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
+    }
+
+    single {
+        InteractionRunner(
+            isLoggedIn = { get<SessionManager>().state.value is SessionState.LoggedIn },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            messages = get(),
+        )
+    }
+
+    single { UnreadNotificationsStore() }
+
+    single(named(APPLICATION_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+
+    single { ViewerStore() }
+
+    single<ModerationRepository> {
+        val viewerStore = get<ViewerStore>()
+        moderationRepository(get()) { viewerStore.moderatorLevel.value }
+    }
+    viewModel { ChristmasGiftViewModel(repository = get()) }
+    single { ChristmasGiftAvailability(repository = get()) }
+
+    single<ModerationWrites> {
+        val viewerStore = get<ViewerStore>()
+        if (ModerationFeatures.writesEnabled) HejtoModerationWrites(get()) { viewerStore.moderatorLevel.value } else UnavailableModerationWrites
+    }
+
+    single<WebLoginDriver> {
+        val scope = this
+        AndroidWebLoginDriver { scope.androidContext() }
+    }
+    single<ModerationEffectTexts> { ResourceModerationEffectTexts(androidContext()) }
+    viewModel { ReportsViewModel(moderation = get(), viewer = get()) }
+    viewModel { (type: String, identifier: String) -> ReportGroupViewModel(type = type, identifier = identifier, moderation = get(), viewer = get(), writes = get()) }
+    viewModel { ContentModerationViewModel(viewer = get(), writes = get()) }
+
+    single { ViewerResolver(users = get(), sessionManager = get(), viewer = get()) }
+
+    single {
+        BlockedUsersStore().also { store ->
+            val sessions = get<SessionManager>()
+            BlockedUsersSync(store, sessions.loggedInNames(), get(), get(named(APPLICATION_SCOPE))).start()
+        }
+    }
+    viewModel { ReportViewModel(reports = get(), sessionManager = get()) }
+    viewModel { WarningSheetViewModel(users = get()) }
+    viewModel { (kind: RecordsKind) -> AccountRecordsViewModel(kind = kind, users = get(), sessionManager = get(), viewer = get()) }
+    viewModel { BlockedUsersViewModel(users = get(), sessionManager = get(), viewer = get(), blocked = get(), messages = get()) }
+
+    single<LocalSettingsStore> { DataStoreLocalSettings.open(androidContext()) }
+    single<NotificationStrings> { ResourceNotificationStrings(androidContext()) }
+
+    single { AccountPreferences(sessionManager = get(), repository = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+    single<ContentPreferencesSource> { get<AccountPreferences>() }
+
+    viewModel {
+        FeedViewModel(
+            posts = get(),
+            sessionManager = get(),
+            interactions = get(),
+            strings = get(),
+            savedState = get(),
+            localSettings = get(),
+            contentPreferences = get(),
+        )
+    }
+    viewModelOf(::TagPickerViewModel)
+
+    single<SearchHistoryStore> { DataStoreSearchHistory.open(androidContext()) }
+
+    viewModel {
+        SearchViewModel(
+            posts = get(),
+            users = get(),
+            sessionManager = get(),
+            interactions = get(),
+            strings = get(),
+            history = get(),
+            savedState = get(),
+            contentPreferences = get(),
+            blocked = get(),
+        )
+    }
+
+    viewModel { UsersDirectoryViewModel(users = get(), savedState = get(), blocked = get()) }
+
+    viewModel {
+        SavedPostsViewModel(posts = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get())
+    }
+
+    viewModel {
+        VideoFeedViewModel(posts = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get())
+    }
+
+    single<PickedImageReader> { ContentResolverImageReader(androidContext()) }
+    viewModel {
+        ComposePostViewModel(
+            posts = get(),
+            sessionManager = get(),
+            interactions = get(),
+            reader = get(),
+            savedState = get(),
+            localSettings = get(),
+            tags = get(),
+        )
+    }
+
+    viewModel { params -> CommunityPickerViewModel(communities = get(), localSettings = get(), requiredType = params.getOrNull<String>()) }
+
+    viewModel { params ->
+        CommentComposerViewModel(
+            slug = params.get(),
+            posts = get(),
+            sessionManager = get(),
+            interactions = get(),
+            savedState = get(),
+        )
+    }
+
+    viewModel { params ->
+        ProfileViewModel(
+            target = params.get(),
+            users = get(),
+            posts = get(),
+            sessionManager = get(),
+            viewer = get(),
+            interactions = get(),
+            runner = get(),
+            messages = get(),
+            strings = get(),
+            savedState = get(),
+            contentPreferences = get(),
+            blocked = get(),
+            viewerResolver = get(),
+        )
+    }
+
+    viewModel { params ->
+        TagViewModel(
+            name = params.get(),
+            tags = get(),
+            posts = get(),
+            sessionManager = get(),
+            interactions = get(),
+            runner = get(),
+            messages = get(),
+            strings = get(),
+            savedState = get(),
+            contentPreferences = get(),
+        )
+    }
+
+    viewModel { params -> CommunityPageViewModel(slug = params.get(), communities = get(), sessionManager = get(), messages = get()) }
+    viewModel { TagListsViewModel(tags = get(), sessionManager = get(), messages = get()) }
+
+    viewModel {
+        NotificationsViewModel(
+            notifications = get(),
+            sessionManager = get(),
+            unread = get(),
+            unreadCount = get(),
+            messages = get(),
+            strings = get(),
+            savedState = get(),
+            applicationScope = get(named(APPLICATION_SCOPE)),
+        )
+    }
+
+    single { UnreadMessagesStore() }
+
+    single<MessagingStateStore> { DataStoreMessagingState.open(androidContext()) }
+    single { MessagingAccessStore(persist = get()) }
+    single { MessageSeen(get()) }
+
+    single { StartRequests() }
+    single<MessageStrings> { ResourceMessageStrings(androidContext()) }
+    single { ConversationStarter(conversations = get(), sessionManager = get(), viewer = get(), accessStore = get()) }
+    single {
+        val session = get<SessionManager>()
+        UnreadCountRefresher(
+            users = get(), store = get(), viewer = get(),
+            currentUser = { (session.state.value as? SessionState.LoggedIn)?.username },
+            unreadMessages = get(),
+        )
+    }
+
+    single { ForegroundState() }
+    single { ShellRequests() }
+    single<NotifyStrings> { ResourceNotifyStrings(androidContext()) }
+    single { NotificationChannels(androidContext()) }
+    single { PendingIntents(androidContext()) }
+    single { SystemSettingsLinks(androidContext(), ensureChannels = { get<NotificationChannels>().ensure() }) }
+
+    single { ShortcutAdapter(androidContext(), get()) }
+    single<ShortcutStore> { get<ShortcutAdapter>() }
+    single { DraftStore() }
+    single {
+        NotificationAdapter(
+            androidContext(), get(), get(), get(), shortcuts = get(),
+            bubblesEnabled = { get<LocalSettingsStore>().settings.value.messaging.bubblesEnabled },
+        )
+    }
+    single<ReceiverNotifier> { get<NotificationAdapter>() }
+    single<MessagingCleanup> { DefaultMessagingCleanup(notifications = get<NotificationAdapter>(), shortcuts = get(), drafts = get()) }
+
+    single<ReceiverSession> { SessionManagerReceiverSession(get()) }
+    single {
+        ReplyHandler(
+            sessions = get(), state = { get<MessagingStateStore>().state.value }, conversations = get(), drafts = get(), notifier = get(),
+            textMode = { get<LocalSettingsStore>().settings.value.messaging.textMode },
+            onMarkedRead = { get<UnreadMessagesStore>().noteOpened(it) },
+        )
+    }
+    single {
+        MarkReadHandler(
+            sessions = get(), state = { get<MessagingStateStore>().state.value }, conversations = get(), notifier = get(),
+            onMarkedRead = { get<UnreadMessagesStore>().noteOpened(it) },
+        )
+    }
+    single<PollSession> { SessionPollSession(get()) }
+    single {
+        MessagePollRunner(
+            session = get(),
+            users = get(),
+            conversations = get(),
+            notifications = get(),
+            store = get(),
+            settings = { get<LocalSettingsStore>().settings.value.messaging },
+            isForeground = { get<ForegroundState>().isForeground },
+            notifier = get<NotificationAdapter>(),
+            notificationStrings = get(),
+        )
+    }
+    single {
+        MessagingCoordinator(
+            sessions = get<SessionManager>().state,
+            settings = get<LocalSettingsStore>().settings.map { it.messaging }.distinctUntilChanged(),
+            store = get(),
+            scheduler = WorkManagerScheduler(androidContext()),
+            cleanup = get(),
+            permission = SystemNotificationPermission(androidContext()),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+
+            clearConsent = {
+                get<LocalSettingsStore>().update { it.copy(messaging = it.messaging.copy(messagingEnabledByUser = false, repliesEnabled = false, bubblesEnabled = false)) }
+            },
+        )
+    }
+
+    single { NotificationSystem(androidContext(), ensureChannels = { get<NotificationChannels>().ensure() }) }
+    viewModel {
+        MessagingSettingsViewModel(
+            local = get(), stateStore = get(), accessStore = get(), conversations = get(), sessionManager = get(), cleanup = get(),
+            recheck = { get<MessagingCoordinator>().recheck() },
+            readSystem = { get<NotificationSystem>().read() },
+            appScope = get(named(APPLICATION_SCOPE)),
+        )
+    }
+    viewModel { UnreadBadgeViewModel(users = get(), sessionManager = get(), store = get(), viewer = get(), unreadMessages = get()) }
+    viewModel {
+        MessagesViewModel(
+            conversations = get(), sessionManager = get(), viewer = get(), unreadMessages = get(), accessStore = get(),
+            blocked = get(), messages = get(), strings = get(), seen = get(),
+        )
+    }
+
+    viewModel { params ->
+        ConversationViewModel(
+            uuid = params.get(), conversations = get(), sessionManager = get(), viewer = get(), blocked = get(), accessStore = get(), unreadMessages = get(), users = get(),
+            runner = get(), messages = get(), strings = get(), seen = get(), drafts = get(),
+        )
+    }
+
+    viewModel { params -> StartConversationViewModel(username = params.get(), starter = get(), requests = get()) }
+    viewModel { NewConversationViewModel(users = get(), sessionManager = get(), viewer = get(), blocked = get()) }
+
+    viewModel {
+        SettingsViewModel(
+            accountSettings = get(),
+            sessionManager = get(),
+            local = get(),
+            viewer = get(),
+            runner = get(),
+            reportAccount = get<AccountPreferences>()::report,
+        )
+    }
+
+    viewModel { params ->
+        SimilarPostsViewModel(slug = params.get(), posts = get(), sessionManager = get(), contentPreferences = get(), strings = get(), blocked = get())
+    }
+
+    viewModel { params ->
+        PostDetailViewModel(
+            slug = params.get(),
+
+            fromNotification = params.getOrNull<Boolean>() ?: false,
+            posts = get(),
+            notifications = get(),
+            sessionManager = get(),
+            interactions = get(),
+            unreadCount = get(),
+            applicationScope = get(named(APPLICATION_SCOPE)),
+            strings = get(),
+            savedState = get(),
+            contentPreferences = get(),
+            blocked = get(),
+        )
+    }
+}
+
+fun hejtownikModules(secretStore: SecretStore, userAgent: String = defaultUserAgent()): List<Module> = listOf(
+    coreModule(userAgent),
+    authModule(secretStore, userAgent),
+    contentModule(),
+    appModule,
+)

@@ -1,0 +1,11 @@
+{
+  "page": 2,
+  "limit": 10,
+  "pages": 3,
+  "total": 25,
+  "_embedded": {
+    "items": [
+      {"uuid": "c0000000-0000-4000-8000-000000000011", "status": "active", "is_read": true, "participants": [{"user": {"username": "anna_test"}}, {"user": {"username": "bartek_test"}}]}
+    ]
+  }
+}

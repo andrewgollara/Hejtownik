@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_avatar_of">Awatar użytkownika %1$s</string>
+    <string name="ds_tag_label">#%1$s</string>
+    <string name="ds_like">Polub</string>
+    <string name="ds_unlike">Cofnij polubienie</string>
+
+    <string name="ds_likes_one">%1$s polubienie</string>
+    <string name="ds_likes_few">%1$s polubienia</string>
+    <string name="ds_likes_many">%1$s polubień</string>
+    <string name="ds_comments_one">%1$s komentarz</string>
+    <string name="ds_comments_few">%1$s komentarze</string>
+    <string name="ds_comments_many">%1$s komentarzy</string>
+
+    <string name="ds_replies_one">%1$s odpowiedź</string>
+    <string name="ds_replies_few">%1$s odpowiedzi</string>
+    <string name="ds_replies_many">%1$s odpowiedzi</string>
+    <string name="ds_show_replies_one">Pokaż %1$s odpowiedź</string>
+    <string name="ds_show_replies_few">Pokaż %1$s odpowiedzi</string>
+    <string name="ds_show_replies_many">Pokaż %1$s odpowiedzi</string>
+
+    <string name="ds_replies_plain">Odpowiedzi</string>
+    <string name="ds_show_replies_plain">Pokaż odpowiedzi</string>
+
+    <string name="ds_back">Wróć</string>
+    <string name="ds_share">Udostępnij</string>
+    <string name="ds_close">Zamknij</string>
+    <string name="ds_collapse_replies">Zwiń odpowiedzi</string>
+    <string name="ds_expand_replies">Rozwiń odpowiedzi</string>
+    <string name="ds_comment_image">Zdjęcie w komentarzu</string>
+
+    <string name="ds_comment_from_notification">Komentarz z powiadomienia</string>
+    <string name="ds_zoom_image">Powiększ zdjęcie</string>
+
+    <string name="ds_carousel_page">Zdjęcie %1$s z %2$s</string>
+    <string name="ds_link_open">Otwórz link: %1$s</string>
+
+    <string name="ds_video_play">Odtwórz wideo</string>
+    <string name="ds_media_play_described">Odtwórz film: %1$s</string>
+    <string name="ds_media_open_video_described">Otwórz film w przeglądarce: %1$s</string>
+    <string name="ds_media_play_badge">Film</string>
+
+    <string name="ds_spoken_separator">", "</string>
+    <string name="ds_offer_open">Przejdź do oferty</string>
+    <string name="ds_offer_open_described">Przejdź do oferty w sklepie %1$s</string>
+    <string name="ds_offer_store_suffix">· %1$s</string>
+    <string name="ds_loading">Wczytywanie</string>
+
+    <string name="ds_in_progress">W toku</string>
+
+    <string name="ds_password_show">Pokaż hasło</string>
+    <string name="ds_password_hide">Ukryj hasło</string>
+    <string name="ds_brand_mark">Hejtownik</string>
+
+    <string name="ds_like_state_liked">Polubione, %1$s</string>
+    <string name="ds_like_state_not_liked">Niepolubione, %1$s</string>
+
+    <string name="ds_like_state_liked_plain">Polubione</string>
+    <string name="ds_like_state_not_liked_plain">Niepolubione</string>
+    <string name="ds_comments_plain">Komentarze</string>
+    <string name="ds_post_image">Obraz wpisu</string>
+    <string name="ds_meta_separator">" · "</string>
+    <string name="ds_sponsor_glyph">&#x1F950;</string>
+    <string name="ds_verified">Zweryfikowany</string>
+    <string name="ds_sponsor">Sponsor</string>
+    <string name="ds_ex_sponsor">Były sponsor</string>
+    <string name="ds_open_author_profile">Otwórz profil autora</string>
+    <string name="ds_open_post">Otwórz wpis</string>
+    <string name="ds_open_tag">Otwórz tag</string>
+    <string name="ds_kind_article">Artykuł</string>
+    <string name="ds_kind_link">Znalezisko</string>
+    <string name="ds_kind_offer">Oferta</string>
+    <string name="ds_kind_description">Typ wpisu: %1$s</string>
+    <string name="ds_filter_selected">Wybrane</string>
+    <string name="ds_link_host">Link: %1$s</string>
+    <string name="ds_price_was">Wcześniej %1$s</string>
+    <string name="ds_coupon_code">Kod: %1$s</string>
+    <string name="ds_coupon_code_a11y">Kod rabatowy: %1$s</string>
+    <string name="ds_masked_hint">Ukryte, dopóki nie klikniesz.</string>
+    <string name="ds_reveal">Pokaż</string>
+    <string name="ds_reveal_described">Pokaż: %1$s</string>
+    <string name="ds_refresh">Odśwież</string>
+    <string name="ds_remove_tag">Usuń tag #%1$s</string>
+
+    <string name="ds_md_blockquote">Cytat</string>
+    <string name="ds_md_code_block">Blok kodu</string>
+    <string name="ds_md_code_block_language">Blok kodu, język %1$s</string>
+    <string name="ds_md_code_language">Język: %1$s</string>
+    <string name="ds_md_code_fallback_language">KOD</string>
+    <string name="ds_md_copy_code">Kopiuj kod</string>
+    <string name="ds_md_spoiler">Spoiler (dotknij, aby odsłonić)</string>
+    <string name="ds_md_alert">Wyróżniony blok: %1$s</string>
+
+    <string name="ds_favorite_add">Zapisz wpis</string>
+    <string name="ds_favorite_remove">Usuń z zapisanych</string>
+    <string name="ds_favorite_state_on">Zapisany</string>
+    <string name="ds_favorite_state_off">Niezapisany</string>
+    <string name="ds_favorite_disabled">Zapisywanie wyłączone przez autora</string>
+    <string name="ds_follow_add">Obserwuj wpis</string>
+    <string name="ds_follow_remove">Przestań obserwować wpis</string>
+    <string name="ds_likes_disabled">Polubienia wyłączone przez autora</string>
+    <string name="ds_more_options">Więcej opcji wpisu</string>
+    <string name="ds_more_save_follow">Więcej: zapisz lub obserwuj wpis</string>
+
+    <string name="ds_hot_post">Gorący wpis</string>
+    <string name="ds_open_comments">Otwórz komentarze</string>
+    <string name="ds_rank_description">Ranga: %1$s</string>
+
+    <string name="ds_reply">Odpowiedz</string>
+    <string name="ds_reply_to">Odpowiedz użytkownikowi %1$s</string>
+
+    <string name="ds_composer_hint">Napisz komentarz…</string>
+    <string name="ds_composer_send">Wyślij</string>
+    <string name="ds_composer_sending">Wysyłanie komentarza</string>
+    <string name="ds_composer_replying_to">Odpowiadasz @%1$s</string>
+    <string name="ds_composer_clear_reply">Anuluj odpowiedź</string>
+    <string name="ds_composer_counter">%1$s / %2$s</string>
+    <string name="ds_composer_counter_over">%1$s / %2$s — za długo</string>
+
+    <string name="ds_message_unread">Nieprzeczytane</string>
+    <string name="ds_message_sending">Wysyłanie…</string>
+    <string name="ds_message_failed">Nie wysłano</string>
+    <string name="ds_message_failed_with_reason">Nie wysłano. %1$s</string>
+    <string name="ds_message_retry">Ponów</string>
+    <string name="ds_message_mine">Twoja wiadomość</string>
+    <string name="ds_message_theirs">Wiadomość od %1$s</string>
+    <string name="ds_message_composer_sending">Wysyłanie wiadomości</string>
+    <string name="ds_conversation_muted">Rozmowa wyciszona</string>
+    <string name="ds_conversation_actions">Działania na rozmowie</string>
+
+    <string name="ds_attachment_remove">Usuń zdjęcie</string>
+    <string name="ds_attachment_state_idle">Gotowe do wysłania</string>
+    <string name="ds_attachment_state_uploading">Przesyłanie</string>
+    <string name="ds_attachment_state_uploaded">Przesłane</string>
+    <string name="ds_attachment_state_failed">Nie udało się przesłać</string>
+    <string name="ds_report_post">Zgłoś wpis</string>
+    <string name="ds_comment_more_options">Więcej opcji komentarza</string>
+    <string name="ds_composer_editing">Edytujesz komentarz</string>
+    <string name="ds_composer_clear_edit">Anuluj edycję</string>
+    <string name="ds_open_community">Społeczność</string>
+    <string name="ds_edit_post">Edytuj wpis</string>
+    <string name="ds_delete_post">Usuń wpis</string>
+    <string name="ds_edit_comment">Edytuj komentarz</string>
+    <string name="ds_delete_comment">Usuń komentarz</string>
+    <string name="ds_poll_total">Głosów: %1$d</string>
+    <string name="ds_poll_percent">%1$d%%</string>
+    <string name="ds_poll_your_vote">Twój głos</string>
+    <string name="ds_poll_closed">Ankieta zakończona</string>
+    <string name="ds_poll_option_result">%1$s, %2$d%%</string>
+    <string name="ds_report_comment">Zgłoś komentarz</string>
+    <string name="ds_moderate_post">Zarządzaj wpisem</string>
+    <string name="ds_moderate_comment">Moderuj</string>
+</resources>

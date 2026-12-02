@@ -1,0 +1,370 @@
+package pl.hejtownik.android.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import pl.hejtownik.android.community.CommunityPick
+import pl.hejtownik.designsystem.theme.AvatarShape
+import pl.hejtownik.designsystem.theme.CardDensity
+import pl.hejtownik.designsystem.theme.CornerStyle
+import pl.hejtownik.designsystem.theme.HejtoLook
+import pl.hejtownik.designsystem.theme.HejtoPalette
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class LocalSettingsTest {
+
+    @Test
+    fun theDefaultsFollowThePhoneUseTheHejtoPaletteAndKeepPreviewsToTrustedSites() {
+        val defaults = LocalSettings()
+        assertEquals(ThemeChoice.System, defaults.theme)
+        assertFalse(defaults.dynamicColor, "the Hejto palette is the default; the wallpaper colours are an option")
+        assertFalse(defaults.previewsFromOtherSites, "privacy by default: previews from other sites are off until the person turns them on")
+    }
+
+    @Test
+    fun aStoredThemeIsReadBackAndAnythingElseIsTheSystemTheme() {
+        for (choice in ThemeChoice.entries) assertEquals(choice, ThemeChoice.fromStored(choice.stored), choice.name)
+        for (stored in listOf(null, "", "sepia", "DARK", " dark", "2")) assertEquals(ThemeChoice.System, ThemeChoice.fromStored(stored), "stored=$stored")
+        assertEquals(listOf("system", "light", "dark"), ThemeChoice.entries.map { it.stored }, "these words are on disk: renaming one loses the choice")
+    }
+
+    @Test
+    fun theThemeChoiceDecidesDarknessAndOnlyTheSystemOneAsksThePhone() {
+
+        val table = listOf(
+            Triple(ThemeChoice.System, false, false),
+            Triple(ThemeChoice.System, true, true),
+            Triple(ThemeChoice.Light, false, false),
+            Triple(ThemeChoice.Light, true, false),
+            Triple(ThemeChoice.Dark, false, true),
+            Triple(ThemeChoice.Dark, true, true),
+        )
+        for ((choice, systemDark, expected) in table) assertEquals(expected, choice.isDark(systemDark), "$choice, phone dark=$systemDark")
+    }
+
+    private val dir = createTempDirectory("hejtownik-settings").toFile()
+    private val scopes = mutableListOf<CoroutineScope>()
+
+    @AfterTest
+    fun cleanUp() {
+        scopes.forEach { it.cancel() }
+        dir.deleteRecursively()
+    }
+
+    private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
+
+    private fun file() = File(dir, "settings.preferences_pb")
+
+    private class Opened(val store: DataStoreLocalSettings, val scope: CoroutineScope, val dataStore: DataStore<Preferences>) {
+
+        fun close() = runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
+    }
+
+    private fun open(): Opened {
+        val scope = newScope()
+        val dataStore = settingsDataStore(scope) { file() }
+        return Opened(DataStoreLocalSettings.open(dataStore, scope), scope, dataStore)
+    }
+
+    private class InMemoryPreferences : DataStore<Preferences> {
+        private val state = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = state
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            val next = transform(state.value)
+            state.value = next
+            return next
+        }
+    }
+
+    private fun openOver(dataStore: DataStore<Preferences>): Opened {
+        val scope = newScope()
+        return Opened(DataStoreLocalSettings.open(dataStore, scope), scope, dataStore)
+    }
+
+    @Test
+    fun nothingStoredGivesTheDefaults() {
+        assertEquals(LocalSettings(), open().store.settings.value)
+    }
+
+    @Test
+    fun aChangeShowsAtOnceAndIsThereAgainAtTheNextStart() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(theme = ThemeChoice.Dark, dynamicColor = true, previewsFromOtherSites = true) }
+        assertEquals(LocalSettings(ThemeChoice.Dark, dynamicColor = true, previewsFromOtherSites = true), first.store.settings.value, "in memory in the same breath")
+
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("theme")] == "dark" && it[booleanPreferencesKey("previews_from_other_sites")] == true } }
+        assertEquals(0, first.store.failedSaves)
+        first.close()
+
+        assertEquals(LocalSettings(ThemeChoice.Dark, dynamicColor = true, previewsFromOtherSites = true), openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun aBurstOfChangesEndsWithTheLastOneInMemoryAndAtTheNextStart() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        for (choice in listOf(ThemeChoice.Dark, ThemeChoice.Light, ThemeChoice.Dark, ThemeChoice.Light, ThemeChoice.System)) {
+            first.store.update { it.copy(theme = choice) }
+        }
+
+        first.store.update { it.copy(theme = ThemeChoice.Light, dynamicColor = true) }
+        assertEquals(LocalSettings(ThemeChoice.Light, dynamicColor = true), first.store.settings.value)
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("wallpaper_colors")] == true } }
+        assertEquals(0, first.store.failedSaves)
+        first.close()
+        assertEquals(LocalSettings(ThemeChoice.Light, dynamicColor = true), openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun theDefaultAndTheRecentCommunitiesAreThereAgainAtTheNextStartAndTheDefaultCanBeRemoved() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        val hydepark = CommunityPick("hydepark", "Hydepark", listOf("discussion", "link"))
+        val memy = CommunityPick("memy", "Memy")
+        first.store.update { it.copy(defaultCommunity = hydepark, recentCommunities = listOf(memy, hydepark)) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("default_community")] != null } }
+        first.close()
+
+        val second = openOver(disk)
+        assertEquals(hydepark, second.store.settings.value.defaultCommunity)
+        assertEquals(listOf(memy, hydepark), second.store.settings.value.recentCommunities)
+
+        second.store.update { it.copy(defaultCommunity = null) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("default_community")] == null } }
+        second.close()
+        val third = openOver(disk).store.settings.value
+        assertEquals(null, third.defaultCommunity)
+        assertEquals(listOf(memy, hydepark), third.recentCommunities)
+    }
+
+    @Test
+    fun aDamagedCommunityEntryIsIgnoredNotAnError() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.edit {
+            it[stringPreferencesKey("default_community")] = "nie slug!\tX"
+            it[stringPreferencesKey("recent_communities")] = "\t\n??\nsport\tSport\tdiscussion"
+        }
+        val settings = openOver(disk).store.settings.value
+        assertEquals(null, settings.defaultCommunity)
+        assertEquals(listOf(CommunityPick("sport", "Sport", listOf("discussion"))), settings.recentCommunities)
+    }
+
+    @Test
+    fun aStoredThemeFromALaterVersionIsTheSystemTheme() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.edit { it[stringPreferencesKey("theme")] = "amoled" }
+        assertEquals(ThemeChoice.System, openOver(disk).store.settings.value.theme)
+    }
+
+    @Test
+    fun theDisplayAndHomeChoicesDefaultToWhatTheAppDidBefore() {
+        val defaults = LocalSettings()
+        assertEquals(HomeChoice.Account, defaults.homeView)
+        assertEquals(FontSizeChoice.System, defaults.fontSize)
+        assertEquals(InterfaceSizeChoice.Normal, defaults.interfaceSize)
+    }
+
+    @Test
+    fun theHomeViewAndTheTwoSizesAreSavedAndThereAtTheNextStart() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        val chosen = LocalSettings(homeView = HomeChoice.Hot, fontSize = FontSizeChoice.ExtraLarge, interfaceSize = InterfaceSizeChoice.Comfortable)
+        first.store.update { chosen }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("home_view")] == "hot" && it[stringPreferencesKey("interface_size")] == "comfortable" } }
+        assertEquals("extra_large", disk.data.first()[stringPreferencesKey("font_size")])
+        first.close()
+        assertEquals(chosen, openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun aStoredSizeOrHomeViewFromALaterVersionIsTheDefault() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.edit {
+            it[stringPreferencesKey("home_view")] = "kanal"
+            it[stringPreferencesKey("font_size")] = "gigantic"
+            it[stringPreferencesKey("interface_size")] = "tiny"
+        }
+        assertEquals(LocalSettings(), openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun resettingTheDisplayRestoresBothSizesAndKeepsEverythingElse() {
+        val changed = LocalSettings(
+            theme = ThemeChoice.Dark,
+            homeView = HomeChoice.New,
+            fontSize = FontSizeChoice.Large,
+            interfaceSize = InterfaceSizeChoice.Compact,
+        )
+        assertEquals(changed.copy(fontSize = FontSizeChoice.System, interfaceSize = InterfaceSizeChoice.Normal), changed.withDefaultDisplay())
+    }
+
+    @Test
+    fun theLookAndTheBannerDefaultToTheAppAsItWasBefore() {
+        val defaults = LocalSettings()
+        assertEquals(HejtoLook.Default, defaults.look)
+        assertEquals(BannerSource.Own, defaults.bannerSource)
+        assertEquals(listOf("own", "default", "none"), BannerSource.entries.map { it.stored }, "these words are on disk")
+        for (source in BannerSource.entries) assertEquals(source, BannerSource.fromStored(source.stored))
+        for (stored in listOf(null, "", "mine", "NONE")) assertEquals(BannerSource.Own, BannerSource.fromStored(stored), "stored=$stored")
+    }
+
+    @Test
+    fun theLookAndTheBannerSourceAreSavedAndThereAtTheNextStart() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        val chosen = LocalSettings(
+            look = HejtoLook(HejtoPalette.Forest, CardDensity.Compact, CornerStyle.Rounder, AvatarShape.Squircle, showCounters = false, showRankBadges = false),
+            bannerSource = BannerSource.None,
+        )
+        first.store.update { chosen }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("banner_source")] == "none" } }
+        val stored = disk.data.first()
+        assertEquals("forest", stored[stringPreferencesKey("palette")])
+        assertEquals("compact", stored[stringPreferencesKey("card_density")])
+        assertEquals("rounder", stored[stringPreferencesKey("corner_style")])
+        assertEquals("squircle", stored[stringPreferencesKey("avatar_shape")])
+        assertEquals(false, stored[booleanPreferencesKey("show_counters")])
+        assertEquals(false, stored[booleanPreferencesKey("show_rank_badges")])
+        first.close()
+        assertEquals(chosen, openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun aStoredLookFromALaterVersionIsTheDefault() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.edit {
+            it[stringPreferencesKey("palette")] = "neon"
+            it[stringPreferencesKey("card_density")] = "airy"
+            it[stringPreferencesKey("corner_style")] = "round"
+            it[stringPreferencesKey("avatar_shape")] = "star"
+            it[stringPreferencesKey("banner_source")] = "gif"
+        }
+        assertEquals(LocalSettings(), openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun resettingTheLookRestoresItsDefaultsTheHejtoPaletteAndTheBannerAndKeepsTheRest() {
+        val changed = LocalSettings(
+            theme = ThemeChoice.Dark,
+            dynamicColor = true,
+            homeView = HomeChoice.New,
+            fontSize = FontSizeChoice.Large,
+            look = HejtoLook(palette = HejtoPalette.Amber, showCounters = false),
+            bannerSource = BannerSource.None,
+        )
+        assertEquals(LocalSettings(theme = ThemeChoice.Dark, homeView = HomeChoice.New, fontSize = FontSizeChoice.Large), changed.withDefaultLook())
+    }
+
+    @Test
+    fun theAppearanceIsDefaultOnlyWhenTheLookAndBothSizesAre() {
+        assertTrue(LocalSettings().isDefaultAppearance())
+        assertTrue(LocalSettings(theme = ThemeChoice.Dark, homeView = HomeChoice.New).isDefaultAppearance(), "the theme and the home view are not part of the reset")
+        assertFalse(LocalSettings(fontSize = FontSizeChoice.Large).isDefaultAppearance())
+        assertFalse(LocalSettings(interfaceSize = InterfaceSizeChoice.Compact).isDefaultAppearance())
+        assertFalse(LocalSettings(look = HejtoLook(showCounters = false)).isDefaultAppearance())
+        assertFalse(LocalSettings(bannerSource = BannerSource.None).isDefaultAppearance())
+        assertFalse(LocalSettings(dynamicColor = true).isDefaultAppearance())
+    }
+
+    @Test
+    fun resettingTheAppearanceRestoresTheLookAndTheSizesAndKeepsTheThemeAndTheHomeView() {
+        val changed = LocalSettings(
+            theme = ThemeChoice.Dark,
+            dynamicColor = true,
+            homeView = HomeChoice.New,
+            fontSize = FontSizeChoice.Large,
+            interfaceSize = InterfaceSizeChoice.Compact,
+            look = HejtoLook(palette = HejtoPalette.Amber, showCounters = false),
+            bannerSource = BannerSource.None,
+        )
+        assertEquals(LocalSettings(theme = ThemeChoice.Dark, homeView = HomeChoice.New), changed.withDefaultAppearance())
+        assertTrue(changed.withDefaultAppearance().isDefaultAppearance())
+    }
+
+    @Test
+    fun theWallpaperColoursAreOffWhenNeverStoredAndTheStoredChoiceIsKeptWhenItWas() = runBlocking {
+        val dynamic = booleanPreferencesKey("wallpaper_colors")
+
+        val never = InMemoryPreferences()
+        assertFalse(openOver(never).store.settings.value.dynamicColor, "unset: the Hejto palette")
+        val otherSettingsOnly = InMemoryPreferences()
+        otherSettingsOnly.edit { it[stringPreferencesKey("theme")] = "dark" }
+        assertFalse(openOver(otherSettingsOnly).store.settings.value.dynamicColor, "unset next to other stored settings: the Hejto palette")
+
+        val chosenOn = InMemoryPreferences()
+        chosenOn.edit { it[dynamic] = true }
+        assertTrue(openOver(chosenOn).store.settings.value.dynamicColor, "stored true: kept as the person chose it")
+
+        val chosenOff = InMemoryPreferences()
+        chosenOff.edit { it[dynamic] = false }
+        assertFalse(openOver(chosenOff).store.settings.value.dynamicColor, "stored false: kept as the person chose it")
+    }
+
+    @Test
+    fun aFileWrittenByTheOldVersionWithTheOldKeyReadsAsTheHejtoPaletteAndKeepsTheRest() = runBlocking {
+
+        val disk = InMemoryPreferences()
+        disk.edit {
+            it[booleanPreferencesKey("dynamic_color")] = true
+            it[stringPreferencesKey("theme")] = "dark"
+            it[booleanPreferencesKey("previews_from_other_sites")] = true
+            it[stringPreferencesKey("palette")] = "sea"
+        }
+        val read = openOver(disk).store.settings.value
+        assertFalse(read.dynamicColor, "the old key is ignored: the Hejto palette for every install")
+        assertEquals(ThemeChoice.Dark, read.theme)
+        assertTrue(read.previewsFromOtherSites)
+        assertEquals(HejtoPalette.Sea, read.look.palette, "the palette the person picked is kept (and now shows)")
+
+        val store = openOver(disk)
+        store.store.update { it.copy(dynamicColor = true) }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("wallpaper_colors")] == true } }
+        store.close()
+        assertTrue(openOver(disk).store.settings.value.dynamicColor)
+        val oldOnly = InMemoryPreferences()
+        oldOnly.edit { it[booleanPreferencesKey("dynamic_color")] = false }
+        assertFalse(openOver(oldOnly).store.settings.value.dynamicColor)
+    }
+
+    @Test
+    fun aFreshInstallThatSavesSomethingElseKeepsTheHejtoPaletteAndANewChoiceSticks() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(theme = ThemeChoice.Light) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("theme")] == "light" } }
+        first.close()
+        val second = openOver(disk)
+        assertFalse(second.store.settings.value.dynamicColor)
+        second.store.update { it.copy(dynamicColor = true) }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("wallpaper_colors")] == true } }
+        second.close()
+        assertTrue(openOver(disk).store.settings.value.dynamicColor)
+    }
+
+    @Test
+    fun aDamagedFileIsReplacedAndGivesTheDefaults() {
+        file().writeBytes(byteArrayOf(0x7f, 0x00, 0x13, 0x37, 0x42, 0x01, 0x02, 0x03))
+        assertEquals(LocalSettings(), open().store.settings.value)
+    }
+}

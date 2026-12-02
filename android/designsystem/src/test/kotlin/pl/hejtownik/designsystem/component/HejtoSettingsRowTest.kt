@@ -1,0 +1,24 @@
+package pl.hejtownik.designsystem.component
+
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class HejtoSettingsRowTest {
+
+    @Test
+    fun aShortValueStaysAtTheEndOfTheRowAtANormalFont() {
+        assertFalse(settingsValueGoesUnderText("Jak na koncie", fontScale = 1f))
+        assertFalse(settingsValueGoesUnderText("Gorące", fontScale = 1.15f))
+    }
+
+    @Test
+    fun aLongValueGoesUnderTheText() {
+        assertTrue(settingsValueGoesUnderText("Brak (ostatnio używana)", fontScale = 1f))
+    }
+
+    @Test
+    fun anyValueGoesUnderTheTextAtALargeFont() {
+        assertTrue(settingsValueGoesUnderText("Jak na koncie", fontScale = 1.3f))
+    }
+}

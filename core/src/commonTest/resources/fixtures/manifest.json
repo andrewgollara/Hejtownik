@@ -1,0 +1,68 @@
+{
+    "recordedAt":  "2026-10-01T12:30:01Z",
+    "userAgent":  "Hejtownik-research/0.1 (record-fixtures.ps1)",
+    "fixtures":  [
+                     {
+                         "name":  "posts_page1_limit3.json",
+                         "url":  "https://api.hejto.pl/posts?orderBy=p.createdAt&orderDir=desc&period=week&page=1&limit=3",
+                         "status":  200,
+                         "bytes":  9310
+                     },
+                     {
+                         "name":  "comments_page1_limit3.json",
+                         "url":  "https://api.hejto.pl/posts/gdzie-i-w-jaki-sposob-co-mowiac-co-robiac-poznaliscie-swoje-drugie-polowki-szuka/comments?orderBy=c.createdAt&orderDir=asc&page=1&limit=3",
+                         "status":  200,
+                         "bytes":  10065
+                     },
+                     {
+                         "name":  "post_discussion.json",
+                         "url":  "https://api.hejto.pl/posts/polityka-bekazkonfederacji-113",
+                         "status":  200,
+                         "bytes":  2318
+                     },
+                     {
+                         "name":  "post_article.json",
+                         "url":  "https://api.hejto.pl/posts/alternatywne-metody-na-aktywne-spalenie-paczka",
+                         "status":  200,
+                         "bytes":  8923
+                     },
+                     {
+                         "name":  "post_link.json",
+                         "url":  "https://api.hejto.pl/posts/przykladowy-wpis-z-linkiem",
+                         "status":  200,
+                         "bytes":  3972
+                     },
+                     {
+                         "name":  "posts_homepage_limit3.json",
+                         "url":  "https://api.hejto.pl/posts?homepage=1&orderBy=p.createdAt&orderDir=desc&period=all&page=1&limit=3",
+                         "status":  200,
+                         "bytes":  17614,
+                         "recordedAt":  "2026-10-28T12:47:59Z"
+                     },
+                     {
+                         "name":  "posts_video_limit3.json",
+                         "url":  "https://api.hejto.pl/posts?video=1&orderBy=p.createdAt&orderDir=desc&period=all&page=1&limit=3",
+                         "status":  200,
+                         "bytes":  24175,
+                         "recordedAt":  "2026-10-28T12:47:59Z"
+                     },
+                     {
+                         "name":  "error_400_rfc7807.json",
+                         "url":  "https://api.hejto.pl/posts?orderBy=not-a-field&limit=1",
+                         "status":  400,
+                         "bytes":  125
+                     },
+                     {
+                         "name":  "error_404_message.json",
+                         "url":  "https://api.hejto.pl/posts/this-slug-does-not-exist-hejtownik-fixture",
+                         "status":  404,
+                         "bytes":  28
+                     },
+                     {
+                         "name":  "error_401_empty.json",
+                         "url":  "https://api.hejto.pl/account/notifications",
+                         "status":  401,
+                         "bytes":  0
+                     }
+                 ]
+}
