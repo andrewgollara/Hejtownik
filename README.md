@@ -15,6 +15,17 @@ Plik jest budowany automatycznie przez GitHub Actions z kodu w tym repozytorium.
 To wersja podpisana kluczem debug, więc nowszej wersji nie zainstalujesz na starą bez odinstalowania.
 Wersji na iOS nie ma w Releases, bo trzeba ją zbudować samemu w Xcode.
 
+## Zrzuty ekranu
+
+<p>
+  <img src="docs/screenshots/login.jpg" width="200" alt="Logowanie">
+  <img src="docs/screenshots/drawer.jpg" width="200" alt="Menu boczne">
+  <img src="docs/screenshots/profile.jpg" width="200" alt="Profil">
+  <img src="docs/screenshots/settings-dark.jpg" width="200" alt="Ustawienia, ciemny motyw">
+</p>
+
+Dane na zrzutach są testowe.
+
 ## Co jest w środku
 
 - `core/` – wspólna logika: API, logowanie, modele, cache
