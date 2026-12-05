@@ -689,6 +689,7 @@ private fun PostDetailList(
                 reports = reports,
                 signedIn = signedIn,
                 onShowReactions = { commentId -> navigation.openReactions(ReactionTarget.Comment(state.slug, commentId)) },
+                onAuthorClick = navigation.openProfile,
             )
         }
     }
@@ -718,6 +719,7 @@ private fun LazyListScope.commentsSection(
     reports: DetailReportActions,
     signedIn: Boolean,
     onShowReactions: (commentId: String) -> Unit,
+    onAuthorClick: (authorName: String) -> Unit,
 ) {
     item(key = "#comments-header", contentType = "comments-header") {
         CommentsHeader(order = state.order, onOrderChange = onOrderChange)
@@ -751,6 +753,7 @@ private fun LazyListScope.commentsSection(
                     onDelete = reports.onDeleteComment?.takeIf { row.comment.id in reports.ownComments },
                     likeHaptics = signedIn,
                     onShowReactions = onShowReactions,
+                    onAuthorClick = onAuthorClick,
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
                 )
             }

@@ -97,6 +97,8 @@ fun HejtoCommentItem(
     likeHaptics: Boolean = true,
 
     onShowReactions: ((commentId: String) -> Unit)? = null,
+
+    onAuthorClick: ((authorName: String) -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -167,7 +169,7 @@ fun HejtoCommentItem(
             modifier = Modifier.padding(start = railStep * railCount + HejtoSpacing.xs, end = HejtoSpacing.xs, top = HejtoSpacing.s, bottom = HejtoSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(HejtoSpacing.xs),
         ) {
-            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete)
+            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete, onAuthorClick = onAuthorClick)
             HejtoModerationMarks(note = comment.moderationNote, deleted = comment.deletedNotice)
             if (comment.contentMarkdown.isNotBlank()) {
                 HejtoMarkdown(
@@ -200,8 +202,11 @@ fun HejtoCommentItem(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?) {
+private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?, onAuthorClick: ((String) -> Unit)?) {
     val comment = row.comment
+    val openProfile = stringResource(R.string.ds_open_author_profile)
+
+    val toProfile = if (onAuthorClick != null) Modifier.clickable(onClickLabel = openProfile, role = Role.Button) { onAuthorClick(comment.authorName) } else Modifier
     val fromNotification = stringResource(R.string.ds_comment_from_notification)
     val floor = MaterialTheme.colorScheme.background
     val rank = comment.authorRank?.takeIf { LocalHejtoLook.current.showRankBadges }
@@ -217,6 +222,7 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
             name = comment.authorName,
             ringColor = rgb?.let { rankColorOn(it, floor, RankRingMinContrast) },
             size = HejtoCardMetrics.commentAvatar,
+            modifier = if (onAuthorClick != null) toProfile.semantics { contentDescription = "$openProfile: ${comment.authorName}" } else toProfile,
         )
 
         FlowRow(
@@ -230,6 +236,7 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
                 exSponsor = comment.authorExSponsor,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
+                modifier = toProfile,
             )
             if (rank != null) {
                 val spoken = stringResource(R.string.ds_rank_description, rank)
