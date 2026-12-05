@@ -1,11 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 
 package pl.hejtownik.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -76,6 +76,8 @@ fun HejtoPostCard(
     mediaContent: @Composable (MediaUi) -> Unit = { HejtoStaticMedia(it) },
     avatarModifier: Modifier = Modifier,
     likeHaptics: Boolean = true,
+
+    onShowReactions: (() -> Unit)? = null,
 ) {
     val openPost = stringResource(R.string.ds_open_post)
     val feedback = LocalHapticFeedback.current
@@ -93,6 +95,8 @@ fun HejtoPostCard(
         } else {
             null
         },
+        onLongPress = if (post.maskReason == null && post.likesEnabled) onShowReactions else null,
+        longPressLabel = stringResource(R.string.ds_who_reacted),
         openLabel = openPost,
 
         modifier = modifier.fillMaxWidth().semantics { semanticsOnClick(label = openPost, action = null) },
@@ -163,6 +167,7 @@ fun HejtoPostCard(
                 post = post,
                 onLikeToggle = onLikeToggle,
                 likeHaptics = likeHaptics,
+                onShowReactions = onShowReactions,
                 onCommentsClick = onClick,
                 onShare = onShare,
                 onFavoriteToggle = onFavoriteToggle,
@@ -179,6 +184,8 @@ fun HejtoPostCard(
 private fun TapCard(
     onClick: () -> Unit,
     onDoubleTap: (() -> Unit)?,
+    onLongPress: (() -> Unit)?,
+    longPressLabel: String,
     openLabel: String,
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -187,18 +194,20 @@ private fun TapCard(
     val colors = HejtoCardDefaults.colors()
     val elevation = HejtoCardDefaults.elevation()
     val border = HejtoCardDefaults.border()
-    if (onDoubleTap == null) {
+    if (onDoubleTap == null && onLongPress == null) {
         Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
     } else {
         Card(
+
             modifier = modifier
-                .pointerInput(onClick, onDoubleTap) { detectTapGestures(onTap = { onClick() }, onDoubleTap = { onDoubleTap() }) }
-                .semantics(mergeDescendants = true) {
-                    semanticsOnClick(label = openLabel) {
-                        onClick()
-                        true
-                    }
-                },
+                .clip(shape)
+                .combinedClickable(
+                    onClickLabel = openLabel,
+                    onLongClickLabel = if (onLongPress != null) longPressLabel else null,
+                    onLongClick = onLongPress,
+                    onDoubleClick = onDoubleTap,
+                    onClick = onClick,
+                ),
             shape = shape,
             colors = colors,
             elevation = elevation,

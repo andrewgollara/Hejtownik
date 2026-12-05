@@ -63,6 +63,12 @@ object MainBackStack {
         return true
     }
 
+    fun openCommunities(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == CommunitiesHub) return false
+        backStack.add(CommunitiesHub)
+        return true
+    }
+
     fun openChristmasGift(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ChristmasGiftPage) return false
         backStack.add(ChristmasGiftPage)

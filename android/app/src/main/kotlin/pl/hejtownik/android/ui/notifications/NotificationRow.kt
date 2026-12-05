@@ -171,7 +171,7 @@ private fun KindBadge(kind: NotificationKind, rowColor: Color, modifier: Modifie
 @Composable
 internal fun NotificationKind.icon(): ImageVector = when (this) {
     NotificationKind.Comment -> HejtoIcons.Comment
-    NotificationKind.Like -> HejtoIcons.Heart
+    NotificationKind.Like -> HejtoIcons.Bolt
     NotificationKind.Follow -> HejtoIcons.PersonAdd
     NotificationKind.Post -> HejtoIcons.Article
     NotificationKind.Mention -> HejtoIcons.AlternateEmail

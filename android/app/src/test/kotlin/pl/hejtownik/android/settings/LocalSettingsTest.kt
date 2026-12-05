@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import pl.hejtownik.android.community.CommunityPick
+import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -156,6 +157,20 @@ class LocalSettingsTest {
         val third = openOver(disk).store.settings.value
         assertEquals(null, third.defaultCommunity)
         assertEquals(listOf(memy, hydepark), third.recentCommunities)
+    }
+
+    @Test
+    fun theCommunitySortIsThereAgainAtTheNextStartAndAnUnknownValueIsTheDefault() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(communitySort = CommunitySort.Name) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("community_sort")] == "Name" } }
+        first.close()
+        assertEquals(CommunitySort.Name, openOver(disk).store.settings.value.communitySort)
+
+        val damaged = InMemoryPreferences()
+        damaged.edit { it[stringPreferencesKey("community_sort")] = "Nonsense" }
+        assertEquals(CommunitySort.MostPosts, openOver(damaged).store.settings.value.communitySort)
     }
 
     @Test

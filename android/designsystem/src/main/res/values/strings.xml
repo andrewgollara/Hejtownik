@@ -2,8 +2,9 @@
 <resources>
     <string name="ds_avatar_of">Awatar użytkownika %1$s</string>
     <string name="ds_tag_label">#%1$s</string>
-    <string name="ds_like">Polub</string>
-    <string name="ds_unlike">Cofnij polubienie</string>
+    <string name="ds_like">Piorunuj</string>
+    <string name="ds_unlike">Cofnij piorun</string>
+    <string name="ds_who_reacted">Kto piorunuje</string>
 
     <string name="ds_likes_one">%1$s polubienie</string>
     <string name="ds_likes_few">%1$s polubienia</string>
@@ -52,11 +53,11 @@
     <string name="ds_password_hide">Ukryj hasło</string>
     <string name="ds_brand_mark">Hejtownik</string>
 
-    <string name="ds_like_state_liked">Polubione, %1$s</string>
-    <string name="ds_like_state_not_liked">Niepolubione, %1$s</string>
+    <string name="ds_like_state_liked">Piorun dodany, %1$s</string>
+    <string name="ds_like_state_not_liked">Bez pioruna, %1$s</string>
 
-    <string name="ds_like_state_liked_plain">Polubione</string>
-    <string name="ds_like_state_not_liked_plain">Niepolubione</string>
+    <string name="ds_like_state_liked_plain">Piorun dodany</string>
+    <string name="ds_like_state_not_liked_plain">Bez pioruna</string>
     <string name="ds_comments_plain">Komentarze</string>
     <string name="ds_post_image">Obraz wpisu</string>
     <string name="ds_meta_separator">" · "</string>

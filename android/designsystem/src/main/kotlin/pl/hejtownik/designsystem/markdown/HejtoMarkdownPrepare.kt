@@ -63,6 +63,9 @@ private val FenceStart = Regex("""^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$""")
 
 private const val NAME = """[\p{L}\p{N}_]"""
 
+private const val ESC_NAME = """(?:[\p{L}\p{N}_]|\\_)"""
+private const val ESC_SEP = """\\?[.\-]"""
+
 private val Inline = Regex(
 
     """(?<code>``[^\n]{1,500}?``|`[^`\n]{1,500}`)""" +
@@ -73,8 +76,8 @@ private val Inline = Regex(
 
         """|\|\|(?=\S)(?<spoiler>.{1,500}?)(?<=\S)\|\|""" +
         """|:(?<emoji>[a-z0-9_+\-]{1,64}):""" +
-        """|(?<![\p{L}\p{N}_&/#])#(?<tag>(?=[\p{N}_]{0,100}\p{L})$NAME{1,100})(?!$NAME)""" +
-        """|(?<![\p{L}\p{N}_@.])@(?<user>$NAME{1,64}(?:[.\-]$NAME{1,64}){0,4})(?!$NAME)""",
+        """|(?<![\p{L}\p{N}_&/#])#(?<tag>(?=(?:[\p{N}_]|\\_){0,100}\p{L})$ESC_NAME{1,100})(?!$ESC_NAME)""" +
+        """|(?<![\p{L}\p{N}_@.])@(?<user>$ESC_NAME{1,64}(?:$ESC_SEP$ESC_NAME{1,64}){0,4})(?!$ESC_NAME)""",
 )
 
 private const val MAX_REWRITE_LINE = 10_000
@@ -105,8 +108,8 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
         when {
             spoiler != null -> result.append("[").append(escapeLabel(spoilerLabel.orEmpty())).append("](").append(SPOILER_REVEAL_URI).append(")")
             emoji != null -> result.append(EmojiShortcodes.lookup(emoji.value) ?: match.value)
-            tag != null -> result.append("[\\#").append(escapeLabel(tag.value)).append("](https://www.hejto.pl/tag/").append(encodeSegment(tag.value)).append(")")
-            user != null -> result.append("[@").append(escapeLabel(user.value)).append("](/uzytkownik/").append(encodeSegment(user.value)).append(")")
+            tag != null -> result.append("[\\#").append(escapeLabel(unescapeName(tag.value))).append("](https://www.hejto.pl/tag/").append(encodeSegment(unescapeName(tag.value))).append(")")
+            user != null -> result.append("[@").append(escapeLabel(unescapeName(user.value))).append("](/uzytkownik/").append(encodeSegment(unescapeName(user.value))).append(")")
             else -> {
                 result.append(match.value)
                 if (groups["esc"] != null) escapeEnd = result.length
@@ -116,6 +119,8 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
     result.append(line, last, line.length)
     return result.toString()
 }
+
+private fun unescapeName(raw: String): String = raw.replace("\\", "")
 
 private fun escapeLabel(text: String): String {
     val sb = StringBuilder(text.length + 4)

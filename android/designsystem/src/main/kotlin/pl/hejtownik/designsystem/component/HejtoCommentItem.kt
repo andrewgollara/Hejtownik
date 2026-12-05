@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +95,8 @@ fun HejtoCommentItem(
     onEdit: ((commentId: String) -> Unit)? = null,
     onDelete: ((commentId: String) -> Unit)? = null,
     likeHaptics: Boolean = true,
+
+    onShowReactions: ((commentId: String) -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -105,6 +108,10 @@ fun HejtoCommentItem(
     val feedback = LocalHapticFeedback.current
 
     val doubleTapLike = LocalHejtoLook.current.doubleTapLike && comment.likesEnabled && !comment.liked
+
+    val showReactions: (() -> Unit)? = if (onShowReactions != null && comment.likesEnabled && comment.deletedNotice == null && comment.moderationNote == null) ({ onShowReactions(comment.id) }) else null
+    val currentShow by rememberUpdatedState(showReactions)
+    val currentLikeToggle by rememberUpdatedState(onLikeToggle)
     val railColor = MaterialTheme.colorScheme.outline.copy(alpha = RailAlpha)
     val railStep = RailStep
     val railCount = row.railOwners.size
@@ -113,13 +120,20 @@ fun HejtoCommentItem(
             .fillMaxWidth()
             .background(highlight)
             .then(
-                if (doubleTapLike) {
-                    Modifier.pointerInput(comment.id) {
+                if (doubleTapLike || showReactions != null) {
+
+                    Modifier.pointerInput(comment.id, doubleTapLike, showReactions != null) {
                         detectTapGestures(
-                            onDoubleTap = {
-                                if (likeHaptics) feedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                                onLikeToggle(comment.id, true)
+                            onDoubleTap = if (doubleTapLike) {
+                                {
+                                    if (likeHaptics) feedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                                    currentLikeToggle(comment.id, true)
+                                }
+                            } else {
+                                null
                             },
+
+                            onLongPress = if (showReactions != null) ({ _: androidx.compose.ui.geometry.Offset -> currentShow?.invoke() }) else null,
                         )
                     }
                 } else {
@@ -179,7 +193,7 @@ fun HejtoCommentItem(
                         ),
                 )
             }
-            CommentFooter(row = row, onLikeToggle = onLikeToggle, onToggleCollapse = onToggleCollapse, onReply = onReply, likeHaptics = likeHaptics)
+            CommentFooter(row = row, onLikeToggle = onLikeToggle, onToggleCollapse = onToggleCollapse, onReply = onReply, likeHaptics = likeHaptics, onShowReactions = showReactions)
         }
     }
 }
@@ -318,6 +332,7 @@ private fun CommentFooter(
     onToggleCollapse: (String) -> Unit,
     onReply: ((commentId: String, authorName: String) -> Unit)?,
     likeHaptics: Boolean,
+    onShowReactions: (() -> Unit)?,
 ) {
     val comment = row.comment
     val showCounters = LocalHejtoLook.current.showCounters
@@ -336,6 +351,7 @@ private fun CommentFooter(
             enabled = comment.likesEnabled,
             haptics = likeHaptics,
             container = tonal,
+            onShowReactions = onShowReactions,
         )
         if (onReply != null) {
 

@@ -16,10 +16,11 @@ object HejtoIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_person_add)
     val AlternateEmail: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_alternate_email)
-    val Heart: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_heart)
-    val HeartOutline: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_heart_outline)
+
+    val Bolt: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_bolt)
+    val BoltOutline: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_bolt_outline)
     val Comment: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_comment)
     val Close: ImageVector
@@ -88,6 +89,9 @@ object HejtoIcons {
 
     val Groups: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_groups)
+
+    val Forum: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_forum)
 
     val Info: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_info)

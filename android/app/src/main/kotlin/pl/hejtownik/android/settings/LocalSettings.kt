@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.community.withRecent
+import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.theme.HejtoLook
 
 enum class ThemeChoice(val stored: String) {
@@ -39,6 +40,7 @@ data class LocalSettings(
     val recentCommunities: List<CommunityPick> = emptyList(),
     val messaging: MessagingSettings = MessagingSettings(),
     val amoled: Boolean = false,
+    val communitySort: CommunitySort = CommunitySort.MostPosts,
 ) {
 
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()

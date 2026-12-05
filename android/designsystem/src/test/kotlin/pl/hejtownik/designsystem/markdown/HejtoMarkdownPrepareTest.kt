@@ -65,9 +65,29 @@ class HejtoMarkdownPrepareTest {
     @Test
     fun aPlainMentionBecomesALink() {
         assertEquals("[@Marvin](/uzytkownik/Marvin) certified!", prepare("@Marvin certified!"))
-        assertEquals("[@Mr\\.Pseudo](/uzytkownik/Mr.Pseudo)", prepare("@Mr.Pseudo"))
+        assertEquals("[@Mr\\.Mars](/uzytkownik/Mr.Mars)", prepare("@Mr.Mars"))
         assertEquals("[@tomek\\-kowalski](/uzytkownik/tomek-kowalski)", prepare("@tomek-kowalski"))
         assertEquals("[@kasia](/uzytkownik/kasia).", prepare("@kasia."), "a full stop ends the name")
+    }
+
+    @Test
+    fun aMentionTheSiteStoredAsEscapedPlainTextIsOneLinkWithTheWholeName() {
+
+        assertEquals(
+            "[@Rybka\\_z\\_mordom](/uzytkownik/Rybka_z_mordom) Oficjalna apka\\.",
+            prepare("@Rybka\\_z\\_mordom Oficjalna apka\\."),
+        )
+        assertEquals("[@\\_lead](/uzytkownik/_lead)", prepare("@\\_lead"))
+        assertEquals("[@trail\\_](/uzytkownik/trail_) x", prepare("@trail\\_ x"))
+        assertEquals("[@dbl\\_\\_x\\_1](/uzytkownik/dbl__x_1)", prepare("@dbl\\_\\_x\\_1"))
+        assertEquals("[@jan\\-kow\\.alski\\_2](/uzytkownik/jan-kow.alski_2).", prepare("@jan\\-kow\\.alski\\_2."))
+        assertEquals("[@Ala\\_ma](/uzytkownik/Ala_ma)", prepare("@Ala_ma"))
+    }
+
+    @Test
+    fun aTagStoredWithEscapedUnderscoresIsOneLinkWithTheWholeName() {
+        assertEquals("[\\#kot\\_pies](https://www.hejto.pl/tag/kot_pies) x", prepare("#kot\\_pies x"))
+        assertEquals("[\\#a\\_b\\_c1](https://www.hejto.pl/tag/a_b_c1)", prepare("#a\\_b\\_c1"))
     }
 
     @Test

@@ -2,6 +2,7 @@ package pl.hejtownik.android.ui.feed
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -52,6 +55,7 @@ import pl.hejtownik.android.feed.VideoFeedUiState
 import pl.hejtownik.android.feed.VideoFeedViewModel
 import pl.hejtownik.android.feed.uploadedVideoOf
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.nav.ReactionTarget
 import pl.hejtownik.android.ui.common.LoadingPanel
 import pl.hejtownik.android.ui.media.FilmPlayer
 import pl.hejtownik.designsystem.component.Avatar
@@ -220,11 +224,13 @@ private fun VideoPage(item: FeedItem, playing: Boolean, muted: Boolean, navigati
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 ActionButton(
-                    icon = if (card.liked) HejtoIcons.Heart else HejtoIcons.HeartOutline,
+                    icon = if (card.liked) HejtoIcons.Bolt else HejtoIcons.BoltOutline,
                     count = card.likeCount,
                     description = stringResource(if (card.liked) R.string.videos_unlike else R.string.videos_like, card.likeCount),
                     enabled = card.likesEnabled,
                     onClick = { actions.onLikeToggle(item.slug, !card.liked) },
+                    onLongClick = { navigation.openReactions(ReactionTarget.Post(item.slug)) },
+                    longClickLabel = stringResource(R.string.who_reacted),
                 )
                 ActionButton(
                     icon = HejtoIcons.Comment,
@@ -254,6 +260,7 @@ private fun VideoPage(item: FeedItem, playing: Boolean, muted: Boolean, navigati
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ActionButton(
     icon: ImageVector,
@@ -261,14 +268,26 @@ private fun ActionButton(
     description: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.heightIn(min = MinTouchTarget).widthIn(min = MinTouchTarget).semantics { contentDescription = description },
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .heightIn(min = MinTouchTarget)
+                .widthIn(min = MinTouchTarget)
+                .clip(CircleShape)
+                .semantics { contentDescription = description }
+                .combinedClickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onLongClickLabel = longClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                ),
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White)
+            Icon(icon, contentDescription = null, tint = if (enabled) Color.White else Color.White.copy(alpha = 0.38f))
         }
 
         if (count != null) {

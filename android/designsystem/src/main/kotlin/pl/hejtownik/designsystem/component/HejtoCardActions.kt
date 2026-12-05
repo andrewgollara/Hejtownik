@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 
 package pl.hejtownik.designsystem.component
 
@@ -18,6 +18,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -28,7 +30,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -61,6 +62,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
 import pl.hejtownik.designsystem.R
@@ -92,6 +95,7 @@ internal fun HejtoCardActionRow(
     onFavoriteToggle: ((Boolean) -> Unit)? = null,
     onFollowToggle: ((Boolean) -> Unit)? = null,
     likeHaptics: Boolean = true,
+    onShowReactions: (() -> Unit)? = null,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
         FlowRow(
@@ -99,7 +103,7 @@ internal fun HejtoCardActionRow(
             horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            LikePill(liked = post.liked, count = post.likeCount, onToggle = onLikeToggle, enabled = post.likesEnabled, haptics = likeHaptics)
+            LikePill(liked = post.liked, count = post.likeCount, onToggle = onLikeToggle, enabled = post.likesEnabled, haptics = likeHaptics, onShowReactions = onShowReactions)
             CommentPill(count = post.commentCount, onClick = onCommentsClick)
             if (post.hot) HotMarker()
         }
@@ -135,6 +139,7 @@ internal fun LikePill(
     enabled: Boolean = true,
     haptics: Boolean = true,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    onShowReactions: (() -> Unit)? = null,
 ) {
     val feedback = LocalHapticFeedback.current
     val reducedMotion = LocalReducedMotion.current
@@ -167,6 +172,8 @@ internal fun LikePill(
     val action = stringResource(if (liked) R.string.ds_unlike else R.string.ds_like)
     val countLabel = polishPluralString(count, R.string.ds_likes_one, R.string.ds_likes_few, R.string.ds_likes_many)
     val disabledReason = stringResource(R.string.ds_likes_disabled)
+    val whoReacted = stringResource(R.string.ds_who_reacted)
+    val showReactions = if (enabled) onShowReactions else null
     val state = if (!enabled) {
         if (showCounters) "$disabledReason, $countLabel" else disabledReason
     } else if (showCounters) {
@@ -194,12 +201,16 @@ internal fun LikePill(
             .semantics {
                 contentDescription = action
                 stateDescription = state
+                toggleableState = ToggleableState(liked)
             }
-            .toggleable(
-                value = liked,
+
+            .combinedClickable(
                 enabled = enabled,
                 role = Role.Checkbox,
-                onValueChange = { nowLiked ->
+                onLongClickLabel = if (showReactions != null) whoReacted else null,
+                onLongClick = showReactions,
+                onClick = {
+                    val nowLiked = !liked
 
                     if (haptics) feedback.performHapticFeedback(if (nowLiked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                     onToggle(nowLiked)
@@ -215,7 +226,7 @@ internal fun LikePill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = if (liked) HejtoIcons.Heart else HejtoIcons.HeartOutline,
+                imageVector = if (liked) HejtoIcons.Bolt else HejtoIcons.BoltOutline,
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier

@@ -19,6 +19,7 @@ import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.model.Community
 import pl.hejtownik.core.model.CommunityCategory
 import pl.hejtownik.core.repo.CommunityRepository
+import pl.hejtownik.core.repo.CommunitySort
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -35,7 +36,7 @@ private class FakeCommunityRepository : CommunityRepository {
     fun page(vararg communities: Community, number: Int = 1, hasNext: Boolean = true) =
         ApiResult.Ok(Page(page = number, limit = 20, pages = if (hasNext) number + 1 else number, total = 1000, embedded = Embedded(communities.toList())))
 
-    override suspend fun communities(query: String?, category: String?, onlyJoined: Boolean, page: Int, pageSize: Int): ApiResult<Page<Community>> {
+    override suspend fun communities(query: String?, category: String?, onlyJoined: Boolean, page: Int, pageSize: Int, sort: CommunitySort?): ApiResult<Page<Community>> {
         calls += query to page
         return answers[query to page] ?: ApiResult.Err(ApiError.NotFound)
     }

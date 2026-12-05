@@ -284,6 +284,19 @@ class MainBackStackTest {
     }
 
     @Test
+    fun theDrawerOpensTheCommunitiesHubOnceAndACommunityOpensOnTopOfIt() {
+        val s = mutableListOf<NavKey>(MainDestination.Feed)
+        assertNull(MainDrawer.select(s, DrawerTarget.Communities))
+        assertEquals(listOf<NavKey>(MainDestination.Feed, CommunitiesHub), s)
+        assertFalse(MainBackStack.showsShellChrome(s), "the hub draws its own bar")
+        assertFalse(MainBackStack.openCommunities(s), "a double tap is one entry")
+        MainBackStack.openCommunity(s, "hydepark")
+        assertEquals(CommunityPage("hydepark"), s.last())
+        s.removeLast()
+        assertEquals(CommunitiesHub, s.last(), "Back from a community returns to the list")
+    }
+
+    @Test
     fun theDrawerOpensTheUsersDirectory() {
         val s = mutableListOf<NavKey>(MainDestination.Feed)
         assertNull(MainDrawer.select(s, DrawerTarget.UsersDirectory))

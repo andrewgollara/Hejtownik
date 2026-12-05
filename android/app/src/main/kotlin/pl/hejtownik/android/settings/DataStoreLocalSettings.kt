@@ -28,6 +28,7 @@ import pl.hejtownik.android.community.decodePick
 import pl.hejtownik.android.community.decodePicks
 import pl.hejtownik.android.community.encode
 import pl.hejtownik.android.community.encodePicks
+import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -96,6 +97,7 @@ class DataStoreLocalSettings private constructor(
         private val BannerSourceKey = stringPreferencesKey("banner_source")
         private val DefaultCommunityKey = stringPreferencesKey("default_community")
         private val RecentCommunitiesKey = stringPreferencesKey("recent_communities")
+        private val CommunitySortKey = stringPreferencesKey("community_sort")
 
         private val MsgEnabled = booleanPreferencesKey("msg_enabled")
         private val MsgReplies = booleanPreferencesKey("msg_replies")
@@ -151,6 +153,7 @@ class DataStoreLocalSettings private constructor(
                 defaultCommunity = decodePick(this[DefaultCommunityKey]),
                 recentCommunities = decodePicks(this[RecentCommunitiesKey]),
                 messaging = readMessaging(),
+                communitySort = CommunitySort.entries.firstOrNull { it.name == this[CommunitySortKey] } ?: defaults.communitySort,
             )
         }
 
@@ -193,6 +196,7 @@ class DataStoreLocalSettings private constructor(
             val defaultCommunity = settings.defaultCommunity
             if (defaultCommunity == null) remove(DefaultCommunityKey) else this[DefaultCommunityKey] = defaultCommunity.encode()
             this[RecentCommunitiesKey] = settings.recentCommunities.encodePicks()
+            this[CommunitySortKey] = settings.communitySort.name
             val messaging = settings.messaging
             this[MsgEnabled] = messaging.messagingEnabledByUser
             this[MsgReplies] = messaging.repliesEnabled

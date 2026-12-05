@@ -98,6 +98,7 @@ import pl.hejtownik.android.media.playbackId
 import pl.hejtownik.android.ui.media.PlayableMedia
 import pl.hejtownik.android.ui.media.rememberMediaPlayback
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.nav.ReactionTarget
 import pl.hejtownik.android.detail.ScrollRequest
 import pl.hejtownik.android.ui.feed.FeedErrorState
 import pl.hejtownik.android.ui.feed.FeedFooter
@@ -459,6 +460,7 @@ fun PostDetailContent(
                     likesEnabled = post.likesEnabled,
                     favoritesEnabled = post.favoritesEnabled,
                     likeHaptics = signedIn,
+                    onShowReactions = { navigation.openReactions(ReactionTarget.Post(state.slug)) },
                     onShare = shareUrl?.let { url -> { sharePost(context, url, shareTitle) } },
                     windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     commentArea = commentArea,
@@ -686,6 +688,7 @@ private fun PostDetailList(
                 highlightedCommentId = highlighted,
                 reports = reports,
                 signedIn = signedIn,
+                onShowReactions = { commentId -> navigation.openReactions(ReactionTarget.Comment(state.slug, commentId)) },
             )
         }
     }
@@ -714,6 +717,7 @@ private fun LazyListScope.commentsSection(
     highlightedCommentId: String?,
     reports: DetailReportActions,
     signedIn: Boolean,
+    onShowReactions: (commentId: String) -> Unit,
 ) {
     item(key = "#comments-header", contentType = "comments-header") {
         CommentsHeader(order = state.order, onOrderChange = onOrderChange)
@@ -746,6 +750,7 @@ private fun LazyListScope.commentsSection(
                     onEdit = reports.onEditComment?.takeIf { row.comment.id in reports.editableOwnComments },
                     onDelete = reports.onDeleteComment?.takeIf { row.comment.id in reports.ownComments },
                     likeHaptics = signedIn,
+                    onShowReactions = onShowReactions,
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
                 )
             }

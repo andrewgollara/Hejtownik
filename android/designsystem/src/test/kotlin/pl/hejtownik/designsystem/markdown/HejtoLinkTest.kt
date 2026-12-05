@@ -165,4 +165,12 @@ class HejtoLinkTest {
         assertEquals(HejtoLink.External("https://example.com/wpis/abc"), classifyHejtoLink("https://example.com/wpis/abc"))
         assertEquals(HejtoLink.External("https://nothejto.pl/wpis/abc"), classifyHejtoLink("https://nothejto.pl/wpis/abc"))
     }
+
+    @Test
+    fun mentionsAndTagsWithUnderscoresKeepTheWholeName() {
+        assertEquals(HejtoLink.Mention("Rybka_z_mordom_jenota"), classifyHejtoLink("/uzytkownik/Rybka_z_mordom_jenota"))
+        assertEquals(HejtoLink.Mention("_lead"), classifyHejtoLink("https://www.hejto.pl/uzytkownik/_lead"))
+        assertEquals(HejtoLink.Mention("a_1-b.c"), classifyHejtoLink("/uzytkownik/a_1-b.c"))
+        assertEquals(HejtoLink.Tag("kot_pies"), classifyHejtoLink("https://www.hejto.pl/tag/kot_pies"))
+    }
 }

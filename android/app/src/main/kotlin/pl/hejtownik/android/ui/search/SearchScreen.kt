@@ -88,6 +88,8 @@ fun SearchScreen(
         openPostFromNotification = navigation.openPostFromNotification,
         openProfile = { username -> viewModel.onResultOpened(); navigation.openProfile(username) },
         openTag = navigation.openTag,
+        openCommunity = navigation.openCommunity,
+        openReactions = navigation.openReactions,
     )
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(

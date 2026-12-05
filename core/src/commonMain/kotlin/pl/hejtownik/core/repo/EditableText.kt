@@ -25,12 +25,14 @@ class EditableText private constructor(
 
     companion object {
 
-        private val Wrapper = Regex("""\[\\?([@#])([^\]\s\\]+)\]\((?:https://www\.hejto\.pl)?/(?:uzytkownik|tag)/[^)\s]+\)""")
+        private val Wrapper = Regex("""\[\\?([@#])((?:\\\S|[^\]\s\\])+)\]\((?:https://www\.hejto\.pl)?/(?:uzytkownik|tag)/[^)\s]+\)""")
+
+        private val Unescape = Regex("""\\(\S)""")
 
         fun of(stored: String): EditableText {
             val wrappers = LinkedHashMap<String, MutableList<String>>()
             val text = Wrapper.replace(stored) { match ->
-                val key = match.groupValues[1] + match.groupValues[2]
+                val key = match.groupValues[1] + Unescape.replace(match.groupValues[2]) { it.groupValues[1] }
                 wrappers.getOrPut(key) { mutableListOf() }.add(match.value)
                 key
             }

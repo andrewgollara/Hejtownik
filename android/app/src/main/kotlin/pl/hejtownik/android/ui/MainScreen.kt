@@ -67,6 +67,8 @@ import pl.hejtownik.android.nav.MessagesPage
 import pl.hejtownik.android.nav.NewConversationPage
 import pl.hejtownik.android.nav.StartConversationPage
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.nav.ReactionTarget
+import pl.hejtownik.android.ui.reactions.ReactionsSheet
 import pl.hejtownik.android.nav.ShellRequests
 import pl.hejtownik.android.nav.ShellTarget
 import pl.hejtownik.android.nav.DrawerTarget
@@ -80,8 +82,10 @@ import pl.hejtownik.android.nav.TapOrigins
 import pl.hejtownik.android.nav.MainDestination
 import pl.hejtownik.android.nav.PostDetail
 import pl.hejtownik.android.nav.BlockedUsers
+import pl.hejtownik.android.nav.CommunitiesHub
 import pl.hejtownik.android.nav.CommunityPage
 import pl.hejtownik.android.nav.TagLists
+import pl.hejtownik.android.ui.community.CommunitiesHubScreen
 import pl.hejtownik.android.ui.community.CommunityPageScreen
 import pl.hejtownik.android.ui.taglists.TagListsScreen
 import pl.hejtownik.android.nav.Bans
@@ -170,6 +174,8 @@ fun MainScreen(
         if (backStack.size > before) origins.record(backStack.last(), SystemClock.uptimeMillis())
     }
 
+    var reactionsTarget by remember { mutableStateOf<ReactionTarget?>(null) }
+
     val navigation = remember(backStack) {
         ContentNavigation(
             openPost = { slug -> pushing { MainBackStack.openPost(backStack, slug) } },
@@ -177,6 +183,7 @@ fun MainScreen(
             openProfile = { username -> pushing { MainBackStack.openProfile(backStack, username) } },
             openTag = { name -> pushing { MainBackStack.openTag(backStack, name) } },
             openCommunity = { slug -> pushing { MainBackStack.openCommunity(backStack, slug) } },
+            openReactions = { target -> reactionsTarget = target },
         )
     }
 
@@ -443,6 +450,14 @@ fun MainScreen(
                                     onBack = { backStack.removeLastOrNull() },
                                     onRequireLogin = onShowLogin,
                                     onOpenProfile = navigation.openProfile,
+                                    navigation = navigation,
+                                )
+                            }
+                            entry<CommunitiesHub>(metadata = ::motionMetadata) {
+                                CommunitiesHubScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenCommunity = navigation.openCommunity,
+                                    onRequireLogin = onShowLogin,
                                 )
                             }
                             entry<TagLists>(metadata = ::motionMetadata) {
@@ -561,6 +576,14 @@ fun MainScreen(
                         },
                     )
                 }
+            }
+
+            reactionsTarget?.let { target ->
+                ReactionsSheet(
+                    target = target,
+                    onDismiss = { reactionsTarget = null },
+                    onOpenProfile = { name -> navigation.openProfile(name) },
+                )
             }
         }
     }

@@ -18,6 +18,7 @@ interface CommunityRepository {
         onlyJoined: Boolean = false,
         page: Int = 1,
         pageSize: Int = 20,
+        sort: CommunitySort? = null,
     ): ApiResult<Page<Community>>
 
     suspend fun community(slug: String): ApiResult<Community>
@@ -31,6 +32,14 @@ interface CommunityRepository {
     suspend fun categories(): ApiResult<List<CommunityCategory>>
 }
 
+enum class CommunitySort(internal val orderBy: String, internal val orderDir: String) {
+
+    MostPosts("numPosts", "desc"),
+    MostMembers("numMembers", "desc"),
+
+    Name("c.name", "asc"),
+}
+
 internal class HejtoCommunityRepository(private val api: HejtoApi) : CommunityRepository {
 
     override suspend fun communities(
@@ -39,11 +48,16 @@ internal class HejtoCommunityRepository(private val api: HejtoApi) : CommunityRe
         onlyJoined: Boolean,
         page: Int,
         pageSize: Int,
+        sort: CommunitySort?,
     ): ApiResult<Page<Community>> {
         val params = buildList {
             query?.trim()?.takeIf { it.isNotEmpty() }?.let { add("query" to escapeSearchWildcards(it)) }
             category?.trim()?.takeIf { it.isNotEmpty() }?.let { add("category" to it) }
             if (onlyJoined) add("belonged" to "1")
+            sort?.let {
+                add("orderBy" to it.orderBy)
+                add("orderDir" to it.orderDir)
+            }
             add("page" to page.coerceAtLeast(1).toString())
             add("limit" to snapPageSize(pageSize).toString())
         }

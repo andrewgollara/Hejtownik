@@ -77,4 +77,13 @@ class EditableTextTest {
         assertEquals("[#pies](/tag/pies) i #android\n\n[#kot](/tag/kot)", EditableText.withMissingTags("[#pies](/tag/pies) i #android", tags))
         assertEquals("x", EditableText.withMissingTags("x", emptyList()))
     }
+
+    @Test
+    fun namesWithUnderscoresAndDashesShowAsTypedAndRoundTripExactly() {
+        val stored = "[@Rybka\\_z\\_mordom\\_jenota](/uzytkownik/Rybka_z_mordom_jenota) i [@\\_lead](/uzytkownik/_lead) " +
+            "[@dbl\\_\\_x](/uzytkownik/dbl__x) [@a\\_1\\-b\\.c](/uzytkownik/a_1-b.c) [\\#kot\\_pies](https://www.hejto.pl/tag/kot_pies)"
+        val editable = EditableText.of(stored)
+        assertEquals("@Rybka_z_mordom_jenota i @_lead @dbl__x @a_1-b.c #kot_pies", editable.text)
+        assertEquals(stored, editable.toStored(editable.text))
+    }
 }

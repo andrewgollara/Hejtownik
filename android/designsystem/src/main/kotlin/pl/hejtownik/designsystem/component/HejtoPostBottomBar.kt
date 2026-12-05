@@ -41,6 +41,7 @@ fun HejtoPostBottomBar(
     likesEnabled: Boolean = true,
     favoritesEnabled: Boolean = true,
     likeHaptics: Boolean = true,
+    onShowReactions: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
     commentArea: @Composable () -> Unit,
@@ -56,7 +57,7 @@ fun HejtoPostBottomBar(
                 horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s),
             ) {
                 val pill = MaterialTheme.colorScheme.surfaceContainerHighest
-                LikePill(liked = liked, count = likeCount, onToggle = onLikeToggle, enabled = likesEnabled, haptics = likeHaptics, container = pill)
+                LikePill(liked = liked, count = likeCount, onToggle = onLikeToggle, enabled = likesEnabled, haptics = likeHaptics, container = pill, onShowReactions = onShowReactions)
                 CommentPill(count = commentCount, onClick = onCommentsClick, container = pill)
                 Spacer(Modifier.weight(1f))
                 HejtoToggleIconButton(

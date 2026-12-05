@@ -160,7 +160,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         supportingText = stringResource(R.string.settings_show_counters_hint),
         checked = local.look.showCounters,
         onCheckedChange = actions.onShowCounters,
-        icon = HejtoIcons.HeartOutline,
+        icon = HejtoIcons.BoltOutline,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_rank_badges),
@@ -195,7 +195,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         supportingText = stringResource(R.string.settings_double_tap_like_hint),
         checked = local.look.doubleTapLike,
         onCheckedChange = actions.onDoubleTapLike,
-        icon = HejtoIcons.Heart,
+        icon = HejtoIcons.Bolt,
     )
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_banner_source_label),

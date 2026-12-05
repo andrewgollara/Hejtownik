@@ -30,6 +30,7 @@ import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.PostListState
 import pl.hejtownik.android.media.playbackId
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.nav.ReactionTarget
 import pl.hejtownik.android.ui.common.LoadNextNearTheEnd
 import pl.hejtownik.android.ui.media.PlayableMedia
 import pl.hejtownik.android.ui.media.rememberMediaPlayback
@@ -160,6 +161,7 @@ fun PostListSection(
                             avatarModifier = hero.avatar,
 
                             likeHaptics = signedIn,
+                            onShowReactions = { navigation.openReactions(ReactionTarget.Post(item.slug)) },
                             mediaContent = { media -> PlayableMedia(media = media, playbackId = playbackId(item.slug, media.key), playback = playback) },
                         )
                     }

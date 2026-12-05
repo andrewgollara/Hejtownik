@@ -187,7 +187,7 @@ fun PostResultRow(item: FeedItem, query: String, onClick: () -> Unit, modifier: 
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
                 )
-                Counter(HejtoIcons.Heart, likes)
+                Counter(HejtoIcons.Bolt, likes)
                 Counter(HejtoIcons.Comment, comments)
             }
         }

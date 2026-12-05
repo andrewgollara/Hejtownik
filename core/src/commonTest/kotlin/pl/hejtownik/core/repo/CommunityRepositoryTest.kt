@@ -113,6 +113,26 @@ class CommunityRepositoryTest {
     }
 
     @Test
+    fun theSortSendsTheApisOrderByAndDirectionAndNoSortSendsNeither() = runTest {
+        val expected = mapOf(
+            CommunitySort.MostPosts to ("numPosts" to "desc"),
+            CommunitySort.MostMembers to ("numMembers" to "desc"),
+            CommunitySort.Name to ("c.name" to "asc"),
+        )
+        for ((sort, wire) in expected) {
+            val h = apiOver { ok("communities_page1_limit20.json") }
+            HejtoCommunityRepository(h.api).communities(sort = sort)
+            val p = h.requests.single().url.parameters
+            assertEquals(wire.first, p["orderBy"])
+            assertEquals(wire.second, p["orderDir"])
+        }
+        val none = apiOver { ok("communities_page1_limit20.json") }
+        HejtoCommunityRepository(none.api).communities()
+        assertNull(none.requests.single().url.parameters["orderBy"])
+        assertNull(none.requests.single().url.parameters["orderDir"])
+    }
+
+    @Test
     fun theCommunityPageSizeIsSnappedToTheValuesTheApiAccepts() = runTest {
         val expected = mapOf(0 to "5", 7 to "10", 20 to "20", 21 to "50", 500 to "50")
         for ((requested, sent) in expected) {

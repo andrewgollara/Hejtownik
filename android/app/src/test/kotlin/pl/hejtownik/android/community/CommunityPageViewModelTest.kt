@@ -22,6 +22,7 @@ import pl.hejtownik.core.model.CommunityCategory
 import pl.hejtownik.core.model.CommunityMember
 import pl.hejtownik.core.model.UserSummary
 import pl.hejtownik.core.repo.CommunityRepository
+import pl.hejtownik.core.repo.CommunitySort
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,7 +41,7 @@ private class FakeCommunities : CommunityRepository {
     fun members(vararg rows: Pair<String, String?>, number: Int = 1, hasNext: Boolean = false): ApiResult<Page<CommunityMember>> =
         ApiResult.Ok(Page(page = number, limit = 25, pages = if (hasNext) number + 1 else number, total = 100, embedded = Embedded(rows.map { (name, role) -> CommunityMember(UserSummary(name), role) })))
 
-    override suspend fun communities(query: String?, category: String?, onlyJoined: Boolean, page: Int, pageSize: Int): ApiResult<Page<Community>> = ApiResult.Err(ApiError.NotFound)
+    override suspend fun communities(query: String?, category: String?, onlyJoined: Boolean, page: Int, pageSize: Int, sort: CommunitySort?): ApiResult<Page<Community>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun community(slug: String): ApiResult<Community> = community.also { calls += "community:$slug" }
     override suspend fun categories(): ApiResult<List<CommunityCategory>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun join(slug: String): ApiResult<Unit> = joinResult.also { calls += "join:$slug" }

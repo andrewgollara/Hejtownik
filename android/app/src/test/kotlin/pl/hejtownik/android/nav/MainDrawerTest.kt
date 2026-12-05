@@ -31,9 +31,9 @@ class MainDrawerTest {
             "Moje: Profil, Wiadomości, Powiadomienia, Zapisane, Obserwowane",
         )
         assertEquals(
-            listOf(DrawerTarget.Search, DrawerTarget.UsersDirectory, DrawerLinks, DrawerTarget.Videos),
+            listOf(DrawerTarget.Communities, DrawerTarget.Search, DrawerTarget.UsersDirectory, DrawerLinks, DrawerTarget.Videos),
             drawerSections[1].entries.map { it.target },
-            "Odkrywaj: Szukaj, Użytkownicy, Znaleziska and Filmy; the lore library is pinned at the bottom",
+            "Odkrywaj: Społeczności (above Znaleziska and its neighbours), Szukaj, Użytkownicy, Znaleziska and Filmy; the lore library is pinned at the bottom",
         )
     }
 

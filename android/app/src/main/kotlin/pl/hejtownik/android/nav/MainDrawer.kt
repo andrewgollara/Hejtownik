@@ -18,6 +18,8 @@ sealed interface DrawerTarget {
 
     data object UsersDirectory : DrawerTarget
 
+    data object Communities : DrawerTarget
+
     data object Reports : DrawerTarget
 
     data object ChristmasGift : DrawerTarget
@@ -49,7 +51,7 @@ data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.U
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, LoreBook, Settings, Info, Users, Reports, Gift }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, LoreBook, Settings, Info, Users, Reports, Gift, Communities }
 
 enum class DrawerBadge { Notifications, Messages }
 
@@ -86,6 +88,7 @@ val drawerSections: List<DrawerSection> = listOf(
     DrawerSection(
         R.string.drawer_section_discover,
         listOf(
+            DrawerEntry(DrawerTarget.Communities, R.string.drawer_communities, DrawerIcon.Communities),
             DrawerEntry(DrawerTarget.Search, R.string.drawer_search, DrawerIcon.Search),
             DrawerEntry(DrawerTarget.UsersDirectory, R.string.drawer_users, DrawerIcon.Users),
             DrawerEntry(DrawerLinks, R.string.feed_type_link, DrawerIcon.Link),
@@ -133,6 +136,10 @@ object MainDrawer {
         }
         DrawerTarget.UsersDirectory -> {
             MainBackStack.openUsersDirectory(backStack)
+            null
+        }
+        DrawerTarget.Communities -> {
+            MainBackStack.openCommunities(backStack)
             null
         }
         DrawerTarget.ChristmasGift -> {

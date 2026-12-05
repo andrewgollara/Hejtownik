@@ -18,7 +18,9 @@ import pl.hejtownik.android.feed.FeedViewModel
 import pl.hejtownik.android.feed.ResourceFeedStrings
 import pl.hejtownik.android.feed.SavedPostsViewModel
 import pl.hejtownik.android.feed.VideoFeedViewModel
+import pl.hejtownik.android.community.CommunitiesHubViewModel
 import pl.hejtownik.android.community.CommunityPageViewModel
+import pl.hejtownik.android.community.CommunityPostsViewModel
 import pl.hejtownik.android.community.CommunityPickerViewModel
 import pl.hejtownik.android.taglists.TagListsViewModel
 import pl.hejtownik.android.feed.TagPickerViewModel
@@ -107,6 +109,7 @@ import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.settings.MessagingSettingsViewModel
 import pl.hejtownik.android.settings.SettingsViewModel
 import pl.hejtownik.android.tag.TagViewModel
+import pl.hejtownik.android.reactions.ReactionsViewModel
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.android.useractions.BlockedUsersSync
 import pl.hejtownik.android.useractions.loggedInNames
@@ -302,6 +305,19 @@ val appModule: Module = module {
     }
 
     viewModel { params -> CommunityPageViewModel(slug = params.get(), communities = get(), sessionManager = get(), messages = get()) }
+
+    viewModel { params ->
+        CommunityPostsViewModel(
+            slug = params.get(),
+            posts = get(),
+            sessionManager = get(),
+            interactions = get(),
+            strings = get(),
+            savedState = get(),
+            contentPreferences = get(),
+        )
+    }
+    viewModel { CommunitiesHubViewModel(communities = get(), sessionManager = get(), localSettings = get(), savedState = get()) }
     viewModel { TagListsViewModel(tags = get(), sessionManager = get(), messages = get()) }
 
     viewModel {
@@ -436,6 +452,8 @@ val appModule: Module = module {
             reportAccount = get<AccountPreferences>()::report,
         )
     }
+
+    viewModel { params -> ReactionsViewModel(target = params.get(), reactions = get()) }
 
     viewModel { params ->
         SimilarPostsViewModel(slug = params.get(), posts = get(), sessionManager = get(), contentPreferences = get(), strings = get(), blocked = get())

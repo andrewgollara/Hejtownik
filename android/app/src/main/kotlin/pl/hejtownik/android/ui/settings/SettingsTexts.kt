@@ -79,7 +79,7 @@ internal val AccountFlag.icon: ImageVector
         AccountFlag.SubscribeWeeklyWrapped -> HejtoIcons.Mail
         AccountFlag.SubscribeUserMention -> HejtoIcons.AlternateEmail
         AccountFlag.SubscribePostComment -> HejtoIcons.Comment
-        AccountFlag.SubscribePostLike, AccountFlag.SubscribeCommentLike -> HejtoIcons.Heart
+        AccountFlag.SubscribePostLike, AccountFlag.SubscribeCommentLike -> HejtoIcons.Bolt
         AccountFlag.SubscribeNewFollower -> HejtoIcons.PersonAdd
         AccountFlag.SubscribeReflinkUsed -> HejtoIcons.Link
         AccountFlag.SubscribeFollowedUserPost -> HejtoIcons.Person

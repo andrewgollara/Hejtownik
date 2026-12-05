@@ -11,6 +11,8 @@ class ContentNavigation(
     val openTag: (name: String) -> Unit,
 
     val openCommunity: (slug: String) -> Unit = {},
+
+    val openReactions: (ReactionTarget) -> Unit = {},
 ) {
     companion object {
 
