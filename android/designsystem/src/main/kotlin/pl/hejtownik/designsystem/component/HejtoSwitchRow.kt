@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
@@ -35,12 +36,15 @@ fun HejtoSwitchRow(
     supportingText: String? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    keywords: String = "",
 ) {
+    if (!settingsRowShown(label, supportingText, keywords)) return
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(vertical = HejtoSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

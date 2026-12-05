@@ -118,7 +118,6 @@ internal val ThemeChoice.labelRes: Int
         ThemeChoice.System -> R.string.settings_theme_system
         ThemeChoice.Light -> R.string.settings_theme_light
         ThemeChoice.Dark -> R.string.settings_theme_dark
-        ThemeChoice.Amoled -> R.string.settings_theme_amoled
     }
 
 internal val HomeChoice.labelRes: Int

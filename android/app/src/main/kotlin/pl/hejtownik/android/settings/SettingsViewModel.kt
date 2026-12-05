@@ -108,6 +108,8 @@ class SettingsViewModel(
 
     fun setTheme(choice: ThemeChoice) = local.update { it.copy(theme = choice) }
 
+    fun setAmoled(on: Boolean) = local.update { it.copy(amoled = on) }
+
     fun setDynamicColor(on: Boolean) = local.update { it.copy(dynamicColor = on) }
 
     fun setPreviewsFromOtherSites(on: Boolean) = local.update { it.copy(previewsFromOtherSites = on) }

@@ -30,7 +30,6 @@ import pl.hejtownik.android.settings.AccountPanel
 import pl.hejtownik.android.settings.AppVersion
 import pl.hejtownik.android.settings.LocalSettings
 import pl.hejtownik.android.settings.SettingsUiState
-import pl.hejtownik.android.settings.ThemeChoice
 import pl.hejtownik.android.ui.feed.messageRes
 import pl.hejtownik.core.model.AccountFlag
 import pl.hejtownik.core.model.AccountSettings
@@ -39,6 +38,7 @@ import pl.hejtownik.designsystem.component.HejtoSegmentedControl
 import pl.hejtownik.designsystem.component.HejtoSettingsChevron
 import pl.hejtownik.designsystem.component.HejtoSettingsNote
 import pl.hejtownik.designsystem.component.HejtoSettingsRow
+import pl.hejtownik.designsystem.component.LocalSettingsQuery
 import pl.hejtownik.designsystem.component.HejtoSettingsSubheading
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.icon.HejtoIcons
@@ -63,6 +63,7 @@ internal class SettingsGroup(
     val id: String,
     @StringRes val titleRes: Int,
     val pinnedPreview: (@Composable () -> Unit)? = null,
+    val collapsible: Boolean = false,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -101,8 +102,6 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
 }
 
 internal const val SegmentedMaxOptions = 3
-
-internal val ThemeSegments = listOf(ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark)
 
 @Composable
 internal fun <T> SegmentedSetting(
@@ -163,10 +162,13 @@ private fun hejtoAccountGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.HejtoAccount,
     titleRes = R.string.settings_guest_title,
     content = {
-        when (val account = scope.state.account) {
-            AccountPanel.Loading -> LoadingRow()
-            is AccountPanel.Failed -> FailedRow(account.error, scope.actions.onRetry)
-            else -> GuestRows(scope.actions.onLogin)
+
+        if (LocalSettingsQuery.current == null) {
+            when (val account = scope.state.account) {
+                AccountPanel.Loading -> LoadingRow()
+                is AccountPanel.Failed -> FailedRow(account.error, scope.actions.onRetry)
+                else -> GuestRows(scope.actions.onLogin)
+            }
         }
     },
 )
@@ -326,6 +328,7 @@ private fun accountGroup(scope: SettingsGroupScope) = SettingsGroup(
 private fun aboutGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.About,
     titleRes = R.string.settings_section_about,
+    collapsible = true,
     content = {
         val versionHint = scope.state.versionHint
         HejtoSettingsRow(

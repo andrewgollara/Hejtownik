@@ -19,13 +19,14 @@ import androidx.compose.ui.platform.LocalContext
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.motion.rememberReducedMotion
 
-enum class ThemeMode { System, Light, Dark, Amoled }
+enum class ThemeMode { System, Light, Dark }
 
 val DynamicColorSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
 fun HejtownikTheme(
     themeMode: ThemeMode = ThemeMode.System,
+    amoled: Boolean = false,
     dynamicColor: Boolean = false,
     displayScale: DisplayScale = DisplayScale.Default,
     look: HejtoLook = HejtoLook.Default,
@@ -34,16 +35,16 @@ fun HejtownikTheme(
     val dark = when (themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
-        ThemeMode.Dark, ThemeMode.Amoled -> true
+        ThemeMode.Dark -> true
     }
-    val amoled = themeMode == ThemeMode.Amoled
     val context = LocalContext.current
     val wallpaper = dynamicColor && DynamicColorSupported
 
-    val paletteScheme = remember(look.palette, dark, amoled) { look.palette.colorScheme(dark).let { if (amoled) it.asAmoled() else it } }
+    val pureBlack = amoled && dark
+    val paletteScheme = remember(look.palette, dark, pureBlack) { look.palette.colorScheme(dark).let { if (pureBlack) it.asAmoled() else it } }
     val paletteAccent = remember(look.palette, dark) { look.palette.accent(dark) }
     val colorScheme: ColorScheme = when {
-        wallpaper -> if (dark) dynamicDarkColorScheme(context).let { if (amoled) it.asAmoled() else it } else dynamicLightColorScheme(context)
+        wallpaper -> if (dark) dynamicDarkColorScheme(context).let { if (pureBlack) it.asAmoled() else it } else dynamicLightColorScheme(context)
         else -> paletteScheme
     }
 

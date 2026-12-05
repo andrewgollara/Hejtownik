@@ -42,6 +42,7 @@ import pl.hejtownik.designsystem.component.HejtoStepSlider
 import pl.hejtownik.designsystem.component.HejtoSwatchChoice
 import pl.hejtownik.designsystem.component.HejtoSwatchPicker
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
+import pl.hejtownik.designsystem.component.LocalSettingsQuery
 import pl.hejtownik.designsystem.component.PostCardUi
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.AvatarShape
@@ -68,25 +69,24 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         title = stringResource(R.string.settings_theme_label),
         icon = HejtoIcons.DarkMode,
         supportingText = stringResource(R.string.settings_theme_hint),
+        keywords = stringResource(R.string.settings_theme_keywords),
     ) {
         SegmentedSetting(
-            choices = ThemeSegments,
-            selected = if (local.theme == ThemeChoice.Amoled) ThemeChoice.Dark else local.theme,
-            labels = ThemeSegments.map { stringResource(it.labelRes) },
-            onSelect = { choice -> actions.onTheme(if (choice == ThemeChoice.Dark && local.theme == ThemeChoice.Amoled) ThemeChoice.Amoled else choice) },
+            choices = ThemeChoice.entries,
+            selected = local.theme,
+            labels = ThemeChoice.entries.map { stringResource(it.labelRes) },
+            onSelect = actions.onTheme,
             groupLabel = stringResource(R.string.settings_theme_label),
         )
     }
-
-    if (local.theme == ThemeChoice.Dark || local.theme == ThemeChoice.Amoled) {
-        HejtoSwitchRow(
-            label = stringResource(R.string.settings_theme_amoled_switch),
-            supportingText = stringResource(R.string.settings_theme_amoled_hint),
-            checked = local.theme == ThemeChoice.Amoled,
-            onCheckedChange = { on -> actions.onTheme(if (on) ThemeChoice.Amoled else ThemeChoice.Dark) },
-            icon = HejtoIcons.DarkMode,
-        )
-    }
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_theme_amoled_switch),
+        supportingText = stringResource(R.string.settings_theme_amoled_hint),
+        checked = local.amoled,
+        onCheckedChange = actions.onAmoled,
+        icon = HejtoIcons.DarkMode,
+        keywords = stringResource(R.string.settings_theme_amoled_keywords),
+    )
 
     if (DynamicColorSupported) {
         HejtoSwitchRow(
@@ -212,15 +212,17 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         BannerPreview(local, viewer)
     }
 
-    OutlinedButton(
-        onClick = actions.onResetAppearance,
-        enabled = !local.isDefaultAppearance(),
-        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        modifier = Modifier.heightIn(min = MinTouchTarget).padding(top = HejtoSpacing.s),
-    ) {
-        Icon(HejtoIcons.Restart, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.settings_look_reset))
+    if (LocalSettingsQuery.current == null) {
+        OutlinedButton(
+            onClick = actions.onResetAppearance,
+            enabled = !local.isDefaultAppearance(),
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            modifier = Modifier.heightIn(min = MinTouchTarget).padding(top = HejtoSpacing.s),
+        ) {
+            Icon(HejtoIcons.Restart, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.settings_look_reset))
+        }
     }
     HejtoSettingsNote(stringResource(R.string.settings_look_reset_hint))
 }

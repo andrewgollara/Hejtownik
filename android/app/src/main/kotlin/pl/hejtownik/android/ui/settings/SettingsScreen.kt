@@ -4,6 +4,30 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import pl.hejtownik.designsystem.component.LocalSettingsQuery
+import pl.hejtownik.designsystem.icon.HejtoIcons
+import pl.hejtownik.designsystem.text.SettingsSearch
+import pl.hejtownik.designsystem.theme.MinTouchTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -128,6 +152,7 @@ fun SettingsScreen(
                 onOpenBubbleSettings = links::openBubbleSettings,
             ),
             onTheme = viewModel::setTheme,
+            onAmoled = viewModel::setAmoled,
             onDynamicColor = viewModel::setDynamicColor,
             onPreviewsFromOtherSites = viewModel::setPreviewsFromOtherSites,
             onHomeView = viewModel::setHomeView,
@@ -183,6 +208,7 @@ fun SettingsScreen(
 
 class SettingsActions(
     val onTheme: (ThemeChoice) -> Unit = {},
+    val onAmoled: (Boolean) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
     val onPreviewsFromOtherSites: (Boolean) -> Unit = {},
     val onHomeView: (HomeChoice) -> Unit = {},
@@ -249,17 +275,59 @@ fun SettingsContent(
         interfaceSize = state.local.interfaceSize,
     )
 
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = HejtoSpacing.xl)) {
-        for (group in groups) {
-            val preview = group.pinnedPreview
-            stickyHeader(key = "#header:${group.id}", contentType = "header") {
-                GroupHeader(title = stringResource(group.titleRes), preview = if (pinPreviews) preview else null)
+    var query by rememberSaveable { mutableStateOf("") }
+    var openGroups by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val searching = SettingsSearch.words(query).isNotEmpty()
+    val listState = rememberLazyListState()
+
+    var nothingFound by remember { mutableStateOf(false) }
+    val groupCount = groups.size
+    LaunchedEffect(searching, groupCount) {
+        snapshotFlow {
+            val found = listState.layoutInfo.visibleItemsInfo.filter { (it.key as? String)?.startsWith(FoundKeyPrefix) == true }
+            searching && found.size == groupCount && found.all { it.size == 0 }
+        }.collect { nothingFound = it }
+    }
+
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = HejtoSpacing.xl)) {
+        item(key = "#search", contentType = "search") {
+            SettingsSearchField(query = query, onQueryChange = { query = it })
+        }
+        if (searching) {
+            for (group in groups) {
+                item(key = FoundKeyPrefix + group.id, contentType = "found") { FoundGroup(group, query) }
             }
-            if (!pinPreviews && preview != null) {
-                item(key = "#preview:${group.id}", contentType = "preview") { PreviewBlock(preview) }
+            if (nothingFound) {
+                item(key = "#nothing", contentType = "nothing") {
+                    Text(
+                        text = stringResource(R.string.settings_search_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(HejtoSpacing.xxl).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
-            item(key = "#group:${group.id}", contentType = "group") {
-                HejtoSettingsGroupSurface(content = group.content)
+        } else {
+            for (group in groups) {
+                val preview = group.pinnedPreview
+                val open = !group.collapsible || group.id in openGroups
+                stickyHeader(key = "#header:${group.id}", contentType = "header") {
+                    GroupHeader(
+                        title = stringResource(group.titleRes),
+                        preview = if (pinPreviews) preview else null,
+                        open = open.takeIf { group.collapsible },
+                        onToggle = { openGroups = if (open) ArrayList(openGroups - group.id) else ArrayList(openGroups + group.id) },
+                    )
+                }
+                if (open) {
+                    if (!pinPreviews && preview != null) {
+                        item(key = "#preview:${group.id}", contentType = "preview") { PreviewBlock(preview) }
+                    }
+                    item(key = "#group:${group.id}", contentType = "group") {
+                        HejtoSettingsGroupSurface(content = group.content)
+                    }
+                }
             }
         }
     }
@@ -324,7 +392,7 @@ fun SettingsContent(
     }
 }
 
-private const val PinnedPreviewMinWindowHeightDp = 600
+private const val PinnedPreviewMinWindowHeightDp = 1000
 
 private const val PinnedPreviewMaxTextScale = 1.15f
 
@@ -332,16 +400,86 @@ internal fun shouldPinPreview(windowHeightDp: Float, textScale: Float, interface
     windowHeightDp >= PinnedPreviewMinWindowHeightDp && textScale < PinnedPreviewMaxTextScale && interfaceSize != InterfaceSizeChoice.Comfortable
 
 @Composable
-private fun GroupHeader(title: String, preview: (@Composable () -> Unit)?) {
+private fun GroupHeader(title: String, preview: (@Composable () -> Unit)?, open: Boolean?, onToggle: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
         Column {
-            HejtoSettingsHeader(title)
+            if (open == null) {
+                HejtoSettingsHeader(title)
+            } else {
+                val action = stringResource(if (open) R.string.settings_group_fold else R.string.settings_group_unfold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClickLabel = action, role = Role.Button, onClick = onToggle),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HejtoSettingsHeader(title, Modifier.weight(1f))
+                    Icon(
+                        imageVector = if (open) HejtoIcons.ExpandLess else HejtoIcons.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = HejtoSpacing.xl),
+                    )
+                }
+            }
             if (preview != null) {
                 PreviewBlock(preview)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
+}
+
+private const val FoundKeyPrefix = "#found:"
+
+private const val EmptyGroupSlackPx = 3
+
+@Composable
+private fun FoundGroup(group: SettingsGroup, query: String) {
+    val nameMatches = SettingsSearch.matches(query, stringResource(group.titleRes))
+
+    val emptyHeight = with(LocalDensity.current) { (HejtoSpacing.xs * 2).roundToPx() + EmptyGroupSlackPx }
+    CompositionLocalProvider(LocalSettingsQuery provides if (nameMatches) null else query) {
+        Layout(
+            content = {
+                HejtoSettingsHeader(stringResource(group.titleRes))
+                HejtoSettingsGroupSurface(content = group.content)
+            },
+        ) { measurables, constraints ->
+            val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+            val surface = placeables.last()
+            if (surface.height <= emptyHeight) {
+                layout(0, 0) {}
+            } else {
+                layout(constraints.maxWidth, placeables.sumOf { it.height }) {
+                    var y = 0
+                    for (placeable in placeables) {
+                        placeable.place(0, y)
+                        y += placeable.height
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+        leadingIcon = { Icon(HejtoIcons.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(HejtoIcons.Close, contentDescription = stringResource(R.string.settings_search_clear))
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        shape = CircleShape,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.l, vertical = HejtoSpacing.s),
+    )
 }
 
 @Composable

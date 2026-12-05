@@ -45,7 +45,7 @@ class LocalSettingsTest {
     fun aStoredThemeIsReadBackAndAnythingElseIsTheSystemTheme() {
         for (choice in ThemeChoice.entries) assertEquals(choice, ThemeChoice.fromStored(choice.stored), choice.name)
         for (stored in listOf(null, "", "sepia", "DARK", " dark", "2", "black")) assertEquals(ThemeChoice.System, ThemeChoice.fromStored(stored), "stored=$stored")
-        assertEquals(listOf("system", "light", "dark", "amoled"), ThemeChoice.entries.map { it.stored }, "these words are on disk: renaming one loses the choice")
+        assertEquals(listOf("system", "light", "dark"), ThemeChoice.entries.map { it.stored }, "these words are on disk: renaming one loses the choice")
     }
 
     @Test
@@ -58,8 +58,6 @@ class LocalSettingsTest {
             Triple(ThemeChoice.Light, true, false),
             Triple(ThemeChoice.Dark, false, true),
             Triple(ThemeChoice.Dark, true, true),
-            Triple(ThemeChoice.Amoled, false, true),
-            Triple(ThemeChoice.Amoled, true, true),
         )
         for ((choice, systemDark, expected) in table) assertEquals(expected, choice.isDark(systemDark), "$choice, phone dark=$systemDark")
     }
@@ -173,12 +171,27 @@ class LocalSettingsTest {
     }
 
     @Test
-    fun theAmoledThemeIsStoredAndReadBackAndAnUnknownOneIsTheSystemTheme() = runBlocking {
+    fun theBlackBackgroundIsASwitchOfItsOwnAndAnOldAmoledThemeReadsAsDarkWithItOn() = runBlocking {
+        assertEquals(false, LocalSettings().amoled)
+        val old = InMemoryPreferences()
+        old.edit { it[stringPreferencesKey("theme")] = "amoled" }
+        val migrated = openOver(old).store.settings.value
+        assertEquals(ThemeChoice.Dark, migrated.theme)
+        assertEquals(true, migrated.amoled)
+
         val disk = InMemoryPreferences()
-        disk.edit { it[stringPreferencesKey("theme")] = "amoled" }
-        assertEquals(ThemeChoice.Amoled, openOver(disk).store.settings.value.theme)
-        disk.edit { it[stringPreferencesKey("theme")] = "midnight" }
-        assertEquals(ThemeChoice.System, openOver(disk).store.settings.value.theme)
+        val first = openOver(disk)
+        first.store.update { it.copy(theme = ThemeChoice.System, amoled = true) }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("amoled_black")] == true } }
+        first.close()
+        val again = openOver(disk).store.settings.value
+        assertEquals(ThemeChoice.System, again.theme)
+        assertEquals(true, again.amoled)
+
+        val unknown = InMemoryPreferences()
+        unknown.edit { it[stringPreferencesKey("theme")] = "midnight" }
+        assertEquals(ThemeChoice.System, openOver(unknown).store.settings.value.theme)
+        assertEquals(false, openOver(unknown).store.settings.value.amoled)
     }
 
     @Test

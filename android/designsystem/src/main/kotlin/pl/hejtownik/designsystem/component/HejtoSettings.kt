@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import pl.hejtownik.designsystem.icon.HejtoIcons
+import pl.hejtownik.designsystem.text.SettingsSearch
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import pl.hejtownik.designsystem.theme.MinTouchTarget
@@ -56,14 +58,22 @@ fun HejtoSettingsSection(
     }
 }
 
+val LocalSettingsQuery = compositionLocalOf<String?> { null }
+
+@Composable
+internal fun settingsRowShown(title: String, supportingText: String?, keywords: String): Boolean {
+    val query = LocalSettingsQuery.current ?: return true
+    return SettingsSearch.matches(query, title, supportingText, keywords)
+}
+
 @Composable
 fun HejtoSettingsHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
-            .padding(start = HejtoSpacing.xxl, end = HejtoSpacing.xxl, top = HejtoSpacing.xl, bottom = HejtoSpacing.s)
+            .padding(start = HejtoSpacing.xxl, end = HejtoSpacing.xxl, top = HejtoSpacing.l, bottom = HejtoSpacing.xs)
             .semantics { heading() },
     )
 }
@@ -78,7 +88,7 @@ fun HejtoSettingsGroupSurface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.padding(horizontal = HejtoSpacing.l, vertical = HejtoSpacing.s), content = content)
+        Column(Modifier.padding(horizontal = HejtoSpacing.l, vertical = HejtoSpacing.xs), content = content)
     }
 }
 
@@ -93,8 +103,10 @@ fun HejtoSettingsControlRow(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     supportingText: String? = null,
+    keywords: String = "",
     control: @Composable ColumnScope.() -> Unit,
 ) {
+    if (!settingsRowShown(title, supportingText, keywords)) return
     Column(modifier.fillMaxWidth().padding(vertical = HejtoSpacing.s), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.l),
@@ -115,21 +127,23 @@ fun HejtoSettingsControlRow(
 
 @Composable
 fun HejtoSettingsSubheading(text: String, modifier: Modifier = Modifier) {
+    if (LocalSettingsQuery.current != null) return
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+        modifier = modifier.fillMaxWidth().padding(top = HejtoSpacing.m, bottom = HejtoSpacing.xs).semantics { heading() },
     )
 }
 
 @Composable
 fun HejtoSettingsNote(text: String, modifier: Modifier = Modifier) {
+    if (LocalSettingsQuery.current != null) return
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = HejtoSpacing.s),
     )
 }
 
@@ -144,8 +158,10 @@ fun HejtoSettingsRow(
     announceSupportingChanges: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     icon: ImageVector? = null,
+    keywords: String = "",
 ) {
-    val base = modifier.fillMaxWidth().heightIn(min = 56.dp)
+    if (!settingsRowShown(title, supportingText, keywords)) return
+    val base = modifier.fillMaxWidth().heightIn(min = MinTouchTarget)
     val interaction = if (onClick != null) {
         base.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
     } else {
@@ -154,7 +170,7 @@ fun HejtoSettingsRow(
 
     val stackValue = value != null && settingsValueGoesUnderText(value, LocalDensity.current.fontScale)
     Row(
-        modifier = interaction.padding(vertical = 8.dp),
+        modifier = interaction.padding(vertical = HejtoSpacing.s),
         horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {

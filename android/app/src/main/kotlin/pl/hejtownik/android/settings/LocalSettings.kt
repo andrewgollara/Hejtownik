@@ -12,18 +12,17 @@ enum class ThemeChoice(val stored: String) {
     System("system"),
     Light("light"),
     Dark("dark"),
-    Amoled("amoled"),
     ;
 
     fun isDark(systemDark: Boolean): Boolean = when (this) {
         System -> systemDark
         Light -> false
-        Dark, Amoled -> true
+        Dark -> true
     }
 
     companion object {
 
-        fun fromStored(value: String?): ThemeChoice = entries.firstOrNull { it.stored == value } ?: System
+        fun fromStored(value: String?): ThemeChoice = if (value == "amoled") Dark else entries.firstOrNull { it.stored == value } ?: System
     }
 }
 
@@ -39,6 +38,7 @@ data class LocalSettings(
     val defaultCommunity: CommunityPick? = null,
     val recentCommunities: List<CommunityPick> = emptyList(),
     val messaging: MessagingSettings = MessagingSettings(),
+    val amoled: Boolean = false,
 ) {
 
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()

@@ -88,6 +88,7 @@ class DataStoreLocalSettings private constructor(
         private val AvatarShapeKey = stringPreferencesKey("avatar_shape")
         private val ShowCounters = booleanPreferencesKey("show_counters")
         private val ShowRankBadges = booleanPreferencesKey("show_rank_badges")
+        private val AmoledKey = booleanPreferencesKey("amoled_black")
         private val NaturalFeedImages = booleanPreferencesKey("natural_feed_images")
         private val CompactBars = booleanPreferencesKey("compact_bars")
         private val MirrorBottomBar = booleanPreferencesKey("mirror_bottom_bar")
@@ -127,6 +128,8 @@ class DataStoreLocalSettings private constructor(
             val defaults = LocalSettings()
             return LocalSettings(
                 theme = ThemeChoice.fromStored(this[Theme]),
+
+                amoled = this[AmoledKey] ?: (this[Theme] == "amoled"),
                 dynamicColor = this[DynamicColor] ?: defaults.dynamicColor,
                 previewsFromOtherSites = this[PreviewsFromOtherSites] ?: defaults.previewsFromOtherSites,
                 homeView = HomeChoice.fromStored(this[HomeView]),
@@ -170,6 +173,7 @@ class DataStoreLocalSettings private constructor(
 
         private fun MutablePreferences.write(settings: LocalSettings) {
             this[Theme] = settings.theme.stored
+            this[AmoledKey] = settings.amoled
             this[DynamicColor] = settings.dynamicColor
             this[PreviewsFromOtherSites] = settings.previewsFromOtherSites
             this[HomeView] = settings.homeView.stored

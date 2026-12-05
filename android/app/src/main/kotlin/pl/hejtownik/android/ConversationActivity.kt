@@ -77,7 +77,7 @@ class ConversationActivity : ComponentActivity() {
                 onDispose { }
             }
             CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites) {
-                HejtownikTheme(themeMode = settings.theme.toThemeMode(), dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look) {
+                HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Content(conversation, fromNotification)
                     }

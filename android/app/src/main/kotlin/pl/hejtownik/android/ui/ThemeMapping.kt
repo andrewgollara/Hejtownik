@@ -7,5 +7,4 @@ fun ThemeChoice.toThemeMode(): ThemeMode = when (this) {
     ThemeChoice.System -> ThemeMode.System
     ThemeChoice.Light -> ThemeMode.Light
     ThemeChoice.Dark -> ThemeMode.Dark
-    ThemeChoice.Amoled -> ThemeMode.Amoled
 }

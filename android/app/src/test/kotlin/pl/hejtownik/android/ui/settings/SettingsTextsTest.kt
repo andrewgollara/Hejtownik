@@ -95,7 +95,6 @@ class SettingsTextsTest {
         assertEquals(ThemeMode.System, ThemeChoice.System.toThemeMode())
         assertEquals(ThemeMode.Light, ThemeChoice.Light.toThemeMode())
         assertEquals(ThemeMode.Dark, ThemeChoice.Dark.toThemeMode())
-        assertEquals(ThemeMode.Amoled, ThemeChoice.Amoled.toThemeMode())
     }
 
     @Test

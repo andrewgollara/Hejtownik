@@ -99,7 +99,7 @@ class SettingsGroupsTest {
     fun theLookCannotGrowAGroupOfMoreThanThreeSegments() {
 
         val sizes = mapOf(
-            "theme" to ThemeSegments.size,
+            "theme" to ThemeChoice.entries.size,
             "interface size" to InterfaceSizeChoice.entries.size,
             "card density" to CardDensity.entries.size,
             "corner style" to CornerStyle.entries.size,

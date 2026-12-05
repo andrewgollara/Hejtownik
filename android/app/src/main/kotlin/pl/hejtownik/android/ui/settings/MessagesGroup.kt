@@ -72,6 +72,7 @@ class MessagingActions(
 internal fun messagesGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Messages,
     titleRes = R.string.settings_section_messages,
+    collapsible = true,
     content = { MessagesRows(scope.state.messaging, scope.actions.messaging) },
 )
 
