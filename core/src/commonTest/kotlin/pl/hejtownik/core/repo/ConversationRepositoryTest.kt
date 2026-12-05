@@ -241,6 +241,50 @@ class ConversationRepositoryTest {
     }
 
     @Test
+    fun sendPostsTheUploadedPicturesNumberedFromOneInTheOrderGiven() = runTest {
+        val h = apiOver(loggedIn()) { respond("", HttpStatusCode.Created) }
+
+        val result = HejtoConversationRepository(h.api).send(uuid, " zobacz ", listOf("img-a", "img-b"))
+
+        assertEquals(ApiResult.Ok(SentMessage(null)), result)
+        assertEquals(
+            """{"content":"zobacz","attachments":[{"uuid":"img-a","position":1},{"uuid":"img-b","position":2}]}""",
+            h.requests.single().bodyText(),
+        )
+    }
+
+    @Test
+    fun sendAllowsAnEmptyTextWhenThereIsAPicture() = runTest {
+        val h = apiOver(loggedIn()) { respond("", HttpStatusCode.Created) }
+
+        val result = HejtoConversationRepository(h.api).send(uuid, "  ", listOf("img-a"))
+
+        assertIs<ApiResult.Ok<SentMessage>>(result)
+        assertEquals("""{"content":"","attachments":[{"uuid":"img-a","position":1}]}""", h.requests.single().bodyText())
+    }
+
+    @Test
+    fun sendRefusesMoreThanFourPicturesBeforeAnyRequest() = runTest {
+        val h = apiOver(loggedIn()) { respond("", HttpStatusCode.Created) }
+
+        val error = assertIs<ApiResult.Err>(HejtoConversationRepository(h.api).send(uuid, "hej", List(5) { "img-$it" })).error
+
+        assertIs<ApiError.Validation>(error)
+        assertEquals(0, h.requests.size)
+        assertIs<ApiResult.Ok<SentMessage>>(HejtoConversationRepository(apiOver(loggedIn()) { respond("", HttpStatusCode.Created) }.api).send(uuid, "hej", List(4) { "img-$it" }))
+    }
+
+    @Test
+    fun sendRefusesAHostilePictureIdBeforeAnyRequest() = runTest {
+        val h = apiOver(loggedIn()) { respond("", HttpStatusCode.Created) }
+
+        val error = assertIs<ApiResult.Err>(HejtoConversationRepository(h.api).send(uuid, "hej", listOf("../x"))).error
+
+        assertIs<ApiError.Validation>(error)
+        assertEquals(0, h.requests.size)
+    }
+
+    @Test
     fun sendReadsTheNewMessageUuidFromTheBodyOrTheLocation() = runTest {
         val fromBody = apiOver(loggedIn()) { respond("""{"uuid":"m-body","content":"hej"}""", HttpStatusCode.Created, jsonHeaders) }
         assertEquals(ApiResult.Ok(SentMessage("m-body")), HejtoConversationRepository(fromBody.api).send(uuid, "hej"))

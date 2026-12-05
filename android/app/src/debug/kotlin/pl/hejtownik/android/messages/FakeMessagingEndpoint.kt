@@ -152,7 +152,7 @@ class FakeMessagingEndpoint(private val clock: Clock = Clock.System, private val
         return ApiResult.Ok(uuid)
     }
 
-    override suspend fun send(uuid: String, content: String): ApiResult<SentMessage> {
+    override suspend fun send(uuid: String, content: String, attachmentUuids: List<String>): ApiResult<SentMessage> {
         val thread = threads[uuid] ?: return ApiResult.Err(ApiError.NotFound)
         val message = ConversationMessage(uuid = "m-${++counter}", author = UserSummary(ME), content = content.trim(), excerpt = content.trim().take(80), createdAt = clock.now())
         thread.add(0, message)

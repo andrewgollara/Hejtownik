@@ -2,12 +2,24 @@ package pl.hejtownik.android.ui.settings
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.unit.dp
+import pl.hejtownik.android.settings.MessagingPanel
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import org.junit.Rule
+import org.koin.compose.KoinApplication
+import org.koin.dsl.module
+import pl.hejtownik.android.account.ViewerStore
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
@@ -73,5 +85,56 @@ class SettingsSearchScreenTest {
         compose.onNodeWithContentDescription("Wyczyść wyszukiwanie").performClick()
         compose.onNodeWithText("Nic nie znaleziono").assertDoesNotExist()
         compose.onNodeWithText("Motyw").assertIsDisplayed()
+    }
+
+    private val member = SettingsUiState(accountName = "kasia", messaging = MessagingPanel(bubblesAvailable = true))
+
+    private fun showMember() = compose.setContent {
+        KoinApplication(application = { modules(module { single { ViewerStore() } }) }) {
+            HejtownikTheme(dynamicColor = false) {
+                SettingsContent(state = member, version = AppVersion(name = "0.1.0", code = 1), actions = SettingsActions())
+            }
+        }
+    }
+
+    private fun scrollToMessages() {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wiadomości") and hasClickAction())
+    }
+
+    @Test
+    fun theMessagesGroupOfAMemberIsOpenAtFirstAndTheBubblesSwitchIsOnTheList() {
+        showMember()
+        scrollToMessages()
+        compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
+    }
+
+    @Test
+    fun theFoldButtonOfTheMessagesGroupIsLabelledBigEnoughAndFoldsAndUnfoldsTheGroup() {
+        showMember()
+        scrollToMessages()
+        val fold = compose.onNode(hasContentDescription("Zwiń") and hasClickAction(), useUnmergedTree = false)
+        fold.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
+        fold.performClick()
+        compose.onNodeWithText("Dymki jak w Messengerze").assertDoesNotExist()
+        compose.onNode(hasContentDescription("Rozwiń") and hasClickAction()).performClick()
+        compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
+    }
+
+    @Test
+    fun theAboutGroupStaysFoldedAtFirst() {
+        showMember()
+        compose.onNodeWithText("Wersja").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchingForBubblesFindsTheRowEvenAfterTheGroupWasFolded() {
+        showMember()
+        scrollToMessages()
+        compose.onNode(hasContentDescription("Zwiń") and hasClickAction()).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Szukaj w ustawieniach"))
+        type("dymki")
+        compose.onNodeWithText("Dymki jak w Messengerze").assertIsDisplayed()
+        compose.onNodeWithText("Wiadomości").assertIsDisplayed()
     }
 }

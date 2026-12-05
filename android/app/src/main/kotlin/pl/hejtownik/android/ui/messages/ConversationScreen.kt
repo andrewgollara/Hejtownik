@@ -3,16 +3,26 @@ package pl.hejtownik.android.ui.messages
 import android.content.ClipData
 import android.content.ClipDescription
 import android.os.Build
-import android.os.PersistableBundle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import pl.hejtownik.designsystem.component.DetailImageUi
+import pl.hejtownik.designsystem.component.HejtoImageViewer
+import android.os.PersistableBundle
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -22,7 +32,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -30,8 +39,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -128,14 +135,30 @@ fun ConversationScreen(
     reportViewModel: ReportViewModel = koinViewModel(),
 ) {
     SecureMessagesWindow()
+    val pickedPictures = rememberPickedPictures()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollWhileShown() }
     }
     LaunchedEffect(state.finished) { if (state.finished) onBack() }
+
+    val remaining = ConversationViewModel.MAX_IMAGES - state.images.size
+    val pickSeveral = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = remaining.coerceAtLeast(2)),
+    ) { uris -> viewModel.addImages(uris.map { it.toString() }) }
+    val pickOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.addImages(listOf(uri.toString()))
+    }
+    val openPicker: () -> Unit = {
+        val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        if (remaining >= 2) pickSeveral.launch(request) else pickOne.launch(request)
+    }
     ConversationContent(
         state = state,
+        pickedPictures = pickedPictures,
+        onPickImages = openPicker,
+        onRemoveImage = viewModel::removeImage,
         onBack = onBack,
         navigation = navigation,
         onDraft = viewModel::setDraft,
@@ -173,12 +196,16 @@ fun ConversationContent(
     onUnblock: () -> Unit,
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
+    pickedPictures: PickedPictures? = null,
+    onPickImages: () -> Unit = {},
+    onRemoveImage: (id: Int) -> Unit = {},
 ) {
 
     var deletingMessage by remember { mutableStateOf<String?>(null) }
     var confirmDeleteConversation by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     var pendingLink by remember { mutableStateOf<MessageLinkDecision.Confirm?>(null) }
+    var viewing by remember { mutableStateOf<ImageViewing?>(null) }
     val uriHandler = LocalUriHandler.current
     val onLink: (HejtoLink) -> Unit = { link ->
         when (val decision = decideMessageLink(link)) {
@@ -213,7 +240,7 @@ fun ConversationContent(
         },
         bottomBar = {
             if (state.loadState == ConversationLoadState.Content) {
-                ComposerArea(state = state, onDraft = onDraft, onSend = onSend, onRestore = onUnarchive)
+                ComposerArea(state = state, pictures = pickedPictures, onDraft = onDraft, onSend = onSend, onRestore = onUnarchive, onPickImages = onPickImages, onRemoveImage = onRemoveImage)
             }
         },
         snackbarHost = { ShellSnackbarHost() },
@@ -240,6 +267,8 @@ fun ConversationContent(
                 ConversationLoadState.Content -> Thread(
                     state = state,
                     onLink = onLink,
+                    pictures = pickedPictures,
+                    onOpenImage = { viewing = it },
                     onLoadOlder = onLoadOlder,
                     onRetryMessage = onRetryMessage,
                     onAskDeleteMessage = { deletingMessage = it },
@@ -248,6 +277,7 @@ fun ConversationContent(
         }
     }
 
+    viewing?.let { shown -> HejtoImageViewer(images = shown.images, startIndex = shown.index, onDismiss = { viewing = null }) }
     deletingMessage?.let { messageUuid ->
         ConfirmDialog(
             title = stringResource(R.string.conversation_delete_message_title),
@@ -361,6 +391,8 @@ private fun MenuItem(text: String, onClick: () -> Unit) {
 private fun Thread(
     state: ConversationUiState,
     onLink: (HejtoLink) -> Unit,
+    pictures: PickedPictures?,
+    onOpenImage: (ImageViewing) -> Unit,
     onLoadOlder: () -> Unit,
     onRetryMessage: (String) -> Unit,
     onAskDeleteMessage: (String) -> Unit,
@@ -388,6 +420,8 @@ private fun Thread(
                     item = item,
                     author = state.title,
                     onLink = onLink,
+                    pictures = pictures,
+                    onOpenImage = onOpenImage,
                     onRetry = { onRetryMessage(item.key.removePrefix("pending:")) },
                     actions = buildList {
                         add(MessageAction(copy) {
@@ -426,10 +460,20 @@ private fun OlderFooter(state: ConversationUiState, onLoadOlder: () -> Unit) {
 }
 
 @Composable
-private fun MessageBubble(item: BubbleItem, author: String, onLink: (HejtoLink) -> Unit, onRetry: () -> Unit, actions: List<MessageAction>) {
+private fun MessageBubble(
+    item: BubbleItem,
+    author: String,
+    onLink: (HejtoLink) -> Unit,
+    pictures: PickedPictures?,
+    onOpenImage: (ImageViewing) -> Unit,
+    onRetry: () -> Unit,
+    actions: List<MessageAction>,
+) {
 
     var showAll by remember(item.key) { mutableStateOf(false) }
-    val failure = (item.state as? BubbleState.Failed)?.problem
+    val failed = item.state as? BubbleState.Failed
+    val failure = failed?.problem
+    val failureText = failed?.upload?.text() ?: failure?.text()
     HejtoChatBubble(
         mine = item.mine,
         author = author,
@@ -439,7 +483,7 @@ private fun MessageBubble(item: BubbleItem, author: String, onLink: (HejtoLink) 
             BubbleState.Sending -> ChatBubbleState.Sending
             is BubbleState.Failed -> ChatBubbleState.Failed
         },
-        failureText = failure?.text(),
+        failureText = failureText,
         onRetry = if (failure != null) onRetry else null,
         actions = actions,
     ) {
@@ -447,8 +491,14 @@ private fun MessageBubble(item: BubbleItem, author: String, onLink: (HejtoLink) 
         if (item.text.truncated && !showAll) {
             TextButton(onClick = { showAll = true }, modifier = Modifier.heightIn(min = MinTouchTarget)) { Text(stringResource(R.string.conversation_show_all)) }
         }
+
+        val viewable = item.attachments.mapNotNull { picture -> picture.url?.let { DetailImageUi(url = it, fullUrl = picture.fullUrl ?: it) } }
         for (attachment in item.attachments) {
-            AttachmentLine(attachment.kind, onLink)
+            when {
+                attachment.localUri != null -> LocalPicture(attachment.localUri, pictures)
+                attachment.url != null -> RemotePicture(attachment.url, onOpen = { onOpenImage(ImageViewing(viewable, viewable.indexOfFirst { it.url == attachment.url }.coerceAtLeast(0))) })
+                else -> AttachmentLine(attachment.kind, onLink)
+            }
         }
     }
 }
@@ -478,7 +528,15 @@ private fun AttachmentLine(kind: AttachmentKind, onLink: (HejtoLink) -> Unit) {
 }
 
 @Composable
-private fun ComposerArea(state: ConversationUiState, onDraft: (String) -> Unit, onSend: () -> Unit, onRestore: () -> Unit) {
+private fun ComposerArea(
+    state: ConversationUiState,
+    pictures: PickedPictures?,
+    onDraft: (String) -> Unit,
+    onSend: () -> Unit,
+    onRestore: () -> Unit,
+    onPickImages: () -> Unit,
+    onRemoveImage: (Int) -> Unit,
+) {
     Surface(modifier = Modifier.fillMaxWidth(), color = HejtoElevation.Sticky.container()) {
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -488,7 +546,16 @@ private fun ComposerArea(state: ConversationUiState, onDraft: (String) -> Unit, 
                         state.sendProblem?.let { problem ->
                             Text(text = problem.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
-                        WritingField(state = state, onDraft = onDraft, onSend = onSend)
+                        state.uploadFailure?.let { failure ->
+                            Text(text = failure.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                        PickedImages(state = state, pictures = pictures, onRemove = onRemoveImage)
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.xs)) {
+                            IconButton(onClick = onPickImages, enabled = state.canAttachMore, modifier = Modifier.sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)) {
+                                Icon(HejtoIcons.AddPhoto, contentDescription = stringResource(R.string.conversation_attach))
+                            }
+                            Box(Modifier.weight(1f)) { WritingField(state = state, onDraft = onDraft, onSend = onSend) }
+                        }
                     }
                     ComposerBlock.Archived -> {
                         Text(text = stringResource(R.string.conversation_archived_banner), style = MaterialTheme.typography.bodyMedium)

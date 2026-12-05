@@ -83,7 +83,11 @@ internal object AttachmentTypeSerializer : KSerializer<AttachmentType> {
 data class MessageAttachment(
     @Serializable(with = AttachmentTypeSerializer::class) val type: AttachmentType = AttachmentType.Other,
     val uuid: String,
-)
+    @Serializable(with = EmptyArrayAsEmptyMap::class) val urls: Map<String, String> = emptyMap(),
+) {
+
+    fun asImage(): ImageRef = ImageRef(urls = urls, uuid = uuid, type = "image")
+}
 
 @Serializable
 data class ConversationMessage(

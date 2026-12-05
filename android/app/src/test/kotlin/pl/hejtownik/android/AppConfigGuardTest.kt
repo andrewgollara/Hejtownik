@@ -785,6 +785,8 @@ class AppConfigGuardTest {
             "/pl/hejtownik/android/messages/" in path || "/pl/hejtownik/android/ui/messages/" in path
         }
 
+    private val PICTURES_FILE = "MessagePictures.kt"
+
     private val messageScreens = listOf("MessagesScreen.kt", "ConversationScreen.kt", "NewConversationScreen.kt", "StartConversationScreen.kt")
 
     @Test
@@ -813,14 +815,32 @@ class AppConfigGuardTest {
     fun messageCodeNeverRendersHtmlOrOpensAWebViewOrReachesTheNetworkItself() {
 
         val forbidden = Regex("""\bfromHtml\b|\bHtml\.|\bWebView\b|\bcoil3\b|\bAsyncImage\b|\bImageRequest\b|\bHttpClient\b|\bio\.ktor\b|\bURL\(|\bopenConnection\b""")
-        for (file in messageSources) {
+
+        for (file in messageSources.filter { it.name != PICTURES_FILE }) {
             val hit = forbidden.find(withoutComments(file.readText()))
             assertTrue(hit == null, "${file.path}: message code makes no request and renders no HTML (${hit?.value})")
         }
+        val pictures = withoutComments(messageSources.single { it.name == PICTURES_FILE }.readText())
+        val stillForbidden = Regex("""fromHtml|Html\.|WebView|ImageRequest|HttpClient|io\.ktor|URL\(|openConnection""")
+        assertTrue(stillForbidden.find(pictures) == null, "$PICTURES_FILE only draws pictures: no request of its own, no HTML, no WebView")
         for (file in kotlinSources(File(designSystemDir, "src/main"))) {
             val code = withoutComments(file.readText())
             assertFalse(Regex("""imageTransformer\s*=|ImageTransformerImpl|Coil3ImageTransformer""").containsMatchIn(code), "${file.path}: the Markdown must keep the renderer's no-image default")
         }
+    }
+
+    @Test
+    fun aPictureInAMessageComesOnlyFromAHejtoAddressOrAPickedContentAddress() {
+
+        val pictures = withoutComments(messageSources.single { it.name == PICTURES_FILE }.readText())
+        assertTrue("imageLoader = pictures.loader" in pictures, "a picked picture is drawn by the picked-image loader")
+        assertTrue("createPickedImageLoader(" in pictures, "the picked-image loader is the one that only opens content addresses")
+        assertEquals(3, Regex("""AsyncImage\(""").findAll(pictures).count(), "the three pictures the file draws")
+        assertEquals(2, Regex("""imageLoader = pictures\.loader""").findAll(pictures).count(), "the two local ones go through the picked-image loader")
+        val mapper = withoutComments(messageSources.single { it.name == "MessageMapper.kt" }.readText())
+        assertEquals(3, Regex("""hejtoImageOrNull\(\)""").findAll(mapper).count(), "the avatar, the thumbnail and the large size pass hejtoImageOrNull")
+        val others = messageSources.filter { it.name != PICTURES_FILE }.filter { Regex("""AsyncImage|coil3""").containsMatchIn(withoutComments(it.readText())) }
+        assertTrue(others.isEmpty(), "Coil only in $PICTURES_FILE, found in ${others.map { it.name }}")
     }
 
     @Test

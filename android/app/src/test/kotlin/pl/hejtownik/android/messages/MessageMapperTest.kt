@@ -1,8 +1,12 @@
 package pl.hejtownik.android.messages
 
+import pl.hejtownik.android.newpost.AttachedImage
+import pl.hejtownik.android.newpost.UploadFailure
+import pl.hejtownik.core.model.AttachmentType
 import pl.hejtownik.core.model.ConversationParticipant
 import pl.hejtownik.core.model.ConversationStatus
 import pl.hejtownik.core.model.ImageRef
+import pl.hejtownik.core.model.MessageAttachment
 import pl.hejtownik.core.model.UserSummary
 import pl.hejtownik.core.repo.MessagingProblem
 import java.time.ZoneId
@@ -147,6 +151,42 @@ class MessageMapperTest {
     fun anAttachmentIsNamedNotFetched() {
         val bubble = mapper.chat(listOf(message("m1", content = "", attachments = listOf(image(), image("b")))), emptyList()).filterIsInstance<BubbleItem>().single()
         assertEquals(listOf(AttachmentKind.Image, AttachmentKind.Image), bubble.attachments.map { it.kind })
+    }
+
+    @Test
+    fun aPictureWithSizesIsDrawnSmallAndOpensLargeButOnlyFromAHejtoAddress() {
+        val sized = MessageAttachment(AttachmentType.Image, "a", mapOf("250x250" to "https://cdn.hejto.pl/s.jpg", "1200x900" to "https://cdn.hejto.pl/l.jpg"))
+        val foreign = MessageAttachment(AttachmentType.Image, "b", mapOf("500x500" to "https://evil.example/x.jpg"))
+        val plain = MessageAttachment(AttachmentType.Image, "c", mapOf("500x500" to "http://cdn.hejto.pl/x.jpg"))
+
+        val bubble = mapper.chat(listOf(message("m1", content = "", attachments = listOf(sized, foreign, plain))), emptyList()).filterIsInstance<BubbleItem>().single()
+
+        assertEquals("https://cdn.hejto.pl/l.jpg", bubble.attachments[0].url, "the narrowest size that is at least 500 wide, else the widest")
+        assertEquals("https://cdn.hejto.pl/l.jpg", bubble.attachments[0].fullUrl)
+        assertNull(bubble.attachments[1].url, "another host is never drawn")
+        assertNull(bubble.attachments[2].url, "nor a plain http address")
+    }
+
+    @Test
+    fun aPictureWithoutSizesTakesWhatThisDeviceUploadedForIt() {
+        val known = mapOf("att-1" to ImageRef(urls = mapOf("250x250" to "https://cdn.hejto.pl/u.jpg"), uuid = "att-1"))
+
+        val bubble = mapper.chat(listOf(message("m1", content = "", attachments = listOf(image("att-1"), image("att-2")))), emptyList(), known).filterIsInstance<BubbleItem>().single()
+
+        assertEquals("https://cdn.hejto.pl/u.jpg", bubble.attachments[0].url)
+        assertNull(bubble.attachments[1].url)
+    }
+
+    @Test
+    fun aPendingMessageShowsItsPicturesFromTheirLocalAddressesAndSaysWhyAnUploadFailed() {
+        val picked = AttachedImage(id = 0, uri = "content://picker/1")
+        val pending = PendingMessage("p1", "", now, PendingState.Failed(MessagingProblem.Offline, outcomeUnknown = false, upload = UploadFailure.Network), listOf(picked))
+
+        val bubble = mapper.chat(emptyList(), listOf(pending)).filterIsInstance<BubbleItem>().single()
+
+        assertEquals(listOf("content://picker/1"), bubble.attachments.map { it.localUri })
+        assertEquals(BubbleState.Failed(MessagingProblem.Offline, UploadFailure.Network), bubble.state)
+        assertFalse("content://" in bubble.attachments.single().toString(), "no uri is ever printed")
     }
 
     @Test

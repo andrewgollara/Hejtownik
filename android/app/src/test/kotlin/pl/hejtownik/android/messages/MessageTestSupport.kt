@@ -3,6 +3,9 @@ package pl.hejtownik.android.messages
 import kotlinx.coroutines.CompletableDeferred
 import pl.hejtownik.android.feed.RelativeTimeStrings
 import pl.hejtownik.android.feed.TestRelativeTimeStrings
+import pl.hejtownik.android.newpost.ImageReadResult
+import pl.hejtownik.android.newpost.PickedImage
+import pl.hejtownik.android.newpost.PickedImageReader
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.api.OffsetPage
@@ -14,6 +17,7 @@ import pl.hejtownik.core.model.ConversationStatus
 import pl.hejtownik.core.model.MessageAttachment
 import pl.hejtownik.core.model.MessagingAccess
 import pl.hejtownik.core.model.SentMessage
+import pl.hejtownik.core.model.UploadedImage
 import pl.hejtownik.core.model.UserSummary
 import pl.hejtownik.core.repo.ConversationListStatus
 import pl.hejtownik.core.repo.ConversationRepository
@@ -30,6 +34,31 @@ internal object TestMessageStrings : MessageStrings, RelativeTimeStrings by Test
     override val attachmentVideo = "Film"
     override val attachmentOther = "Załącznik"
     override fun minePrefix(excerpt: String) = "Ty: $excerpt"
+}
+
+internal class ScriptedImageReader : PickedImageReader {
+    val answers = mutableMapOf<String, ImageReadResult>()
+    val reads = mutableListOf<String>()
+
+    override suspend fun read(uri: String): ImageReadResult {
+        reads += uri
+        return answers[uri] ?: ImageReadResult.Ok(PickedImage(bytes = ByteArray(3), filename = "${uri.substringAfterLast('/')}.jpg", mime = "image/jpeg"))
+    }
+}
+
+internal class ScriptedImageUploader : ImageUploader {
+    val failures = mutableMapOf<Int, ApiError>()
+    val uploads = mutableListOf<String>()
+    var urls: Map<String, String> = emptyMap()
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun upload(bytes: ByteArray, filename: String, mime: String): ApiResult<UploadedImage> {
+        uploads += filename
+        gate?.await()
+        val call = uploads.size
+        failures[call]?.let { return ApiResult.Err(it) }
+        return ApiResult.Ok(UploadedImage(uuid = "up-$call", type = "image", urls = urls))
+    }
 }
 
 internal class TestClock(var current: Instant = Instant.parse("2026-11-17T12:00:00+01:00")) : Clock {
@@ -76,6 +105,8 @@ internal class FakeConversationRepository(private val clock: Clock = TestClock()
     val details = mutableMapOf<String, Conversation>()
     val calls = mutableListOf<String>()
     val sentTexts = mutableListOf<String>()
+
+    val sentAttachments = mutableListOf<List<String>>()
 
     var access: ApiResult<MessagingAccess> = ApiResult.Ok(MessagingAccess.Verified)
     var listFailure: ApiError? = null
@@ -126,14 +157,15 @@ internal class FakeConversationRepository(private val clock: Clock = TestClock()
         return startResult
     }
 
-    override suspend fun send(uuid: String, content: String): ApiResult<SentMessage> {
+    override suspend fun send(uuid: String, content: String, attachmentUuids: List<String>): ApiResult<SentMessage> {
         calls += "send:$uuid"
         sentTexts += content
+        sentAttachments += attachmentUuids
         sendGate?.await()
         val failure = sendFailure
         if (failure == null || storeEvenWhenSendFails) {
             val id = "sent-${nextMessage++}"
-            threads.getOrPut(uuid) { mutableListOf() }.add(0, message(id, author = me, content = content.trim(), createdAt = clock.now()))
+            threads.getOrPut(uuid) { mutableListOf() }.add(0, message(id, author = me, content = content.trim(), createdAt = clock.now(), attachments = attachmentUuids.map { image(it) }))
         }
         return if (failure != null) ApiResult.Err(failure) else ApiResult.Ok(SentMessage("sent-${nextMessage - 1}"))
     }

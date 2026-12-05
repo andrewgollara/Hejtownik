@@ -33,6 +33,7 @@ import pl.hejtownik.android.login.LoginViewModel
 import pl.hejtownik.android.messages.ConversationStarter
 import pl.hejtownik.android.messages.DataStoreMessagingState
 import pl.hejtownik.android.messages.ForegroundState
+import pl.hejtownik.android.messages.ImageUploader
 import pl.hejtownik.android.messages.MessagePollRunner
 import pl.hejtownik.android.messages.MessageSeen
 import pl.hejtownik.android.messages.MessagingCoordinator
@@ -97,6 +98,8 @@ import pl.hejtownik.android.moderation.ReportsViewModel
 import pl.hejtownik.android.gift.ChristmasGiftAvailability
 import pl.hejtownik.android.gift.ChristmasGiftViewModel
 import pl.hejtownik.core.repo.ModerationRepository
+import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.core.repo.moderationRepository
 import pl.hejtownik.android.root.RootViewModel
 import pl.hejtownik.android.search.DataStoreSearchHistory
@@ -245,6 +248,7 @@ val appModule: Module = module {
     }
 
     single<PickedImageReader> { ContentResolverImageReader(androidContext()) }
+    single<ImageUploader> { val posts = get<PostRepository>(); ImageUploader { bytes, name, mime -> posts.uploadImage(bytes, name, mime, UploadTarget.Attachment) } }
     viewModel {
         ComposePostViewModel(
             posts = get(),
@@ -435,7 +439,8 @@ val appModule: Module = module {
     viewModel { params ->
         ConversationViewModel(
             uuid = params.get(), conversations = get(), sessionManager = get(), viewer = get(), blocked = get(), accessStore = get(), unreadMessages = get(), users = get(),
-            runner = get(), messages = get(), strings = get(), seen = get(), drafts = get(),
+            runner = get(), messages = get(), strings = get(), seen = get(), drafts = get(), reader = get(),
+            uploader = get(),
         )
     }
 

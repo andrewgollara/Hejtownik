@@ -8,6 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -276,7 +279,8 @@ fun SettingsContent(
     )
 
     var query by rememberSaveable { mutableStateOf("") }
-    var openGroups by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+
+    var flipped by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     val searching = SettingsSearch.words(query).isNotEmpty()
     val listState = rememberLazyListState()
 
@@ -311,13 +315,13 @@ fun SettingsContent(
         } else {
             for (group in groups) {
                 val preview = group.pinnedPreview
-                val open = !group.collapsible || group.id in openGroups
+                val open = !group.collapsible || group.openByDefault != (group.id in flipped)
                 stickyHeader(key = "#header:${group.id}", contentType = "header") {
                     GroupHeader(
                         title = stringResource(group.titleRes),
                         preview = if (pinPreviews) preview else null,
                         open = open.takeIf { group.collapsible },
-                        onToggle = { openGroups = if (open) ArrayList(openGroups - group.id) else ArrayList(openGroups + group.id) },
+                        onToggle = { flipped = if (group.id in flipped) ArrayList(flipped - group.id) else ArrayList(flipped + group.id) },
                     )
                 }
                 if (open) {
@@ -414,9 +418,13 @@ private fun GroupHeader(title: String, preview: (@Composable () -> Unit)?, open:
                     HejtoSettingsHeader(title, Modifier.weight(1f))
                     Icon(
                         imageVector = if (open) HejtoIcons.ExpandLess else HejtoIcons.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = HejtoSpacing.xl),
+                        contentDescription = action,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .padding(end = HejtoSpacing.l)
+                            .size(36.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                            .padding(6.dp),
                     )
                 }
             }

@@ -40,6 +40,16 @@ class ConversationModelTest {
     }
 
     @Test
+    fun anAttachmentKeepsTheSizesTheServerSendsAndToleratesNone() {
+        val json = """{"uuid":"m1","attachments":[{"type":"image","uuid":"a1","urls":{"250x250":"https://x/a.jpg"}},{"type":"image","uuid":"a2","urls":[]}]}"""
+
+        val message = HejtoJson.default.decodeFromString(ConversationMessage.serializer(), json)
+
+        assertEquals(mapOf("250x250" to "https://x/a.jpg"), message.attachments[0].urls)
+        assertEquals(emptyMap(), message.attachments[1].urls)
+    }
+
+    @Test
     fun readsTheMessagesFixtureWithAnImageAttachment() {
         val page = HejtoJson.default.decodeFromString(OffsetPage.serializer(ConversationMessage.serializer()), readFixture("conversation_messages.json"))
         assertEquals(3, page.items.size)

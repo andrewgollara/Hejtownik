@@ -1,5 +1,6 @@
 package pl.hejtownik.android.newpost
 
+import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.interact.FailureReason
 import pl.hejtownik.designsystem.text.CharacterBudget
@@ -130,4 +131,11 @@ data class ComposePostUiState(
 sealed interface ComposePostEvent {
 
     data object Close : ComposePostEvent
+}
+
+internal fun ApiError.toUploadFailure(): UploadFailure = when (this) {
+    is ApiError.Network -> UploadFailure.Network
+    is ApiError.Server -> UploadFailure.Server
+    is ApiError.Decoding -> UploadFailure.Unconfirmed
+    else -> UploadFailure.Rejected
 }

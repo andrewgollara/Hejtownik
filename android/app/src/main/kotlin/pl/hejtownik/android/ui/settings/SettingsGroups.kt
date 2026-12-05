@@ -64,6 +64,7 @@ internal class SettingsGroup(
     @StringRes val titleRes: Int,
     val pinnedPreview: (@Composable () -> Unit)? = null,
     val collapsible: Boolean = false,
+    val openByDefault: Boolean = false,
     val content: @Composable ColumnScope.() -> Unit,
 )
 

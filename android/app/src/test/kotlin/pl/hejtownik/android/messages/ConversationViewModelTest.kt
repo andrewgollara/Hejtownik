@@ -91,6 +91,8 @@ class ConversationViewModelTest {
         runner = InteractionRunner(isLoggedIn = { true }, scope = scope, messages = snack),
         messages = snack,
         strings = TestMessageStrings,
+        reader = ScriptedImageReader(),
+        uploader = ScriptedImageUploader(),
         clock = clock,
         zone = { ZoneId.of("Europe/Warsaw") },
         uptimeMillis = { dispatcher.scheduler.currentTime },

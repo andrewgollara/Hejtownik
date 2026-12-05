@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.stringResource
 import pl.hejtownik.android.R
 import pl.hejtownik.android.messages.MessageText
+import pl.hejtownik.android.newpost.UploadFailure
 import pl.hejtownik.core.repo.MessagingProblem
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
@@ -32,6 +33,18 @@ fun MessagingProblem.text(): String = when (this) {
     MessagingProblem.Unavailable -> stringResource(R.string.messages_problem_unavailable)
     MessagingProblem.NoAccess -> stringResource(R.string.messages_problem_no_access)
 }
+
+@Composable
+fun UploadFailure.text(): String = stringResource(
+    when (this) {
+        UploadFailure.Unreadable -> R.string.conversation_upload_unreadable
+        UploadFailure.TooLarge -> R.string.conversation_upload_too_large
+        UploadFailure.Network -> R.string.conversation_upload_network
+        UploadFailure.Server -> R.string.conversation_upload_server
+        UploadFailure.Rejected -> R.string.conversation_upload_rejected
+        UploadFailure.Unconfirmed -> R.string.conversation_upload_unconfirmed
+    },
+)
 
 @Composable
 fun LinkConfirmDialog(host: String, internationalised: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {

@@ -23,7 +23,14 @@ import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.interact.SnackbarMessage
 import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.userWrites
+import pl.hejtownik.android.image.isPickedImageModel
 import pl.hejtownik.android.nav.cleanUsernameOrNull
+import pl.hejtownik.android.newpost.AttachedImage
+import pl.hejtownik.android.newpost.AttachmentStatus
+import pl.hejtownik.android.newpost.ImageReadResult
+import pl.hejtownik.android.newpost.PickedImageReader
+import pl.hejtownik.android.newpost.UploadFailure
+import pl.hejtownik.android.newpost.toUploadFailure
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.profile.hejtoImageOrNull
 import pl.hejtownik.android.useractions.BlockedUsersStore
@@ -35,6 +42,7 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Conversation
 import pl.hejtownik.core.model.ConversationMessage
 import pl.hejtownik.core.model.ConversationStatus
+import pl.hejtownik.core.model.ImageRef
 import pl.hejtownik.core.model.MessagingAccess
 import pl.hejtownik.core.model.counterpart
 import pl.hejtownik.core.repo.ConversationRepository
@@ -71,12 +79,15 @@ data class ConversationUiState(
     val draftVersion: Int = 0,
     val sending: Boolean = false,
     val sendProblem: MessagingProblem? = null,
+    val images: List<AttachedImage> = emptyList(),
+    val uploadFailure: UploadFailure? = null,
     val counterpartBlocked: Boolean = false,
     val finished: Boolean = false,
 ) {
-    val canSend: Boolean get() = loadState == ConversationLoadState.Content && composerBlock == ComposerBlock.None && !sending && draft.isNotBlank()
+    val canSend: Boolean get() = loadState == ConversationLoadState.Content && composerBlock == ComposerBlock.None && !sending && (draft.isNotBlank() || images.isNotEmpty())
+    val canAttachMore: Boolean get() = images.size < ConversationViewModel.MAX_IMAGES && !sending
 
-    override fun toString(): String = "ConversationUiState(load=$loadState, items=${items.size}, sending=$sending, block=$composerBlock)"
+    override fun toString(): String = "ConversationUiState(load=$loadState, items=${items.size}, images=${images.size}, sending=$sending, block=$composerBlock)"
 }
 
 class ConversationViewModel(
@@ -91,6 +102,8 @@ class ConversationViewModel(
     private val runner: InteractionRunner,
     private val messages: SnackbarController,
     private val strings: MessageStrings,
+    private val reader: PickedImageReader,
+    private val uploader: ImageUploader,
     private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val pollIntervalMillis: Long = POLL_INTERVAL_MILLIS,
@@ -115,6 +128,8 @@ class ConversationViewModel(
     private var relation = RelationState()
     private var generation = 0
     private var counter = 0
+    private var nextImageId = 0
+    private val uploaded = HashMap<String, ImageRef>()
     private var lastMarkReadAt: Long? = null
     private var loadJob: Job? = null
     private var olderJob: Job? = null
@@ -256,14 +271,29 @@ class ConversationViewModel(
         _state.update { if (it.draft == limited) it else it.copy(draft = limited) }
     }
 
+    fun addImages(uris: List<String>) {
+        _state.update { current ->
+            if (current.sending) return@update current
+            val known = current.images.mapTo(HashSet()) { it.uri }
+            val fresh = uris.filter { isPickedImageModel(it) && known.add(it) }.take(MAX_IMAGES - current.images.size)
+            if (fresh.isEmpty()) current else current.copy(images = current.images + fresh.map { AttachedImage(id = nextImageId++, uri = it) }, uploadFailure = null)
+        }
+    }
+
+    fun removeImage(id: Int) {
+        _state.update { current ->
+            if (current.sending || current.images.none { it.id == id }) current else current.copy(images = current.images.filterNot { it.id == id }, uploadFailure = null)
+        }
+    }
+
     fun send() {
         val current = _state.value
         if (!current.canSend || sendJob?.isActive == true) return
         val text = current.draft.trim()
-        if (text.isEmpty()) return
-        val message = PendingMessage("p${++counter}", text, clock.now(), PendingState.Sending)
+        if (text.isEmpty() && current.images.isEmpty()) return
+        val message = PendingMessage("p${++counter}", text, clock.now(), PendingState.Sending, current.images)
         pending += message
-        _state.update { it.copy(draft = "", draftVersion = it.draftVersion + 1, sendProblem = null, sending = true) }
+        _state.update { it.copy(draft = "", draftVersion = it.draftVersion + 1, images = emptyList(), uploadFailure = null, sendProblem = null, sending = true) }
         publish()
         sendJob = viewModelScope.launch { attemptSend(message) }
     }
@@ -304,12 +334,16 @@ class ConversationViewModel(
         if (asked != generation) return null
         absorb(page)
         val since = message.startedAt - RECONCILE_SKEW
-        return page.items.any { it.createdAt?.let { created -> created >= since } == true && isMine(it) && it.content.trim() == message.text }
+        return page.items.any { it.createdAt?.let { created -> created >= since } == true && isMine(it) && it.content.trim() == message.text && it.attachments.map { a -> a.uuid }.toSet() == sentIds(message) }
     }
 
-    private suspend fun attemptSend(message: PendingMessage) {
+    private fun sentIds(message: PendingMessage): Set<String> = message.images.mapNotNull { (it.status as? AttachmentStatus.Uploaded)?.uuid }.toSet()
+
+    private suspend fun attemptSend(start: PendingMessage) {
         val asked = generation
-        when (val result = conversations.send(uuid, message.text)) {
+        val message = uploadPictures(start, asked) ?: return
+        val pictures = message.images.mapNotNull { (it.status as? AttachmentStatus.Uploaded)?.uuid }
+        when (val result = conversations.send(uuid, message.text, pictures)) {
             is ApiResult.Ok -> {
                 if (asked != generation) return
 
@@ -324,15 +358,67 @@ class ConversationViewModel(
         }
     }
 
+    private suspend fun uploadPictures(start: PendingMessage, asked: Int): PendingMessage? {
+        var message = start
+        for (picture in start.images) {
+            if (picture.status is AttachmentStatus.Uploaded) continue
+            val image = when (val read = reader.read(picture.uri)) {
+                is ImageReadResult.Ok -> read.image
+                ImageReadResult.Unreadable -> return failUpload(message, picture.id, UploadFailure.Unreadable, asked)
+                ImageReadResult.TooLarge -> return failUpload(message, picture.id, UploadFailure.TooLarge, asked)
+            }
+            when (val result = uploader.upload(image.bytes, image.filename, image.mime)) {
+                is ApiResult.Ok -> {
+                    if (asked != generation) return null
+                    val id = result.value.uuid
+                    if (id.isBlank()) return failUpload(message, picture.id, UploadFailure.Unconfirmed, asked)
+                    uploaded[id] = ImageRef(urls = result.value.urls, uuid = id, type = "image")
+                    message = message.copy(images = message.images.map { if (it.id == picture.id) it.copy(status = AttachmentStatus.Uploaded(id)) else it })
+                    replacePending(message, message)
+                }
+                is ApiResult.Err -> {
+                    if (asked != generation) return null
+                    if (result.error == ApiError.Unauthorized) {
+                        failedSend(message, MessagingProblem.SignedOut)
+                        return null
+                    }
+                    return failUpload(message, picture.id, result.error.toUploadFailure(), asked)
+                }
+            }
+        }
+        return message
+    }
+
+    private fun failUpload(message: PendingMessage, imageId: Int, failure: UploadFailure, asked: Int): PendingMessage? {
+        if (asked != generation) return null
+        val marked = message.images.map { if (it.id == imageId) it.copy(status = AttachmentStatus.Failed(failure)) else it }
+        val problem = when (failure) {
+            UploadFailure.Network -> MessagingProblem.Offline
+            UploadFailure.Server -> MessagingProblem.Unavailable
+            else -> MessagingProblem.Invalid("")
+        }
+        if (composerIsFree()) {
+            pending.removeAll { it.localId == message.localId }
+            _state.update { it.copy(sending = false, draft = message.text, draftVersion = it.draftVersion + 1, images = marked, uploadFailure = failure) }
+        } else {
+            replacePending(message, message.copy(state = PendingState.Failed(problem, outcomeUnknown = false, upload = failure), images = marked))
+            _state.update { it.copy(sending = false, uploadFailure = failure) }
+        }
+        publish()
+        return null
+    }
+
+    private fun composerIsFree(): Boolean = _state.value.draft.isBlank() && _state.value.images.isEmpty()
+
     private fun failedSend(message: PendingMessage, problem: MessagingProblem) {
         val unknownOutcome = problem == MessagingProblem.Offline || problem == MessagingProblem.Unavailable
         if (unknownOutcome) {
             replacePending(message, message.copy(state = PendingState.Failed(problem, outcomeUnknown = true)))
             _state.update { it.copy(sending = false) }
-        } else if (_state.value.draft.isBlank()) {
+        } else if (composerIsFree()) {
 
             pending.removeAll { it.localId == message.localId }
-            _state.update { it.copy(sending = false, draft = message.text, draftVersion = it.draftVersion + 1, sendProblem = problem) }
+            _state.update { it.copy(sending = false, draft = message.text, draftVersion = it.draftVersion + 1, images = message.images, sendProblem = problem) }
         } else {
             replacePending(message, message.copy(state = PendingState.Failed(problem, outcomeUnknown = false)))
             _state.update { it.copy(sending = false, sendProblem = problem) }
@@ -415,6 +501,7 @@ class ConversationViewModel(
         sendJob?.cancel()
         serverMessages.clear()
         pending.clear()
+        uploaded.clear()
         conversation = null
         _state.value = ConversationUiState(finished = true)
     }
@@ -425,7 +512,7 @@ class ConversationViewModel(
 
     private fun publish() {
         val mapper = MessageMapper(me(), clock.now(), zone(), strings)
-        val items = mapper.chat(serverMessages.values.toList(), pending.toList())
+        val items = mapper.chat(serverMessages.values.toList(), pending.toList(), uploaded)
         serverMessages.values.maxWithOrNull(compareBy<ConversationMessage> { it.createdAt })?.let { seen.messageShown(account, uuid, it.uuid) }
         val hasOlder = !olderExhausted && (total?.let { serverMessages.size < it } ?: true)
         val block = when (conversation?.status) {
@@ -442,6 +529,8 @@ class ConversationViewModel(
         const val POLL_INTERVAL_MILLIS = 10_000L
         const val MARK_READ_EVERY_MILLIS = 10_000L
         const val MAX_DRAFT_CHARS = 10_000
+
+        const val MAX_IMAGES = 4
         private const val NAME_MAX_CHARS = 40
         private const val AVATAR_MIN_WIDTH = 150
 

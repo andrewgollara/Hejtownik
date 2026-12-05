@@ -49,12 +49,12 @@ private class ListOnlyConversations : ConversationRepository {
         return ApiResult.Ok(OffsetPage(offset, pageSize, page.size, page))
     }
 
-    override suspend fun checkAccess(): ApiResult<MessagingAccess> = throw AssertionError("the worker never probes")
+    override suspend fun checkAccess(): ApiResult<MessagingAccess> = throw AssertionError("the worker never probes (spec 16.1)")
     override suspend fun details(uuid: String, markAsRead: Boolean): ApiResult<Conversation> = throw AssertionError("the worker never reads details")
     override suspend fun markRead(uuid: String): ApiResult<Unit> = throw AssertionError("the worker never marks read")
     override suspend fun messages(uuid: String, offset: Int, pageSize: Int): ApiResult<OffsetPage<ConversationMessage>> = throw AssertionError("not for the worker")
     override suspend fun start(username: String): ApiResult<String> = throw AssertionError("not for the worker")
-    override suspend fun send(uuid: String, content: String): ApiResult<SentMessage> = throw AssertionError("not for the worker")
+    override suspend fun send(uuid: String, content: String, attachmentUuids: List<String>): ApiResult<SentMessage> = throw AssertionError("not for the worker")
     override suspend fun archive(uuid: String): ApiResult<Unit> = throw AssertionError("not for the worker")
     override suspend fun unarchive(uuid: String): ApiResult<Unit> = throw AssertionError("not for the worker")
     override suspend fun delete(uuid: String): ApiResult<Unit> = throw AssertionError("not for the worker")

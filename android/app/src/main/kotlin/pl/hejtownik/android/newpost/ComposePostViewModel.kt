@@ -379,13 +379,6 @@ class ComposePostViewModel(
         _state.update { current -> current.copy(images = current.images.map { if (it.id == id) it.copy(status = status) else it }) }
     }
 
-    private fun ApiError.toUploadFailure(): UploadFailure = when (this) {
-        is ApiError.Network -> UploadFailure.Network
-        is ApiError.Server -> UploadFailure.Server
-        is ApiError.Decoding -> UploadFailure.Unconfirmed
-        else -> UploadFailure.Rejected
-    }
-
     fun requestClose() {
         if (locked) return
         if (_state.value.hasDraft) {

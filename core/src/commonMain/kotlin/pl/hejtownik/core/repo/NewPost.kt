@@ -80,4 +80,6 @@ enum class UploadTarget(internal val wire: String) {
     Post("post"),
 
     Comment("post_comment"),
+
+    Attachment("attachment"),
 }

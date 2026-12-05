@@ -1006,6 +1006,15 @@
     <string name="conversation_attachment_other">Załącznik</string>
     <string name="conversation_attachment_hint">Aplikacja nie pobiera załączników. Zobaczysz go na stronie hejto.pl.</string>
     <string name="conversation_attachment_open">Otwórz w przeglądarce</string>
+    <string name="conversation_attach">Dodaj zdjęcie</string>
+    <string name="conversation_attachment_image_description">Zdjęcie w wiadomości, dotknij, aby powiększyć</string>
+    <string name="conversation_attachment_sending_description">Zdjęcie w wiadomości</string>
+    <string name="conversation_upload_unreadable">Nie udało się odczytać zdjęcia. Usuń je albo wybierz ponownie.</string>
+    <string name="conversation_upload_too_large">Zdjęcie jest za duże.</string>
+    <string name="conversation_upload_network">Nie udało się przesłać zdjęcia, brak połączenia. Wiadomość nie została wysłana.</string>
+    <string name="conversation_upload_server">Nie udało się przesłać zdjęcia, serwer ma problem. Wiadomość nie została wysłana.</string>
+    <string name="conversation_upload_rejected">Serwer nie przyjął zdjęcia. Usuń je albo wybierz inne.</string>
+    <string name="conversation_upload_unconfirmed">Nie udało się potwierdzić przesłania zdjęcia. Spróbuj ponownie.</string>
     <string name="conversation_archived_banner">Rozmowa zarchiwizowana</string>
     <string name="conversation_blocked_banner">Ta rozmowa jest zablokowana, nie można w niej pisać.</string>
     <string name="conversation_left_banner">Druga osoba opuściła rozmowę.</string>

@@ -338,6 +338,13 @@ class PostRepositoryWriteTest {
     }
 
     @Test
+    fun uploadImageForAMessageUsesTheAttachmentTarget() = runTest {
+        val h = apiOver(loggedIn()) { respond(uploadResponse, HttpStatusCode.Created, jsonHeaders) }
+        HejtoPostRepository(h.api).uploadImage(ByteArray(3) { 1 }, "a.jpg", "image/jpeg", UploadTarget.Attachment)
+        assertEquals("attachment", h.requests.single().url.parameters["target"])
+    }
+
+    @Test
     fun uploadImageRefusesWhatIsNotAnImageBeforeSendingAnything() = runTest {
         val h = apiOver(loggedIn()) { respond(uploadResponse, HttpStatusCode.Created, jsonHeaders) }
         val repo = HejtoPostRepository(h.api)

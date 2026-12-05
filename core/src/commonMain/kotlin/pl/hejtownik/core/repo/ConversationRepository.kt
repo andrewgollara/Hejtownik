@@ -44,7 +44,7 @@ interface ConversationRepository {
 
     suspend fun start(username: String): ApiResult<String>
 
-    suspend fun send(uuid: String, content: String): ApiResult<SentMessage>
+    suspend fun send(uuid: String, content: String, attachmentUuids: List<String> = emptyList()): ApiResult<SentMessage>
 
     suspend fun markRead(uuid: String): ApiResult<Unit>
 
@@ -106,13 +106,15 @@ internal class HejtoConversationRepository(
         }
     }
 
-    override suspend fun send(uuid: String, content: String): ApiResult<SentMessage> {
+    override suspend fun send(uuid: String, content: String, attachmentUuids: List<String>): ApiResult<SentMessage> {
         val path = conversationPath(uuid, "messages") ?: return PATH_REJECTED
         val text = content.trim()
-        if (text.isEmpty()) return ApiResult.Err(ApiError.Validation("the message is empty"))
+        if (text.isEmpty() && attachmentUuids.isEmpty()) return ApiResult.Err(ApiError.Validation("the message is empty"))
+        if (attachmentUuids.size > MAX_ATTACHMENTS) return ApiResult.Err(ApiError.Validation("too many pictures"))
+        if (!attachmentUuids.all(::isId)) return ApiResult.Err(ApiError.Validation("the picture is not valid"))
         val body = buildJsonObject {
             put("content", text)
-            put("attachments", JsonArray(emptyList()))
+            put("attachments", imagesJson(attachmentUuids))
         }
         return when (val reply = api.callForReply(HttpMethod.Post, path, jsonBody = body, authMode = AuthMode.Required)) {
             is ApiResult.Err -> reply
@@ -185,6 +187,7 @@ internal class HejtoConversationRepository(
 
     private companion object {
         const val CONVERSATIONS = "/conversations"
+        const val MAX_ATTACHMENTS = 4
         val ID_RULE = Regex("^[A-Za-z0-9-]{1,64}$")
 
         fun isId(text: String): Boolean = ID_RULE.matches(text)
