@@ -56,6 +56,8 @@ iOS: zainstaluj XcodeGen, wejdź do `ios/`, wpisz `xcodegen`, otwórz wygenerowa
 
 Jeśli coś się nie buduje, to znaczy, że masz zły JDK. Zawsze masz zły JDK.
 
+Na iOS też masz zły JDK. Poza tym iOS to jakieś podkarpackie wymysły: wszystko po swojemu, nic się nie zgadza, a i tak trzeba mieć do tego Maca.
+
 ## Licencja
 
 Zobacz `LICENSE`. Skrót: wrzuć mnie na hejto ze zdjęciem kota i kod jest twój.
