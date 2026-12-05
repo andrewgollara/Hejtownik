@@ -5,9 +5,11 @@ import java.net.URLEncoder
 
 const val SPOILER_REVEAL_URI = "hejto-spoiler:reveal"
 
+const val SPOILER_HIDE_URI = "hejto-spoiler:hide"
+
 internal const val BLANK_PARAGRAPH = "\u00A0"
 
-fun prepareHejtoMarkdown(content: String, spoilerLabel: String?): String {
+fun prepareHejtoMarkdown(content: String, spoilerLabel: String?, hideLabel: String? = null): String {
     val lines = stripInvisibleChars(content).replace("\r\n", "\n").replace('\r', '\n').split('\n')
     val out = ArrayList<String>(lines.size + 8)
     var fence: String? = null
@@ -49,7 +51,7 @@ fun prepareHejtoMarkdown(content: String, spoilerLabel: String?): String {
             fence = start.groupValues[1].ifEmpty { start.groupValues[2] }
             out += line
         } else {
-            out += rewriteInline(line, spoilerLabel)
+            out += rewriteInline(line, spoilerLabel, hideLabel)
         }
     }
     return out.joinToString("\n")
@@ -77,7 +79,7 @@ private val Inline = Regex(
 
 private const val MAX_REWRITE_LINE = 10_000
 
-private fun rewriteInline(line: String, spoilerLabel: String?): String {
+private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String? = null): String {
     if (line.length > MAX_REWRITE_LINE) return line
     if ('#' !in line && '@' !in line && ':' !in line && '|' !in line) return line
     val result = StringBuilder(line.length + 32)
@@ -91,7 +93,7 @@ private fun rewriteInline(line: String, spoilerLabel: String?): String {
         val emoji = groups["emoji"]
         val tag = groups["tag"]
         val user = groups["user"]
-        val inner = if (spoiler != null && spoilerLabel == null) rewriteInline(spoiler.value, null) else null
+        val inner = if (spoiler != null && spoilerLabel == null) rewriteInline(spoiler.value, null) + hideLink(hideLabel) else null
         if ((inner?.startsWith('[') ?: (spoiler != null || tag != null || user != null)) && result.isNotEmpty() && result.last() == '!' && result.length != escapeEnd) {
 
             result.insert(result.length - 1, '\\')
@@ -125,3 +127,6 @@ private fun escapeLabel(text: String): String {
 }
 
 private fun encodeSegment(segment: String): String = URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
+
+private fun hideLink(hideLabel: String?): String =
+    if (hideLabel == null) "" else " [" + escapeLabel(hideLabel) + "](" + SPOILER_HIDE_URI + ")"

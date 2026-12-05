@@ -48,11 +48,78 @@ class EditableText private constructor(
         private val Mention = Regex("""@[A-Za-z0-9_.-]*[A-Za-z0-9_]""")
         private val Hashtag = Regex("""#[\p{L}\p{N}_]+""")
 
+        private fun codeRanges(text: String): List<IntRange> {
+            if ('`' !in text && '~' !in text) return emptyList()
+            val ranges = ArrayList<IntRange>()
+            var fence: Pair<Char, Int>? = null
+            var fenceStart = 0
+            var lineStart = 0
+            while (lineStart <= text.length) {
+                var lineEnd = text.indexOf('\n', lineStart)
+                if (lineEnd < 0) lineEnd = text.length
+                val indent = run { var i = lineStart; while (i < lineEnd && i - lineStart < 4 && text[i] == ' ') i++; i }
+                val marker = if (indent - lineStart <= 3 && indent < lineEnd && (text[indent] == '`' || text[indent] == '~')) text[indent] else null
+                var runLength = 0
+                if (marker != null) while (indent + runLength < lineEnd && text[indent + runLength] == marker) runLength++
+                val open = fence
+                if (open == null) {
+                    if (marker != null && runLength >= 3 && (marker == '~' || text.indexOf('`', indent + runLength).let { it < 0 || it >= lineEnd })) {
+                        fence = marker to runLength
+                        fenceStart = lineStart
+                    } else {
+                        inlineCode(text, lineStart, lineEnd, ranges)
+                    }
+                } else if (marker == open.first && runLength >= open.second && text.substring(indent + runLength, lineEnd).isBlank()) {
+                    ranges += fenceStart until lineEnd
+                    fence = null
+                }
+                lineStart = lineEnd + 1
+            }
+            if (fence != null) ranges += fenceStart until text.length
+            return ranges
+        }
+
+        private fun inlineCode(text: String, from: Int, to: Int, into: MutableList<IntRange>) {
+            val starts = ArrayList<Int>()
+            val lengths = ArrayList<Int>()
+            var i = from
+            while (i < to) {
+                if (text[i] != '`') {
+                    i++
+                    continue
+                }
+                var j = i
+                while (j < to && text[j] == '`') j++
+                starts += i
+                lengths += j - i
+                i = j
+            }
+            if (starts.size < 2) return
+            val next = IntArray(starts.size) { -1 }
+            val lastOfLength = HashMap<Int, Int>()
+            for (k in starts.indices.reversed()) {
+                next[k] = lastOfLength[lengths[k]] ?: -1
+                lastOfLength[lengths[k]] = k
+            }
+            var k = 0
+            while (k < starts.size) {
+                val close = next[k]
+                if (close >= 0) {
+                    into += starts[k] until (starts[close] + lengths[close])
+                    k = close + 1
+                } else {
+                    k++
+                }
+            }
+        }
+
         private const val OPENERS = "([{\"'>*~|„“”«»"
 
         fun replace(text: String, change: (MatchResult) -> String): String {
+            val code = codeRanges(text)
             val found = (Mention.findAll(text) + Hashtag.findAll(text))
                 .filter { it.range.first == 0 || text[it.range.first - 1].let { before -> before.isWhitespace() || before in OPENERS } }
+                .filter { match -> code.none { match.range.first in it } }
                 .sortedBy { it.range.first }
             val out = StringBuilder()
             var from = 0

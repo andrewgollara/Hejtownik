@@ -33,6 +33,7 @@ import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.core.model.Account
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
@@ -603,6 +604,28 @@ class NotificationsViewModelTest {
         assertEquals(listOf("a", "c"), vm.unreadIds())
         assertEquals(6, unread.count.value)
         assertNull(messages.current.value, "a success is not announced")
+    }
+
+    @Test
+    fun tappingANewPostNotificationMarksItReadByItsUuidEvenThoughItLeadsToAPost() = runTest(dispatcher) {
+        repo.pages[NotificationScope.My to 1] = listOf(
+            testNotification(
+                uuid = "p", type = "followed_user_post", resourceName = "post", resourceAction = "create",
+                raw = buildJsonObject { putJsonObject("resource_params") { put("slug", "nowy-wpis") } },
+            ),
+            testNotification(uuid = "q"),
+        )
+        accountReads.account = ApiResult.Ok(Account(username = "kasia", numUnreadNotifications = 6))
+        val vm = viewModel(loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(NotificationTarget.Post("nowy-wpis"), vm.current.items.first { it.id == "p" }.target)
+
+        vm.markRead("p")
+        advanceUntilIdle()
+
+        assertEquals(listOf(listOf("p")), repo.markReadCalls)
+        assertEquals(listOf("q"), vm.unreadIds())
+        assertEquals(6, unread.count.value, "the badge shows the server's number afterwards")
     }
 
     @Test

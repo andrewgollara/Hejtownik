@@ -35,12 +35,15 @@ class DefaultMessagingCleanup(
     private val notifications: NotificationCanceller,
     private val shortcuts: ShortcutStore,
     private val drafts: DraftStore,
+
+    private val editorDrafts: pl.hejtownik.android.editor.DraftPersistence? = null,
 ) : MessagingCleanup {
     override fun cancelNotifications() = notifications.cancelNotifications()
 
     override fun removeShortcutsAndDrafts() {
         ShortcutCleanup.run(shortcuts)
         drafts.clear()
+        editorDrafts?.clearAll()
     }
 }
 

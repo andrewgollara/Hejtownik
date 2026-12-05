@@ -145,4 +145,25 @@ object HejtoIcons {
 
     val Star: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_star)
+
+    val FormatBold: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_bold)
+    val FormatItalic: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_italic)
+    val FormatStrike: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_strike)
+    val FormatQuote: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_quote)
+    val FormatBullets: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_bullets)
+    val FormatNumbers: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_numbers)
+    val FormatCode: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_code)
+    val FormatCodeBlock: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_codeblock)
+    val Undo: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_undo)
+    val Redo: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_format_redo)
 }

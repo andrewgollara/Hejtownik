@@ -6,9 +6,17 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import pl.hejtownik.android.editor.MarkupLinkDialog
+import pl.hejtownik.android.editor.MarkupPreview
+import pl.hejtownik.android.editor.MarkupToolbar
+import pl.hejtownik.android.editor.markupShortcuts
+import pl.hejtownik.android.editor.rememberMarkupEditor
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -29,6 +37,11 @@ fun CommentBar(
     onRequireLogin: () -> Unit,
     modifier: Modifier = Modifier,
     onCancelEdit: () -> Unit = {},
+
+    initialSelection: Pair<Int, Int> = state.draft.length to state.draft.length,
+    onSelectionChange: (Int, Int) -> Unit = { _, _ -> },
+    initialPreviewing: Boolean = false,
+    onPreviewingChange: (Boolean) -> Unit = {},
 ) {
     when (state.mode) {
         ComposerMode.LoginRequired -> HejtoCommentPrompt(
@@ -40,7 +53,7 @@ fun CommentBar(
             text = stringResource(R.string.comment_bar_disabled),
             modifier = modifier,
         )
-        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, modifier)
+        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, initialSelection, onSelectionChange, initialPreviewing, onPreviewingChange, modifier)
     }
 }
 
@@ -51,9 +64,20 @@ private fun WritingBar(
     onSend: () -> Unit,
     onClearReply: () -> Unit,
     onCancelEdit: () -> Unit,
+    initialSelection: Pair<Int, Int>,
+    onSelectionChange: (Int, Int) -> Unit,
+    initialPreviewing: Boolean,
+    onPreviewingChange: (Boolean) -> Unit,
     modifier: Modifier,
 ) {
-    val textState = remember { TextFieldState(initialText = state.draft) }
+    val textState = remember {
+        TextFieldState(initialText = state.draft, initialSelection = TextRange(initialSelection.first.coerceIn(0, state.draft.length), initialSelection.second.coerceIn(0, state.draft.length)))
+    }
+    val editor = rememberMarkupEditor(textState)
+    var previewing by remember { mutableStateOf(initialPreviewing) }
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.selection }.collect { onSelectionChange(it.min, it.max) }
+    }
     val focusRequester = remember { FocusRequester() }
     var handledResets by remember { mutableIntStateOf(state.draftResets) }
     var handledFocusRequests by remember { mutableIntStateOf(state.focusRequests) }
@@ -66,18 +90,30 @@ private fun WritingBar(
         if (state.draftResets != handledResets) {
             handledResets = state.draftResets
             textState.clearText()
+            editor.resetHistory()
         }
     }
     LaunchedEffect(state.draftLoads) {
         if (state.draftLoads != handledLoads) {
             handledLoads = state.draftLoads
             textState.setTextAndPlaceCursorAtEnd(state.draft)
+            editor.resetHistory()
         }
     }
     LaunchedEffect(state.focusRequests) {
         if (state.focusRequests != handledFocusRequests) {
             handledFocusRequests = state.focusRequests
-            focusRequester.requestFocus()
+
+            if (previewing) {
+                previewing = false
+                onPreviewingChange(false)
+                withFrameNanos { }
+            }
+            try {
+                focusRequester.requestFocus()
+            } catch (_: IllegalStateException) {
+
+            }
         }
     }
 
@@ -99,6 +135,16 @@ private fun WritingBar(
         editing = state.editing != null,
         budget = state.budget,
         focusRequester = focusRequester,
+        toolbar = { MarkupToolbar(editor, enabled = !state.sending) },
+        preview = { MarkupPreview(text = state.draft, toStored = { state.editing?.source?.toStored(it) ?: it }) },
+        previewing = previewing,
+        onPreviewingChange = {
+            previewing = it
+            onPreviewingChange(it)
+        },
+        fieldModifier = Modifier.markupShortcuts(editor),
+        inputTransformation = editor.inputTransformation,
     )
+    MarkupLinkDialog(editor)
     }
 }

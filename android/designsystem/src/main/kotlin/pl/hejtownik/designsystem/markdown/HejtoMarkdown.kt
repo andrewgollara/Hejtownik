@@ -6,6 +6,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -36,19 +39,26 @@ fun HejtoMarkdown(
     onLinkClick: (HejtoLink) -> Unit,
     modifier: Modifier = Modifier,
     ink: Color = Color.Unspecified,
+
+    revealSpoilers: Boolean = false,
 ) {
 
     val latestOnLinkClick by rememberUpdatedState(onLinkClick)
-    val latestContent by rememberUpdatedState(content)
-    val spoilerReveal = remember { SpoilerReveal() }
+
+    var spoilersTapped by rememberSaveable(content) { mutableStateOf(false) }
+    val latestSetRevealed by rememberUpdatedState { revealed: Boolean -> spoilersTapped = revealed }
     val handler = remember {
         object : UriHandler {
             override fun openUri(uri: String) {
-                if (uri == SPOILER_REVEAL_URI) spoilerReveal.reveal(latestContent) else latestOnLinkClick(classifyHejtoLink(uri))
+                when (uri) {
+                    SPOILER_REVEAL_URI -> latestSetRevealed(true)
+                    SPOILER_HIDE_URI -> latestSetRevealed(false)
+                    else -> latestOnLinkClick(classifyHejtoLink(uri))
+                }
             }
         }
     }
-    val spoilersRevealed = spoilerReveal.isRevealed(content)
+    val spoilersRevealed = revealSpoilers || spoilersTapped
     val resources = LocalResources.current
     val a11yLabels = remember(resources) {
         MarkdownA11yLabels(
@@ -62,8 +72,24 @@ fun HejtoMarkdown(
         )
     }
     val spoilerLabel = resources.getString(R.string.ds_md_spoiler)
-    val visibleContent = remember(content, spoilersRevealed, spoilerLabel) {
-        prepareHejtoMarkdown(content, if (spoilersRevealed) null else spoilerLabel)
+    val hideLabel = resources.getString(R.string.ds_md_spoiler_hide)
+    val visibleContent = remember(content, spoilersRevealed, spoilerLabel, hideLabel) {
+        prepareHejtoMarkdown(content, if (spoilersRevealed) null else spoilerLabel, if (spoilersRevealed) hideLabel else null)
+    }
+
+    val barColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val barText = MaterialTheme.colorScheme.surface
+    val hideColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val hideBackground = MaterialTheme.colorScheme.surfaceVariant
+    val annotator = remember(resources, barColor, barText, hideColor, hideBackground) {
+        spoilerAnnotator(
+            hiddenLabel = spoilerLabel,
+            hideLabel = hideLabel,
+            hiddenSpoken = resources.getString(R.string.ds_md_spoiler_spoken),
+            hideSpoken = resources.getString(R.string.ds_md_spoiler_hide_spoken),
+            hiddenStyle = SpanStyle(color = barText, background = barColor, fontWeight = FontWeight.SemiBold),
+            hideStyle = SpanStyle(color = hideColor, background = hideBackground, fontWeight = FontWeight.SemiBold),
+        )
     }
     val markdownState = rememberMarkdownState(content = visibleContent, retainState = true, immediate = true)
 
@@ -82,6 +108,7 @@ fun HejtoMarkdown(
             markdownState = markdownState,
             colors = if (ink.isSpecified) markdownColor(text = ink) else markdownColor(),
             typography = markdownTypography(textLink = linkStyle),
+            annotator = annotator,
             modifier = modifier,
         )
     }

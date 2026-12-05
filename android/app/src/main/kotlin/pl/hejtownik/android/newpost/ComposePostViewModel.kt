@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.community.decodePick
 import pl.hejtownik.android.community.encode
+import pl.hejtownik.android.editor.DraftPersistence
+import pl.hejtownik.android.editor.POST_DRAFT_KEY
 import pl.hejtownik.android.image.isPickedImageModel
 import pl.hejtownik.android.interact.FailureReason
 import pl.hejtownik.android.interact.PostInteractions
@@ -24,6 +26,8 @@ import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
+import pl.hejtownik.core.markup.MarkupLimits
+import pl.hejtownik.core.markup.MarkupSanitizer
 import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.TagRepository
@@ -37,6 +41,8 @@ class ComposePostViewModel(
     private val savedState: SavedStateHandle,
     private val localSettings: LocalSettingsStore,
     tags: TagRepository? = null,
+
+    private val persist: DraftPersistence? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(restoredState())
@@ -72,13 +78,31 @@ class ComposePostViewModel(
         if (locked || text == _state.value.text) return
 
         savedState[KEY_TEXT] = text.take(MAX_SAVED_TEXT)
+        persist?.save(POST_DRAFT_KEY, text)
         _state.update { it.copy(text = text, error = null, fieldProblems = it.fieldProblems - ComposeField.Text) }
         suggestTags()
     }
 
+    fun onSelectionChange(start: Int, end: Int) {
+        savedState[KEY_SELECTION_START] = start
+        savedState[KEY_SELECTION_END] = end
+    }
+
+    fun savedSelection(): Pair<Int, Int> {
+        val length = _state.value.text.length
+        return (savedState.get<Any?>(KEY_SELECTION_START) as? Int ?: length).coerceIn(0, length) to (savedState.get<Any?>(KEY_SELECTION_END) as? Int ?: length).coerceIn(0, length)
+    }
+
+    fun onPreviewingChange(previewing: Boolean) {
+        savedState[KEY_PREVIEWING] = previewing
+    }
+
+    fun savedPreviewing(): Boolean = savedState.get<Any?>(KEY_PREVIEWING) as? Boolean ?: false
+
     fun onTitleChange(title: String) {
         if (locked || title == _state.value.title) return
         savedState[KEY_TITLE] = title.take(MAX_SAVED_FIELD)
+        persist?.save(POST_TITLE_KEY, title)
         _state.update { it.copy(title = title, error = null, fieldProblems = it.fieldProblems - ComposeField.Title) }
         suggestTags()
     }
@@ -86,6 +110,7 @@ class ComposePostViewModel(
     fun onLinkChange(link: String) {
         if (locked || link == _state.value.link) return
         savedState[KEY_LINK] = link.take(MAX_SAVED_FIELD)
+        persist?.save(POST_LINK_KEY, link)
         _state.update { it.copy(link = link, error = null, fieldProblems = it.fieldProblems - ComposeField.Link) }
     }
 
@@ -254,12 +279,12 @@ class ComposePostViewModel(
         val community = checkNotNull(current.community) { "validated before" }
         val uuids = current.images.mapNotNull { (it.status as? AttachmentStatus.Uploaded)?.uuid }
         val post = when (current.kind) {
-            PostKind.Discussion -> NewPost.Discussion(community = community.slug, content = current.text.trim(), imageUuids = uuids, nsfw = current.nsfw)
+            PostKind.Discussion -> NewPost.Discussion(community = community.slug, content = MarkupSanitizer.normalise(current.text).trim(), imageUuids = uuids, nsfw = current.nsfw)
             PostKind.Link -> NewPost.Link(
                 community = community.slug,
                 title = current.title.trim(),
                 link = current.link.trim(),
-                content = current.text.trim(),
+                content = MarkupSanitizer.normalise(current.text).trim(),
                 imageUuids = uuids,
                 nsfw = current.nsfw,
             )
@@ -343,6 +368,11 @@ class ComposePostViewModel(
         savedState.remove<String>(KEY_TITLE)
         savedState.remove<String>(KEY_LINK)
         savedState.remove<String>(KEY_COMMUNITY)
+        savedState.remove<Int>(KEY_SELECTION_START)
+        savedState.remove<Int>(KEY_SELECTION_END)
+        persist?.clear(POST_DRAFT_KEY)
+        persist?.clear(POST_TITLE_KEY)
+        persist?.clear(POST_LINK_KEY)
     }
 
     private fun setStatus(id: Int, status: AttachmentStatus) {
@@ -382,11 +412,11 @@ class ComposePostViewModel(
         val candidate = decodePick(savedState.get<Any?>(KEY_COMMUNITY) as? String) ?: localSettings.settings.value.communityToPreselect()
         val accepted = candidate?.takeIf { it.accepts(kind.wire) }
         return ComposePostUiState(
-            text = savedState.get<Any?>(KEY_TEXT) as? String ?: "",
+            text = savedState.get<Any?>(KEY_TEXT) as? String ?: persist?.load(POST_DRAFT_KEY) ?: "",
             nsfw = savedState.get<Any?>(KEY_NSFW) as? Boolean ?: false,
             kind = kind,
-            title = savedState.get<Any?>(KEY_TITLE) as? String ?: "",
-            link = savedState.get<Any?>(KEY_LINK) as? String ?: "",
+            title = savedState.get<Any?>(KEY_TITLE) as? String ?: persist?.load(POST_TITLE_KEY) ?: "",
+            link = savedState.get<Any?>(KEY_LINK) as? String ?: persist?.load(POST_LINK_KEY) ?: "",
             community = accepted,
             droppedCommunity = if (accepted == null) candidate else null,
         )
@@ -403,7 +433,7 @@ class ComposePostViewModel(
 
         const val MAX_SAVED_FIELD = 2_000
 
-        const val MAX_LENGTH = 10_000
+        const val MAX_LENGTH = MarkupLimits.POST
 
         const val MAX_SAVED_TEXT = 50_000
 
@@ -412,6 +442,11 @@ class ComposePostViewModel(
         internal const val KEY_KIND = "post_draft_kind"
         internal const val KEY_TITLE = "post_draft_title"
         internal const val KEY_LINK = "post_draft_link"
+        internal const val KEY_SELECTION_START = "post_selection_start"
+        internal const val KEY_SELECTION_END = "post_selection_end"
+        internal const val KEY_PREVIEWING = "post_previewing"
+        internal const val POST_TITLE_KEY = "post:title"
+        internal const val POST_LINK_KEY = "post:link"
         internal const val KEY_COMMUNITY = "post_draft_community"
     }
 }

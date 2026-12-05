@@ -15,6 +15,8 @@ import kotlin.time.Instant
 enum class NotificationKind {
     Comment, Like, Follow, Mention,
 
+    Post,
+
     Warning,
 
     Community,
@@ -120,12 +122,33 @@ private fun siteKindOf(notification: Notification): NotificationKind? {
 
 private fun kindOf(notification: Notification): NotificationKind {
     siteKindOf(notification)?.let { return it }
-    for (label in listOfNotNull(notification.type, notification.resourceName, notification.resourceAction, notification.groupType)) {
-        val kind = kindOfLabel(label)
-        if (kind != NotificationKind.Other) return kind
+    val labels = listOfNotNull(notification.type, notification.resourceName, notification.resourceAction, notification.groupType)
+    var kind = NotificationKind.Other
+    for (label in labels) {
+        kind = kindOfLabel(label)
+        if (kind != NotificationKind.Other) break
     }
-    return NotificationKind.Other
+
+    if ((kind == NotificationKind.Follow || kind == NotificationKind.Other) && labels.any(::namesPost)) return NotificationKind.Post
+
+    if (notification.resourceName?.trim()?.lowercase() == "post" &&
+        (kind == NotificationKind.Follow || (kind == NotificationKind.Other && isCreating(notification.resourceAction)))
+    ) {
+        return NotificationKind.Post
+    }
+    return kind
 }
+
+private val PostWord = Regex("""(^|[^a-z])(post|posts|thread|article|entry)([^a-z]|$)""")
+private val NewWord = Regex("""new|creat|add|publish""")
+
+private fun namesPost(label: String): Boolean {
+    val text = label.lowercase()
+    if (!PostWord.containsMatchIn(text)) return false
+    return "follow" in text || NewWord.containsMatchIn(text)
+}
+
+private fun isCreating(action: String?): Boolean = action?.lowercase()?.let { NewWord.containsMatchIn(it) } == true
 
 private fun kindOfLabel(label: String): NotificationKind {
     val text = label.lowercase()

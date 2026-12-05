@@ -173,6 +173,7 @@ internal fun NotificationKind.icon(): ImageVector = when (this) {
     NotificationKind.Comment -> HejtoIcons.Comment
     NotificationKind.Like -> HejtoIcons.Heart
     NotificationKind.Follow -> HejtoIcons.PersonAdd
+    NotificationKind.Post -> HejtoIcons.Article
     NotificationKind.Mention -> HejtoIcons.AlternateEmail
     NotificationKind.Warning -> HejtoIcons.Error
     NotificationKind.Community -> HejtoIcons.People

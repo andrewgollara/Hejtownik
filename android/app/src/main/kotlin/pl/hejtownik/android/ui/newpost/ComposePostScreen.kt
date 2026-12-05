@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -53,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -90,7 +92,14 @@ import pl.hejtownik.android.ui.community.CommunityPickerSheet
 import pl.hejtownik.android.ui.render
 import pl.hejtownik.designsystem.component.AttachmentStatusUi
 import pl.hejtownik.designsystem.component.HejtoAttachmentThumbnail
+import pl.hejtownik.android.editor.MarkupLinkDialog
+import pl.hejtownik.android.editor.MarkupPreview
+import pl.hejtownik.android.editor.MarkupToolbar
+import pl.hejtownik.android.editor.markupShortcuts
+import pl.hejtownik.android.editor.rememberMarkupEditor
 import pl.hejtownik.designsystem.component.HejtoCharacterCounter
+import pl.hejtownik.designsystem.component.HejtoPreviewToggle
+import pl.hejtownik.designsystem.component.HejtoPreviewBox
 import pl.hejtownik.designsystem.component.HejtoProgressButton
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.component.TagChip
@@ -161,6 +170,10 @@ fun ComposePostScreen(
         onClose = viewModel::requestClose,
         onDiscard = viewModel::discard,
         onKeepEditing = viewModel::keepEditing,
+        initialSelection = viewModel.savedSelection(),
+        onSelectionChange = viewModel::onSelectionChange,
+        initialPreviewing = viewModel.savedPreviewing(),
+        onPreviewingChange = viewModel::onPreviewingChange,
         modifier = modifier,
     )
 }
@@ -183,6 +196,10 @@ fun ComposePostContent(
     onDiscard: () -> Unit,
     onKeepEditing: () -> Unit,
     modifier: Modifier = Modifier,
+    initialSelection: Pair<Int, Int> = state.text.length to state.text.length,
+    onSelectionChange: (Int, Int) -> Unit = { _, _ -> },
+    initialPreviewing: Boolean = false,
+    onPreviewingChange: (Boolean) -> Unit = {},
 ) {
     val publishing = state.phase == Phase.Publishing
     Scaffold(
@@ -233,7 +250,7 @@ fun ComposePostContent(
             if (state.kind == PostKind.Link) {
                 LinkFields(state = state, onTitleChange = onTitleChange, onLinkChange = onLinkChange, enabled = !publishing)
             }
-            PostTextField(state = state, onTextChange = onTextChange, enabled = !publishing)
+            PostTextField(state = state, onTextChange = onTextChange, enabled = !publishing, initialSelection = initialSelection, onSelectionChange = onSelectionChange, initialPreviewing = initialPreviewing, onPreviewingChange = onPreviewingChange)
             if (state.budget.showsCounter) HejtoCharacterCounter(state.budget)
             Text(
                 text = stringResource(R.string.compose_hint_format),
@@ -259,22 +276,54 @@ fun ComposePostContent(
 }
 
 @Composable
-private fun PostTextField(state: ComposePostUiState, onTextChange: (String) -> Unit, enabled: Boolean) {
+private fun PostTextField(
+    state: ComposePostUiState,
+    onTextChange: (String) -> Unit,
+    enabled: Boolean,
+    initialSelection: Pair<Int, Int>,
+    onSelectionChange: (Int, Int) -> Unit,
+    initialPreviewing: Boolean,
+    onPreviewingChange: (Boolean) -> Unit,
+) {
 
-    val textState = remember { TextFieldState(initialText = state.text) }
-    LaunchedEffect(textState) { snapshotFlow { textState.text.toString() }.collect(onTextChange) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            state = textState,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            label = { Text(stringResource(if (state.kind == PostKind.Link) R.string.compose_link_text_label else R.string.compose_text_label)) },
-            placeholder = { Text(stringResource(if (state.kind == PostKind.Link) R.string.compose_link_text_placeholder else R.string.compose_text_placeholder)) },
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 6),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            isError = state.fieldProblems.containsKey(ComposeField.Text),
-            supportingText = problemText(state, ComposeField.Text),
+    val textState = remember {
+        TextFieldState(
+            initialText = state.text,
+            initialSelection = TextRange(initialSelection.first.coerceIn(0, state.text.length), initialSelection.second.coerceIn(0, state.text.length)),
         )
+    }
+    val editor = rememberMarkupEditor(textState)
+    var previewing by remember { mutableStateOf(initialPreviewing) }
+    LaunchedEffect(textState) { snapshotFlow { textState.text.toString() }.collect(onTextChange) }
+    LaunchedEffect(textState) { snapshotFlow { textState.selection }.collect { onSelectionChange(it.min, it.max) } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { if (!previewing) MarkupToolbar(editor, enabled = enabled) }
+            HejtoPreviewToggle(
+                previewing = previewing,
+                onPreviewingChange = {
+                    previewing = it
+                    onPreviewingChange(it)
+                },
+            )
+        }
+        if (previewing) {
+            HejtoPreviewBox(modifier = Modifier.heightIn(min = 120.dp)) { MarkupPreview(text = textState.text.toString()) }
+        } else {
+            OutlinedTextField(
+                state = textState,
+                inputTransformation = editor.inputTransformation,
+                modifier = Modifier.fillMaxWidth().markupShortcuts(editor),
+                enabled = enabled,
+                label = { Text(stringResource(if (state.kind == PostKind.Link) R.string.compose_link_text_label else R.string.compose_text_label)) },
+                placeholder = { Text(stringResource(if (state.kind == PostKind.Link) R.string.compose_link_text_placeholder else R.string.compose_text_placeholder)) },
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 6),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                isError = state.fieldProblems.containsKey(ComposeField.Text),
+                supportingText = problemText(state, ComposeField.Text),
+            )
+        }
+        MarkupLinkDialog(editor)
 
         if (enabled && state.tagSuggestions.isNotEmpty()) {
             val addLabel = stringResource(R.string.compose_tag_suggestion_add)

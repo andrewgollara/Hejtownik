@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.hejtownik.android.editor.DraftPersistence
+import pl.hejtownik.android.editor.commentDraftKey
 import pl.hejtownik.android.interact.FailureReason
 import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.owncontent.toEditProblem
@@ -26,6 +28,7 @@ import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.interact.WriteOutcome
 import pl.hejtownik.android.interact.toCreateOutcome
 import pl.hejtownik.core.auth.SessionManager
+import pl.hejtownik.core.markup.MarkupSanitizer
 import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.repo.PostRepository
 
@@ -35,6 +38,8 @@ class CommentComposerViewModel(
     private val sessionManager: SessionManager,
     private val interactions: PostInteractions,
     private val savedState: SavedStateHandle,
+
+    private val persist: DraftPersistence? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(restoredState())
@@ -77,8 +82,28 @@ class CommentComposerViewModel(
         }
 
         savedState[KEY_DRAFT] = text.take(MAX_SAVED_DRAFT)
+        persist?.save(commentDraftKey(slug), text)
         _state.update { it.copy(draft = text) }
     }
+
+    fun onSelectionChange(start: Int, end: Int) {
+        if (_state.value.editing != null) return
+        savedState[KEY_SELECTION_START] = start
+        savedState[KEY_SELECTION_END] = end
+    }
+
+    fun savedSelection(): Pair<Int, Int> {
+        val length = _state.value.draft.length
+        val start = (savedState.get<Any?>(KEY_SELECTION_START) as? Int ?: length).coerceIn(0, length)
+        val end = (savedState.get<Any?>(KEY_SELECTION_END) as? Int ?: length).coerceIn(0, length)
+        return start to end
+    }
+
+    fun onPreviewingChange(previewing: Boolean) {
+        savedState[KEY_PREVIEWING] = previewing
+    }
+
+    fun savedPreviewing(): Boolean = savedState.get<Any?>(KEY_PREVIEWING) as? Boolean ?: false
 
     fun reply(commentId: String, authorName: String, onRequireLogin: () -> Unit) {
         if (!isLoggedIn()) {
@@ -139,7 +164,7 @@ class CommentComposerViewModel(
 
     private fun saveEdit(target: EditTarget, onRequireLogin: () -> Unit) {
 
-        val text = target.source.toStored(_state.value.draft).trim()
+        val text = target.source.toStored(MarkupSanitizer.normalise(_state.value.draft)).trim()
         _state.update { it.copy(sending = true, editProblem = null) }
         viewModelScope.launch {
             val result = posts.editComment(slug, target.commentId, text, target.parent, target.imageUuids)
@@ -166,7 +191,7 @@ class CommentComposerViewModel(
         val current = _state.value
         if (!current.canSend) return
         current.editing?.let { return saveEdit(it, onRequireLogin) }
-        val text = current.draft.trim()
+        val text = MarkupSanitizer.normalise(current.draft).trim()
         val parent = current.replyTo?.commentId
         _state.update { it.copy(sending = true) }
         viewModelScope.launch {
@@ -199,11 +224,14 @@ class CommentComposerViewModel(
         savedState.remove<String>(KEY_DRAFT)
         savedState.remove<String>(KEY_REPLY_ID)
         savedState.remove<String>(KEY_REPLY_AUTHOR)
+        savedState.remove<Int>(KEY_SELECTION_START)
+        savedState.remove<Int>(KEY_SELECTION_END)
+        persist?.clear(commentDraftKey(slug))
         _state.update { it.copy(draft = "", replyTo = null, sending = false, draftResets = it.draftResets + 1) }
     }
 
     private fun restoredState(): CommentComposerUiState {
-        val draft = savedState.get<Any?>(KEY_DRAFT) as? String ?: ""
+        val draft = savedState.get<Any?>(KEY_DRAFT) as? String ?: persist?.load(commentDraftKey(slug)) ?: ""
         val replyId = savedState.get<Any?>(KEY_REPLY_ID) as? String
         val replyAuthor = savedState.get<Any?>(KEY_REPLY_AUTHOR) as? String
         return CommentComposerUiState(
@@ -215,12 +243,15 @@ class CommentComposerViewModel(
 
     companion object {
 
-        const val MAX_LENGTH = 4_000
+        const val MAX_LENGTH = pl.hejtownik.core.markup.MarkupLimits.COMMENT
 
         const val MAX_SAVED_DRAFT = 20_000
 
         internal const val KEY_DRAFT = "comment_draft"
         internal const val KEY_REPLY_ID = "comment_reply_id"
         internal const val KEY_REPLY_AUTHOR = "comment_reply_author"
+        internal const val KEY_SELECTION_START = "comment_selection_start"
+        internal const val KEY_SELECTION_END = "comment_selection_end"
+        internal const val KEY_PREVIEWING = "comment_previewing"
     }
 }

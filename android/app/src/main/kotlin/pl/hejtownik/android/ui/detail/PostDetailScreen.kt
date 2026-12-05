@@ -222,6 +222,10 @@ fun PostDetailScreen(
                 onClearReply = composer::clearReply,
                 onRequireLogin = onRequireLogin,
                 onCancelEdit = composer::cancelEdit,
+                initialSelection = composer.savedSelection(),
+                onSelectionChange = composer::onSelectionChange,
+                initialPreviewing = composer.savedPreviewing(),
+                onPreviewingChange = composer::onPreviewingChange,
             )
         },
         onReply = { commentId, authorName -> composer.reply(commentId, authorName, onRequireLogin) },

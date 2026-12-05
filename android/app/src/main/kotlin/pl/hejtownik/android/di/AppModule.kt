@@ -43,6 +43,8 @@ import pl.hejtownik.android.messages.notify.NotificationAdapter
 import pl.hejtownik.android.messages.notify.ShortcutAdapter
 import pl.hejtownik.android.messages.notify.ShortcutStore
 import pl.hejtownik.android.messages.DefaultMessagingCleanup
+import pl.hejtownik.android.editor.DraftPersistence
+import pl.hejtownik.android.editor.PreferencesDraftPersistence
 import pl.hejtownik.android.messages.DraftStore
 import pl.hejtownik.android.messages.MarkReadHandler
 import pl.hejtownik.android.messages.MessagingCleanup
@@ -249,6 +251,7 @@ val appModule: Module = module {
             savedState = get(),
             localSettings = get(),
             tags = get(),
+            persist = get(),
         )
     }
 
@@ -261,6 +264,7 @@ val appModule: Module = module {
             sessionManager = get(),
             interactions = get(),
             savedState = get(),
+            persist = get(),
         )
     }
 
@@ -341,6 +345,7 @@ val appModule: Module = module {
     single { ShortcutAdapter(androidContext(), get()) }
     single<ShortcutStore> { get<ShortcutAdapter>() }
     single { DraftStore() }
+    single<DraftPersistence> { PreferencesDraftPersistence(androidContext()) }
     single {
         NotificationAdapter(
             androidContext(), get(), get(), get(), shortcuts = get(),
@@ -348,7 +353,7 @@ val appModule: Module = module {
         )
     }
     single<ReceiverNotifier> { get<NotificationAdapter>() }
-    single<MessagingCleanup> { DefaultMessagingCleanup(notifications = get<NotificationAdapter>(), shortcuts = get(), drafts = get()) }
+    single<MessagingCleanup> { DefaultMessagingCleanup(notifications = get<NotificationAdapter>(), shortcuts = get(), drafts = get(), editorDrafts = get()) }
 
     single<ReceiverSession> { SessionManagerReceiverSession(get()) }
     single {

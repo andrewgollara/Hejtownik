@@ -35,6 +35,7 @@ class HejtoMarkdownGoldenTest {
 
     private fun linkKind(url: String): String = when {
         url == SPOILER_REVEAL_URI -> "spoiler"
+        url == SPOILER_HIDE_URI -> "hide"
         else -> when (val link = classifyHejtoLink(url)) {
             is HejtoLink.Tag -> "tag:${link.tag}"
             is HejtoLink.Mention -> "user:${link.username}"
@@ -108,6 +109,8 @@ class HejtoMarkdownGoldenTest {
 
     @Test fun commentWithMentionQuoteBackslashBreakAndAHiddenSpoiler() = assertGolden("comment-quote-spoiler")
 
+    @Test fun postWithAWholeLineSpoilerHidesItBehindTheRevealLink() = assertGolden("post-block-spoiler")
+
     @Test fun commentEmojiEscapesAndUnderscoresInNames() = assertGolden("comment-emoji")
 
     @Test
@@ -115,6 +118,18 @@ class HejtoMarkdownGoldenTest {
         assertEquals(
             "P|⟦@Czokowoko→user:Czokowoko⟧\nBQ\n  P|Opowiedzcie jak oświadczyliście się swojej babe\nP|picrel niżej⏎niemniej historia Twoja zacne, zazdro :)\n",
             outlineOf(resource("comment-quote-spoiler.md"), null),
+        )
+    }
+
+    @Test
+    fun aRevealedWholeLineSpoilerShowsItsTextAndAHideLink() {
+        val prepared = prepareHejtoMarkdown(resource("post-block-spoiler.md"), null, "ukryj")
+        val tree = MarkdownParser(GFMFlavourDescriptor()).buildMarkdownTreeFromString(prepared)
+        val out = ArrayList<String>()
+        outline(tree, prepared, "", out)
+        assertEquals(
+            "P|Jakaś firma zamówiła życzenia. Yup, serio jakaś firma zamówiła życzenia dla pracowników u Chajzera XD ⟦ukryj→hide⟧ ⟦#pracbaza→tag:pracbaza⟧ ⟦#praca→tag:praca⟧",
+            out.joinToString("\n"),
         )
     }
 }

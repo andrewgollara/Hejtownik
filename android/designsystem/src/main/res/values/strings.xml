@@ -88,7 +88,10 @@
     <string name="ds_md_code_language">Język: %1$s</string>
     <string name="ds_md_code_fallback_language">KOD</string>
     <string name="ds_md_copy_code">Kopiuj kod</string>
-    <string name="ds_md_spoiler">Spoiler (dotknij, aby odsłonić)</string>
+    <string name="ds_md_spoiler"> Spoiler · dotknij </string>
+    <string name="ds_md_spoiler_spoken">Spoiler, ukryty</string>
+    <string name="ds_md_spoiler_hide"> ukryj spoiler </string>
+    <string name="ds_md_spoiler_hide_spoken">Spoiler odsłonięty, ukryj</string>
     <string name="ds_md_alert">Wyróżniony blok: %1$s</string>
 
     <string name="ds_favorite_add">Zapisz wpis</string>
@@ -150,4 +153,28 @@
     <string name="ds_report_comment">Zgłoś komentarz</string>
     <string name="ds_moderate_post">Zarządzaj wpisem</string>
     <string name="ds_moderate_comment">Moderuj</string>
+
+    <string name="ds_format_group">Formatowanie</string>
+    <string name="ds_format_bold">Pogrubienie</string>
+    <string name="ds_format_italic">Kursywa</string>
+    <string name="ds_format_strike">Przekreślenie</string>
+    <string name="ds_format_spoiler">Spoiler</string>
+    <string name="ds_format_code">Kod</string>
+    <string name="ds_format_quote">Cytat</string>
+    <string name="ds_format_bullets">Lista punktowana</string>
+    <string name="ds_format_numbers">Lista numerowana</string>
+    <string name="ds_format_codeblock">Blok kodu</string>
+    <string name="ds_format_link">Link</string>
+    <string name="ds_format_undo">Cofnij</string>
+    <string name="ds_format_redo">Ponów</string>
+    <string name="ds_format_on">włączone</string>
+    <string name="ds_format_off">wyłączone</string>
+    <string name="ds_format_edit">Edytuj</string>
+    <string name="ds_format_preview">Podgląd</string>
+    <string name="ds_link_title">Link</string>
+    <string name="ds_link_address">Adres</string>
+    <string name="ds_link_label">Tekst linku</string>
+    <string name="ds_link_confirm">Wstaw</string>
+    <string name="ds_link_remove">Usuń link</string>
+    <string name="ds_link_cancel">Anuluj</string>
 </resources>

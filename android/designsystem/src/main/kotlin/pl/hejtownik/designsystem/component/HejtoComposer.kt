@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -21,6 +22,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,29 +68,57 @@ fun HejtoCommentField(
     editing: Boolean = false,
     budget: CharacterBudget? = null,
     focusRequester: FocusRequester = remember { FocusRequester() },
+
+    toolbar: (@Composable () -> Unit)? = null,
+
+    preview: (@Composable () -> Unit)? = null,
+    previewing: Boolean = false,
+    onPreviewingChange: (Boolean) -> Unit = {},
+
+    fieldModifier: Modifier = Modifier,
+    inputTransformation: InputTransformation? = null,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.xs)) {
         if (editing) {
             ReplyChip(text = stringResource(R.string.ds_composer_editing), clearDescription = stringResource(R.string.ds_composer_clear_edit), onClear = onClearReply)
         } else if (replyTo != null) {
             ReplyChip(text = stringResource(R.string.ds_composer_replying_to, replyTo), clearDescription = stringResource(R.string.ds_composer_clear_reply), onClear = onClearReply)
         }
+        val hasEditor = toolbar != null && preview != null
+        if (hasEditor && (focused || previewing || textState.text.isNotEmpty())) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { if (!previewing) toolbar?.invoke() }
+                HejtoPreviewToggle(previewing = previewing, onPreviewingChange = onPreviewingChange)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s),
             verticalAlignment = Alignment.Bottom,
         ) {
-            OutlinedTextField(
-                state = textState,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester),
-                readOnly = sending,
-                placeholder = { Text(hint) },
-                shape = MaterialTheme.shapes.extraLarge,
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = MaxFieldLines),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            if (previewing && preview != null) {
+                HejtoPreviewBox(modifier = Modifier.weight(1f)) { preview() }
+            } else {
+                OutlinedTextField(
+                    state = textState,
+                    inputTransformation = inputTransformation,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { focused = it.isFocused }
+                        .then(fieldModifier),
+                    readOnly = sending,
+                    placeholder = { Text(hint) },
+                    shape = MaterialTheme.shapes.extraLarge,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = MaxFieldLines),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            }
             HejtoProgressButton(
                 text = sendLabel,
                 onClick = onSend,

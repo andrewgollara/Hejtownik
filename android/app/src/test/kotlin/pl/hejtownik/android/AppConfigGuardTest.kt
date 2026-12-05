@@ -74,6 +74,26 @@ class AppConfigGuardTest {
         assertTrue(historyExcludes.findAll(extraction).count() >= 2, "excluded from cloud-backup AND device-transfer")
     }
 
+    @Test
+    fun backupRulesExcludeTheUnsentDrafts() {
+        val store = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/editor/DraftPersistence.kt").readText())
+        assertTrue("\"editor_drafts\"" in store, "the drafts file is named editor_drafts")
+        for (name in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
+            val rules = File(appDir, "src/main/res/xml/$name").readText()
+            assertTrue("""<exclude domain="sharedpref" path="editor_drafts.xml" />""" in rules, "$name must exclude the drafts")
+        }
+        val extraction = File(appDir, "src/main/res/xml/data_extraction_rules.xml").readText()
+        assertTrue(Regex("""<exclude\s+domain="sharedpref"\s+path="editor_drafts\.xml"\s*/>""").findAll(extraction).count() >= 2, "excluded from cloud-backup AND device-transfer")
+    }
+
+    @Test
+    fun theDraftCodeNeverLogsOrPrintsWhatWasWritten() {
+        val files = mainSources.filter { "/pl/hejtownik/android/editor/" in it.invariantSeparatorsPath }
+        assertTrue(files.map { it.name }.containsAll(listOf("DraftPersistence.kt", "MarkupEditorState.kt", "MarkupEditorUi.kt")), "the scan must reach the editor files")
+        val output = Regex("""Log\.\w+\(|println\(|print\(|Timber|logger|\.log\(|printStackTrace""")
+        for (file in files) assertFalse(output.containsMatchIn(withoutComments(file.readText())), "${file.name} must not log")
+    }
+
     private val searchSources: List<File>
         get() = mainSources.filter {
             val path = it.invariantSeparatorsPath

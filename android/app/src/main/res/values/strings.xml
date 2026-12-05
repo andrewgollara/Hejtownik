@@ -175,6 +175,8 @@
     <string name="notification_title_like_from">Nowe polubienie od @%1$s</string>
     <string name="notification_title_follow">Nowy obserwujący</string>
     <string name="notification_title_follow_from">Nowy obserwujący: @%1$s</string>
+    <string name="notification_title_post">Nowy wpis</string>
+    <string name="notification_title_post_from">Nowy wpis od @%1$s</string>
     <string name="notification_title_mention">Wzmianka o Tobie</string>
     <string name="notification_title_mention_from">Wzmianka o Tobie od @%1$s</string>
     <string name="notification_title_other">Nowe powiadomienie</string>
@@ -1306,4 +1308,16 @@
     <string name="gift_msg_network">Brak połączenia. Spróbuj ponownie.</string>
     <string name="gift_msg_incomplete">Uzupełnij pola i zaznacz obie zgody.</string>
     <string name="gift_msg_bad_tracking">Numer InPost ma 24 cyfry.</string>
+
+    <string name="editor_notice_spoiler_per_line">Spoiler działa w jednej linii: każda linia dostała własny.</string>
+    <string name="editor_notice_spoiler_too_long">Spoiler może mieć do 500 znaków.</string>
+    <string name="editor_notice_spoiler_marker">Tekst spoilera nie może zawierać znaków ||.</string>
+    <string name="editor_notice_paste_truncated">Wklejony tekst był za długi i został skrócony.</string>
+    <string name="editor_preview_empty">Nic do podglądu</string>
+    <string name="editor_link_empty">Wpisz adres.</string>
+    <string name="editor_link_too_long">Adres jest za długi.</string>
+    <string name="editor_link_scheme">Dozwolone są tylko adresy http, https i mailto.</string>
+    <string name="editor_link_host">To nie wygląda na adres strony.</string>
+    <string name="editor_link_userinfo">Adres nie może zawierać nazwy użytkownika ani hasła.</string>
+    <string name="editor_link_characters">Adres zawiera niedozwolone znaki.</string>
 </resources>

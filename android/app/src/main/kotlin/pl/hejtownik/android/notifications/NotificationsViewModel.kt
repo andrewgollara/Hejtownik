@@ -336,7 +336,7 @@ class NotificationsViewModel(
         setUnread(id, unread = false)
         unread.set(unread.count.value - 1)
 
-        if (row.target is NotificationTarget.Post) return
+        if (row.target is NotificationTarget.Post && row.kind != NotificationKind.Post) return
         marking += id
         val markedAllBefore = markedAll
         viewModelScope.launch { sendRead(id, markedAllBefore) }

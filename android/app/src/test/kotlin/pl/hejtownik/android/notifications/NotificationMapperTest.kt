@@ -554,7 +554,35 @@ class NotificationMapperTest {
         assertEquals(NotificationKind.System, item(testNotification(type = "system", resourceName = null)).kind)
         assertEquals(NotificationKind.System, item(testNotification(type = "SYSTEM", resourceName = "whatever")).kind, "a system type wins over the resource")
         assertEquals(NotificationKind.Comment, item(testNotification(type = "post_comment", resourceName = "post")).kind, "the old rules are untouched")
-        assertEquals(NotificationKind.Follow, item(testNotification(type = "followed_community_post")).kind, "a post in a followed community keeps its old kind")
+        assertEquals(NotificationKind.Post, item(testNotification(type = "followed_community_post")).kind, "a post in a followed community is a new post")
+    }
+
+    @Test
+    fun aNewPostOfAFollowedUserIsANewPostAndNotANewFollower() {
+        val shapes = listOf(
+            testNotification(type = "followed_user_post"),
+            testNotification(type = "user_followed_post"),
+            testNotification(type = "followed_post", resourceName = "post", resourceAction = "create"),
+            testNotification(type = "post_followed_user", resourceName = "post", resourceAction = "create"),
+            testNotification(type = "user_follow", resourceName = "post", resourceAction = "create"),
+            testNotification(type = "new_post"),
+            testNotification(type = "post_created", resourceName = "post", resourceAction = "create"),
+            testNotification(type = "x", resourceName = "post", resourceAction = "create"),
+            testNotification(type = "x", groupType = "followed_user_post"),
+        )
+        for (n in shapes) assertEquals(NotificationKind.Post, item(n).kind, "${n.type}/${n.resourceName}/${n.resourceAction}/${n.groupType}")
+        assertEquals(NotificationKind.Follow, item(testNotification(type = "user_follow", resourceName = "user_follow", resourceAction = "create")).kind, "a real follower stays")
+        assertEquals(NotificationKind.Comment, item(testNotification(type = "post_comment", resourceName = "post", resourceAction = "create")).kind)
+        assertEquals(NotificationKind.Like, item(testNotification(type = "post_like", resourceName = "post", resourceAction = "create")).kind)
+    }
+
+    @Test
+    fun aNewPostOfAFollowedUserOpensThePostNotTheProfile() {
+        val raw = specGroup("followed_user_post", "post", "create") {
+            putJsonObject("resource_params") { put("slug", "nowy-wpis") }
+        }
+        assertEquals(NotificationTarget.Post("nowy-wpis"), targetOf(raw, "followed_user_post"))
+        assertNull(targetOf(specGroup("followed_user_post", "post", "create"), "followed_user_post"), "no post found: no profile either")
     }
 
     @Test

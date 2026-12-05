@@ -20,6 +20,7 @@ class ResourceNotificationStrings(
         NotificationKind.Comment -> R.string.notification_title_comment
         NotificationKind.Like -> R.string.notification_title_like
         NotificationKind.Follow -> R.string.notification_title_follow
+        NotificationKind.Post -> R.string.notification_title_post
         NotificationKind.Mention -> R.string.notification_title_mention
         NotificationKind.Warning -> R.string.notification_title_warning
         NotificationKind.Community -> R.string.notification_title_community
@@ -32,6 +33,7 @@ class ResourceNotificationStrings(
         NotificationKind.Comment -> R.string.notification_title_comment_from
         NotificationKind.Like -> R.string.notification_title_like_from
         NotificationKind.Follow -> R.string.notification_title_follow_from
+        NotificationKind.Post -> R.string.notification_title_post_from
         NotificationKind.Mention -> R.string.notification_title_mention_from
         NotificationKind.Warning -> R.string.notification_title_warning_from
         NotificationKind.Community -> R.string.notification_title_community_from
