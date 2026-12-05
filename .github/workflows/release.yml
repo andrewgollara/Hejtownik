@@ -38,8 +38,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -f "release-notes/${TAG}.md" ]; then
+            notes=(--notes-file "release-notes/${TAG}.md")
+          else
+            notes=(--notes "Android APK. Open it on your phone and allow installs from this source.")
+          fi
           gh release create "${TAG}" "Hejtownik-${TAG}.apk" \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Hejtownik ${TAG}" \
-            --notes "Android APK. Open it on your phone and allow installs from this source." \
+            "${notes[@]}" \
             --target "${GITHUB_SHA}"
