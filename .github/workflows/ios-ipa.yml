@@ -1,0 +1,136 @@
+name: iOS IPA
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the IPA to (empty: only keep it as a workflow artifact)"
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  XCODE_VERSION: "26.4.1"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  ipa:
+    name: Unsigned IPA (macOS)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -eu
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ -d "$app" ]; then
+            sudo xcode-select -s "$app/Contents/Developer"
+          else
+            echo "::warning::$app is not on this image; using the default Xcode"
+          fi
+          xcodebuild -version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - name: Limit Gradle and Kotlin daemon memory
+        run: |
+          props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+          mkdir -p "$(dirname "$props")"
+          printf '\norg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx2g\n' >> "$props"
+
+      - name: Ensure Android platform 37.0 is installed
+        run: |
+          set -eu
+          SDK="${ANDROID_HOME:-}"
+          if [ -z "$SDK" ] || [ -d "$SDK/platforms/android-37.0" ]; then exit 0; fi
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then exit 0; fi
+          "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null < <(yes)
+          "$SDKMANAGER" --sdk_root="$SDK" --install "platforms;android-37.0"
+
+      - name: Build the Kotlin core XCFramework (device and simulator)
+        run: |
+          set -eu
+          ./gradlew :core:syncCoreXCFramework --no-configuration-cache --stacktrace
+          ls ios/CorePackage/HejtownikCore.xcframework
+
+      - name: Install XcodeGen
+        run: |
+          set -eu
+          if command -v xcodegen >/dev/null 2>&1; then xcodegen --version; exit 0; fi
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build the app for devices without signing
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project Hejtownik.xcodeproj \
+            -scheme Hejtownik \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build/xcodebuild.log | tail -n 80
+
+      - name: Package the IPA
+        working-directory: ios
+        run: |
+          set -eu
+          app="build/DerivedData/Build/Products/Release-iphoneos/Hejtownik.app"
+          test -d "$app"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$app" build/ipa/Payload/
+          (cd build/ipa && zip -qry Hejtownik-unsigned.ipa Payload)
+          ls -la build/ipa/Hejtownik-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$app/Info.plist"
+
+      - name: Keep the IPA as a workflow artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hejtownik-unsigned-ipa
+          path: ios/build/ipa/Hejtownik-unsigned.ipa
+          retention-days: 30
+
+      - name: Attach the IPA to the release
+        if: ${{ inputs.tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          cp ios/build/ipa/Hejtownik-unsigned.ipa "Hejtownik-${TAG}-ios-unsigned.ipa"
+          gh release upload "${TAG}" "Hejtownik-${TAG}-ios-unsigned.ipa" --repo "${GITHUB_REPOSITORY}" --clobber
