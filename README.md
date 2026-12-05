@@ -13,7 +13,17 @@ https://github.com/andrewgollara/Hejtownik/releases/latest
 Pobierz `Hejtownik-vX.Y.Z.apk` na telefon, otwórz i zezwól na instalację z tego źródła.
 Plik jest budowany automatycznie przez GitHub Actions z kodu w tym repozytorium.
 To wersja podpisana kluczem debug, więc nowszej wersji nie zainstalujesz na starą bez odinstalowania.
-Wersji na iOS nie ma w Releases, bo trzeba ją zbudować samemu w Xcode.
+
+### iPhone
+
+W tym samym release jest plik `Hejtownik-vX.Y.Z-ios-unsigned.ipa`. Jest **niepodpisany**, bo nie ma App Store ani TestFlight,
+więc instalujesz go przepodpisując własnym Apple ID przez [AltStore](https://altstore.io) albo
+[Sideloadly](https://sideloadly.io): otwórz plik w jednym z nich i wskaż iPhone'a.
+
+- Wymagany jest iOS 26.0 lub nowszy.
+- Z darmowym Apple ID aplikacja działa 7 dni i trzeba ją przepodpisać ponownie (AltStore robi to sam, gdy komputer jest w tej samej sieci).
+- Wersja na iPhone'a jest dużo uboższa niż na Androida: ma feed, wpisy, komentarze, powiadomienia, profile i wyszukiwanie, ale nie ma jeszcze ustawień, społeczności, edytora z formatowaniem ani ankiet.
+- Nie była uruchamiana na prawdziwym iPhonie, tylko zbudowana i przetestowana w CI. Jeśli coś nie działa, daj znać.
 
 ## Zrzuty ekranu
 

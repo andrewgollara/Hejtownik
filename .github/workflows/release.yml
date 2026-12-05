@@ -48,3 +48,12 @@ jobs:
             --title "Hejtownik ${TAG}" \
             "${notes[@]}" \
             --target "${GITHUB_SHA}"
+
+  ios:
+    needs: apk
+    if: ${{ github.ref_type == 'tag' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/ios-ipa.yml
+    with:
+      tag: ${{ github.ref_name }}
