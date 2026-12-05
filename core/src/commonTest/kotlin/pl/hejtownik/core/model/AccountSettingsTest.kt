@@ -114,7 +114,7 @@ class AccountSettingsTest {
     }
 
     @Test
-    fun theTwoSettingsOfBacklog59HaveTheSpecsDefaultsAndAnOlderServerLeavesThemOut() {
+    fun theTwoSettingsHaveTheSpecsDefaultsAndAnOlderServerLeavesThemOut() {
 
         assertTrue(AccountSettings().showNotificationsBox && AccountSettings().subscribeWeeklyWrapped)
         assertTrue(defaults.showNotificationsBox && defaults.subscribeWeeklyWrapped, "the hand-built defaults fixture holds both")

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,16 +37,18 @@ fun SavedPostsScreen(
             SavedPostsContent(
                 state = state,
                 navigation = navigation,
-                actions = PostListActions(
-                    onLikeToggle = { slug, wants -> viewModel.toggleLike(slug, wants, onRequireLogin) },
-                    onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
-                    onFollowToggle = { slug, wants -> viewModel.toggleFollow(slug, wants, onRequireLogin) },
-                    onReveal = viewModel::reveal,
-                    onRefresh = viewModel::refresh,
-                    onRetry = viewModel::retry,
-                    onLoadNext = viewModel::loadNext,
-                    onResume = viewModel::relabel,
-                ),
+                actions = remember(viewModel, onRequireLogin) {
+                    PostListActions(
+                        onLikeToggle = { slug, wants -> viewModel.toggleLike(slug, wants, onRequireLogin) },
+                        onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
+                        onFollowToggle = { slug, wants -> viewModel.toggleFollow(slug, wants, onRequireLogin) },
+                        onReveal = viewModel::reveal,
+                        onRefresh = viewModel::refresh,
+                        onRetry = viewModel::retry,
+                        onLoadNext = viewModel::loadNext,
+                        onResume = viewModel::relabel,
+                    )
+                },
                 onRequireLogin = onRequireLogin,
             )
         }

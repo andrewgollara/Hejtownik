@@ -132,6 +132,14 @@ class SettingsViewModel(
 
     fun setShowRankBadges(on: Boolean) = local.update { it.copy(look = it.look.copy(showRankBadges = on)) }
 
+    fun setNaturalFeedImages(on: Boolean) = local.update { it.copy(look = it.look.copy(naturalFeedImages = on)) }
+
+    fun setCompactBars(on: Boolean) = local.update { it.copy(look = it.look.copy(compactBars = on)) }
+
+    fun setMirrorBottomBar(on: Boolean) = local.update { it.copy(look = it.look.copy(mirrorBottomBar = on)) }
+
+    fun setDoubleTapLike(on: Boolean) = local.update { it.copy(look = it.look.copy(doubleTapLike = on)) }
+
     fun setBannerSource(source: BannerSource) = local.update { it.copy(bannerSource = source) }
 
     fun resetAppearance() = local.update { it.withDefaultAppearance() }

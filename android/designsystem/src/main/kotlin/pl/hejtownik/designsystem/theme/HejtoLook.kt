@@ -60,6 +60,10 @@ data class HejtoLook(
     val avatarShape: AvatarShape = AvatarShape.Circle,
     val showCounters: Boolean = true,
     val showRankBadges: Boolean = true,
+    val naturalFeedImages: Boolean = true,
+    val compactBars: Boolean = false,
+    val mirrorBottomBar: Boolean = false,
+    val doubleTapLike: Boolean = false,
 ) {
     companion object {
         val Default = HejtoLook()

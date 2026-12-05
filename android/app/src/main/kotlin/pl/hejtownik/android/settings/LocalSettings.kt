@@ -12,12 +12,13 @@ enum class ThemeChoice(val stored: String) {
     System("system"),
     Light("light"),
     Dark("dark"),
+    Amoled("amoled"),
     ;
 
     fun isDark(systemDark: Boolean): Boolean = when (this) {
         System -> systemDark
         Light -> false
-        Dark -> true
+        Dark, Amoled -> true
     }
 
     companion object {

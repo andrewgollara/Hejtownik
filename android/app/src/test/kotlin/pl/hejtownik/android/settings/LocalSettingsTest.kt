@@ -44,8 +44,8 @@ class LocalSettingsTest {
     @Test
     fun aStoredThemeIsReadBackAndAnythingElseIsTheSystemTheme() {
         for (choice in ThemeChoice.entries) assertEquals(choice, ThemeChoice.fromStored(choice.stored), choice.name)
-        for (stored in listOf(null, "", "sepia", "DARK", " dark", "2")) assertEquals(ThemeChoice.System, ThemeChoice.fromStored(stored), "stored=$stored")
-        assertEquals(listOf("system", "light", "dark"), ThemeChoice.entries.map { it.stored }, "these words are on disk: renaming one loses the choice")
+        for (stored in listOf(null, "", "sepia", "DARK", " dark", "2", "black")) assertEquals(ThemeChoice.System, ThemeChoice.fromStored(stored), "stored=$stored")
+        assertEquals(listOf("system", "light", "dark", "amoled"), ThemeChoice.entries.map { it.stored }, "these words are on disk: renaming one loses the choice")
     }
 
     @Test
@@ -58,6 +58,8 @@ class LocalSettingsTest {
             Triple(ThemeChoice.Light, true, false),
             Triple(ThemeChoice.Dark, false, true),
             Triple(ThemeChoice.Dark, true, true),
+            Triple(ThemeChoice.Amoled, false, true),
+            Triple(ThemeChoice.Amoled, true, true),
         )
         for ((choice, systemDark, expected) in table) assertEquals(expected, choice.isDark(systemDark), "$choice, phone dark=$systemDark")
     }
@@ -171,9 +173,11 @@ class LocalSettingsTest {
     }
 
     @Test
-    fun aStoredThemeFromALaterVersionIsTheSystemTheme() = runBlocking {
+    fun theAmoledThemeIsStoredAndReadBackAndAnUnknownOneIsTheSystemTheme() = runBlocking {
         val disk = InMemoryPreferences()
         disk.edit { it[stringPreferencesKey("theme")] = "amoled" }
+        assertEquals(ThemeChoice.Amoled, openOver(disk).store.settings.value.theme)
+        disk.edit { it[stringPreferencesKey("theme")] = "midnight" }
         assertEquals(ThemeChoice.System, openOver(disk).store.settings.value.theme)
     }
 
@@ -248,6 +252,33 @@ class LocalSettingsTest {
         assertEquals(false, stored[booleanPreferencesKey("show_rank_badges")])
         first.close()
         assertEquals(chosen, openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun theFeedAndBarChoicesDefaultToTheAppAsItWasAndAreSavedAndThereAtTheNextStart() = runBlocking {
+        val defaults = LocalSettings().look
+        assertEquals(true, defaults.naturalFeedImages)
+        assertEquals(false, defaults.compactBars)
+        assertEquals(false, defaults.mirrorBottomBar)
+        assertEquals(false, defaults.doubleTapLike)
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        val chosen = LocalSettings(look = HejtoLook(naturalFeedImages = false, compactBars = true, mirrorBottomBar = true, doubleTapLike = true))
+        first.store.update { chosen }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("double_tap_like")] == true } }
+        val stored = disk.data.first()
+        assertEquals(false, stored[booleanPreferencesKey("natural_feed_images")])
+        assertEquals(true, stored[booleanPreferencesKey("compact_bars")])
+        assertEquals(true, stored[booleanPreferencesKey("mirror_bottom_bar")])
+        first.close()
+        assertEquals(chosen, openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun resettingTheLookAlsoRestoresTheFeedAndBarChoices() {
+        val changed = LocalSettings(look = HejtoLook(naturalFeedImages = false, compactBars = true, mirrorBottomBar = true, doubleTapLike = true))
+        assertEquals(false, changed.isDefaultAppearance())
+        assertEquals(HejtoLook.Default, changed.withDefaultAppearance().look)
     }
 
     @Test

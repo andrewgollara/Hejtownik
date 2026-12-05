@@ -27,8 +27,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationItemIconPosition
+import androidx.compose.material3.NavigationItemColors
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +59,7 @@ import pl.hejtownik.designsystem.theme.HejtoBarMetrics
 import pl.hejtownik.designsystem.theme.HejtoElevation
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.HejtoTheme
+import pl.hejtownik.designsystem.theme.LocalHejtoLook
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -98,6 +102,9 @@ fun HejtoBottomBar(
     onReselect: (Int) -> Unit = {},
 ) {
     val accent = HejtoTheme.accent
+    val look = LocalHejtoLook.current
+    val mirrored = look.mirrorBottomBar
+    val compact = look.compactBars
     val itemColors = ShortNavigationBarItemDefaults.colors(
         selectedIconColor = accent.onAccent,
         selectedTextColorTopIconPosition = MaterialTheme.colorScheme.onSurface,
@@ -124,73 +131,124 @@ fun HejtoBottomBar(
     ) {
         Column(Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val tabs: @Composable (Modifier) -> Unit = { tabModifier ->
+                BarTabs(items, selectedIndex, onSelect, onReselect, mirrored, itemColors, tabModifier)
+            }
+            val buttons: @Composable () -> Unit = {
+                BarButtons(onSearch, onCompose, searchDescription, composeDescription, mirrored)
+            }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.s, vertical = HejtoSpacing.s),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.s, vertical = if (compact) HejtoBarMetrics.compactBottomBarPadding else HejtoBarMetrics.bottomBarPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.xs),
             ) {
-
-                BoxWithConstraints(Modifier.weight(1f).selectableGroup()) {
-                    val base = MaterialTheme.typography.labelMedium
-                    val measurer = rememberTextMeasurer()
-                    val density = LocalDensity.current
-                    val gaps = HejtoSpacing.xs * (items.size - 1)
-                    val labelRoom = with(density) { ((maxWidth - gaps) / items.size - HejtoBarMetrics.labelInset * 2).toPx() }
-
-                    val labelSp = remember(items.map { it.label }, labelRoom, base, density) {
-                        sharedLabelSize(base.fontSize.value, HejtoBarMetrics.LabelMinSp) { sp ->
-                            items.all { measurer.measure(it.label, base.copy(fontSize = sp.sp), softWrap = false, maxLines = 1).size.width <= labelRoom }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                        items.forEachIndexed { index, item ->
-                            val isSelected = index == selectedIndex
-                            val badgeText = navBarBadgeText(item.badgeCount)
-                            val spoken = if (badgeText != null && item.badgeDescription != null) "${item.label}, ${item.badgeDescription}" else item.label
-                            ShortNavigationBarItem(
-                                selected = isSelected,
-                                onClick = { if (isSelected) onReselect(index) else onSelect(index) },
-                                icon = {
-                                    if (badgeText != null) {
-
-                                        BadgedBox(badge = { Badge(Modifier.clearAndSetSemantics {}) { Text(badgeText) } }) {
-                                            Icon(imageVector = item.icon, contentDescription = null)
-                                        }
-                                    } else {
-                                        Icon(imageVector = item.icon, contentDescription = null)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = item.label,
-                                        style = base.copy(fontSize = labelSp.sp),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip,
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).semantics { contentDescription = spoken },
-                                iconPosition = NavigationItemIconPosition.Top,
-                                colors = itemColors,
-                            )
-                        }
-                    }
-                }
-                IconButton(onClick = onSearch) {
-                    Icon(HejtoIcons.Search, contentDescription = searchDescription)
-                }
-
-                FloatingActionButton(
-                    onClick = onCompose,
-                    containerColor = accent.accent,
-                    contentColor = accent.onAccent,
-                    elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
-                    modifier = Modifier.semantics { contentDescription = composeDescription },
-                ) {
-                    Icon(HejtoIcons.Edit, contentDescription = null)
+                if (mirrored) {
+                    buttons()
+                    tabs(Modifier.weight(1f))
+                } else {
+                    tabs(Modifier.weight(1f))
+                    buttons()
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BarTabs(
+    items: List<NavBarItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    onReselect: (Int) -> Unit,
+    mirrored: Boolean,
+    itemColors: NavigationItemColors,
+    modifier: Modifier = Modifier,
+) {
+
+    BoxWithConstraints(modifier.selectableGroup()) {
+        val base = MaterialTheme.typography.labelMedium
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val gaps = HejtoSpacing.xs * (items.size - 1)
+        val labelRoom = with(density) { ((maxWidth - gaps) / items.size - HejtoBarMetrics.labelInset * 2).toPx() }
+
+        val labelSp = remember(items.map { it.label }, labelRoom, base, density) {
+            sharedLabelSize(base.fontSize.value, HejtoBarMetrics.LabelMinSp) { sp ->
+                items.all { measurer.measure(it.label, base.copy(fontSize = sp.sp), softWrap = false, maxLines = 1).size.width <= labelRoom }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            val order = if (mirrored) items.indices.reversed() else items.indices.toList()
+            order.forEach { index ->
+                val item = items[index]
+                val isSelected = index == selectedIndex
+                val badgeText = navBarBadgeText(item.badgeCount)
+                val spoken = if (badgeText != null && item.badgeDescription != null) "${item.label}, ${item.badgeDescription}" else item.label
+                ShortNavigationBarItem(
+                    selected = isSelected,
+                    onClick = { if (isSelected) onReselect(index) else onSelect(index) },
+                    icon = {
+                        if (badgeText != null) {
+
+                            BadgedBox(badge = { Badge(Modifier.clearAndSetSemantics {}) { Text(badgeText) } }) {
+                                Icon(imageVector = item.icon, contentDescription = null)
+                            }
+                        } else {
+                            Icon(imageVector = item.icon, contentDescription = null)
+                        }
+                    },
+                    label = {
+                        Text(
+                            text = item.label,
+                            style = base.copy(fontSize = labelSp.sp),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
+                        )
+                    },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = spoken },
+                    iconPosition = NavigationItemIconPosition.Top,
+                    colors = itemColors,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarButtons(
+    onSearch: () -> Unit,
+    onCompose: () -> Unit,
+    searchDescription: String,
+    composeDescription: String,
+    mirrored: Boolean,
+) {
+    val accent = HejtoTheme.accent
+    val compose: @Composable () -> Unit = {
+        val modifier = Modifier.semantics { contentDescription = composeDescription }
+        val elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation()
+
+        if (LocalHejtoLook.current.compactBars) {
+            SmallFloatingActionButton(onClick = onCompose, containerColor = accent.accent, contentColor = accent.onAccent, elevation = elevation, modifier = modifier) {
+                Icon(HejtoIcons.Edit, contentDescription = null)
+            }
+        } else {
+            FloatingActionButton(onClick = onCompose, containerColor = accent.accent, contentColor = accent.onAccent, elevation = elevation, modifier = modifier) {
+                Icon(HejtoIcons.Edit, contentDescription = null)
+            }
+        }
+    }
+    val search: @Composable () -> Unit = {
+        IconButton(onClick = onSearch) {
+            Icon(HejtoIcons.Search, contentDescription = searchDescription)
+        }
+    }
+    if (mirrored) {
+        compose()
+        search()
+    } else {
+        search()
+        compose()
     }
 }
 

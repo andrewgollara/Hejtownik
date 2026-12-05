@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -135,6 +136,12 @@ fun PostListSection(
                     items(items = list.items, key = { it.slug }, contentType = { "post" }) { item ->
 
                         val hero = postHeroModifiers(item.slug)
+                        val shareAction: (() -> Unit)? = remember(item.slug, context, shareChooser) {
+                            hejtoPostUrl(item.slug)?.let { url ->
+                                val share: () -> Unit = { context.shareText(url, shareChooser) }
+                                share
+                            }
+                        }
                         HejtoPostCard(
                             post = item.card,
                             onClick = { navigation.openPost(item.slug) },
@@ -146,7 +153,7 @@ fun PostListSection(
                             onLinkClick = { link -> uriHandler.openHejtoLink(link, navigation) },
                             onRevealMasked = { actions.onReveal(item.slug) },
 
-                            onShare = hejtoPostUrl(item.slug)?.let { url -> { context.shareText(url, shareChooser) } },
+                            onShare = shareAction,
                             modifier = Modifier.then(crossFade()).padding(horizontal = SideMargin).then(hero.container),
                             titleModifier = hero.title,
                             imageModifier = hero.image,

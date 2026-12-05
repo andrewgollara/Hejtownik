@@ -75,6 +75,7 @@ fun HejtoPostTopBar(
         actions = actions,
         scrollBehavior = scrollBehavior,
         colors = HejtoTopAppBarDefaults.colors(),
+        expandedHeight = hejtoTopBarHeight(),
     )
 }
 

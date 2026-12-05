@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import pl.hejtownik.designsystem.theme.HejtoBarMetrics
 import pl.hejtownik.designsystem.theme.HejtoElevation
+import pl.hejtownik.designsystem.theme.LocalHejtoLook
 
 object HejtoTopAppBarDefaults {
     @Composable
@@ -48,3 +50,7 @@ object HejtoCardDefaults {
         disabledElevation = HejtoElevation.Card.shadow,
     )
 }
+
+@Composable
+fun hejtoTopBarHeight(): Dp =
+    if (LocalHejtoLook.current.compactBars) HejtoBarMetrics.compactTopBarHeight else TopAppBarDefaults.TopAppBarExpandedHeight

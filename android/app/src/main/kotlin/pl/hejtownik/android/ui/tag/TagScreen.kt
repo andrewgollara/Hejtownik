@@ -82,16 +82,18 @@ fun TagPageScreen(
             TagContent(
                 state = state,
                 navigation = navigation,
-                actions = PostListActions(
-                    onLikeToggle = { slug, wants -> viewModel.toggleLike(slug, wants, onRequireLogin) },
-                    onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
-                    onFollowToggle = { slug, wants -> viewModel.toggleFollowPost(slug, wants, onRequireLogin) },
-                    onReveal = viewModel::reveal,
-                    onRefresh = viewModel::refresh,
-                    onRetry = viewModel::retry,
-                    onLoadNext = viewModel::loadNext,
-                    onResume = viewModel::relabel,
-                ),
+                actions = remember(viewModel, onRequireLogin) {
+                    PostListActions(
+                        onLikeToggle = { slug, wants -> viewModel.toggleLike(slug, wants, onRequireLogin) },
+                        onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
+                        onFollowToggle = { slug, wants -> viewModel.toggleFollowPost(slug, wants, onRequireLogin) },
+                        onReveal = viewModel::reveal,
+                        onRefresh = viewModel::refresh,
+                        onRetry = viewModel::retry,
+                        onLoadNext = viewModel::loadNext,
+                        onResume = viewModel::relabel,
+                    )
+                },
                 onFollowToggle = { wants -> viewModel.toggleFollow(wants, onRequireLogin) },
                 onBlockToggle = { wants -> viewModel.toggleBlock(wants, onRequireLogin) },
                 onSortChange = viewModel::setSort,

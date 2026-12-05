@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.motion.rememberReducedMotion
 
-enum class ThemeMode { System, Light, Dark }
+enum class ThemeMode { System, Light, Dark, Amoled }
 
 val DynamicColorSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -34,15 +34,16 @@ fun HejtownikTheme(
     val dark = when (themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
-        ThemeMode.Dark -> true
+        ThemeMode.Dark, ThemeMode.Amoled -> true
     }
+    val amoled = themeMode == ThemeMode.Amoled
     val context = LocalContext.current
     val wallpaper = dynamicColor && DynamicColorSupported
 
-    val paletteScheme = remember(look.palette, dark) { look.palette.colorScheme(dark) }
+    val paletteScheme = remember(look.palette, dark, amoled) { look.palette.colorScheme(dark).let { if (amoled) it.asAmoled() else it } }
     val paletteAccent = remember(look.palette, dark) { look.palette.accent(dark) }
     val colorScheme: ColorScheme = when {
-        wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        wallpaper -> if (dark) dynamicDarkColorScheme(context).let { if (amoled) it.asAmoled() else it } else dynamicLightColorScheme(context)
         else -> paletteScheme
     }
 

@@ -28,6 +28,12 @@ object HejtoCardMetrics {
 
     const val PictureAspectRatio: Float = 16f / 9f
 
+    const val MinPictureRatio: Float = 0.6f
+    const val MaxPictureRatio: Float = 2.4f
+
+    fun pictureRatio(measured: Float?): Float =
+        if (measured == null || !measured.isFinite() || measured <= 0f) PictureAspectRatio else measured.coerceIn(MinPictureRatio, MaxPictureRatio)
+
     const val DetailPictureAspectRatio: Float = 4f / 3f
 
     const val TitleMaxLines: Int = 3

@@ -70,11 +70,21 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         supportingText = stringResource(R.string.settings_theme_hint),
     ) {
         SegmentedSetting(
-            choices = ThemeChoice.entries,
-            selected = local.theme,
-            labels = ThemeChoice.entries.map { stringResource(it.labelRes) },
-            onSelect = actions.onTheme,
+            choices = ThemeSegments,
+            selected = if (local.theme == ThemeChoice.Amoled) ThemeChoice.Dark else local.theme,
+            labels = ThemeSegments.map { stringResource(it.labelRes) },
+            onSelect = { choice -> actions.onTheme(if (choice == ThemeChoice.Dark && local.theme == ThemeChoice.Amoled) ThemeChoice.Amoled else choice) },
             groupLabel = stringResource(R.string.settings_theme_label),
+        )
+    }
+
+    if (local.theme == ThemeChoice.Dark || local.theme == ThemeChoice.Amoled) {
+        HejtoSwitchRow(
+            label = stringResource(R.string.settings_theme_amoled_switch),
+            supportingText = stringResource(R.string.settings_theme_amoled_hint),
+            checked = local.theme == ThemeChoice.Amoled,
+            onCheckedChange = { on -> actions.onTheme(if (on) ThemeChoice.Amoled else ThemeChoice.Dark) },
+            icon = HejtoIcons.DarkMode,
         )
     }
 
@@ -158,6 +168,34 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         checked = local.look.showRankBadges,
         onCheckedChange = actions.onShowRankBadges,
         icon = HejtoIcons.Star,
+    )
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_natural_feed_images),
+        supportingText = stringResource(R.string.settings_natural_feed_images_hint),
+        checked = local.look.naturalFeedImages,
+        onCheckedChange = actions.onNaturalFeedImages,
+        icon = HejtoIcons.Image,
+    )
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_compact_bars),
+        supportingText = stringResource(R.string.settings_compact_bars_hint),
+        checked = local.look.compactBars,
+        onCheckedChange = actions.onCompactBars,
+        icon = HejtoIcons.Density,
+    )
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_mirror_bottom_bar),
+        supportingText = stringResource(R.string.settings_mirror_bottom_bar_hint),
+        checked = local.look.mirrorBottomBar,
+        onCheckedChange = actions.onMirrorBottomBar,
+        icon = HejtoIcons.Menu,
+    )
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_double_tap_like),
+        supportingText = stringResource(R.string.settings_double_tap_like_hint),
+        checked = local.look.doubleTapLike,
+        onCheckedChange = actions.onDoubleTapLike,
+        icon = HejtoIcons.Heart,
     )
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_banner_source_label),

@@ -138,6 +138,7 @@ import pl.hejtownik.designsystem.component.LocalBottomBarState
 import pl.hejtownik.designsystem.component.clearOfBottomBar
 import pl.hejtownik.designsystem.component.rememberBottomBarScroll
 import pl.hejtownik.designsystem.component.HejtoTopAppBarDefaults
+import pl.hejtownik.designsystem.component.hejtoTopBarHeight
 import pl.hejtownik.designsystem.component.NavBarItem
 import pl.hejtownik.designsystem.icon.HejtoIcons
 
@@ -591,6 +592,7 @@ private fun TabScaffold(
                 actions = actions,
                 scrollBehavior = scrollBehavior,
                 colors = HejtoTopAppBarDefaults.colors(),
+                expandedHeight = hejtoTopBarHeight(),
             )
         },
 

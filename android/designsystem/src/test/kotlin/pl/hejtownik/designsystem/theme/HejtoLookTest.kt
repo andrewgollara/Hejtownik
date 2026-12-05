@@ -37,6 +37,8 @@ class HejtoLookTest {
         assertEquals(CornerStyle.Standard, look.corners)
         assertEquals(AvatarShape.Circle, look.avatarShape)
         assertTrue(look.showCounters && look.showRankBadges)
+        assertTrue(look.naturalFeedImages)
+        assertTrue(!look.compactBars && !look.mirrorBottomBar && !look.doubleTapLike)
         assertEquals(HejtoShapes, hejtoShapes(look.corners), "the standard corners are the shape table")
         assertEquals(HejtoLightColorScheme, look.palette.colorScheme(dark = false))
         assertEquals(HejtoDarkColorScheme, look.palette.colorScheme(dark = true))

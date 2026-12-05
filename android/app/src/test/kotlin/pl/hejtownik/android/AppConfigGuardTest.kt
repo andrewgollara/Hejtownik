@@ -998,10 +998,15 @@ class AppConfigGuardTest {
         assertTrue("""android:icon="@mipmap/ic_launcher"""" in manifest && """android:roundIcon="@mipmap/ic_launcher_round"""" in manifest)
         for (name in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
             val icon = File(appDir, "src/main/res/mipmap-anydpi/$name").readText()
-            assertTrue("<background" in icon && "<foreground" in icon && "<monochrome" in icon, "$name needs background, foreground and monochrome layers")
+            assertTrue("<background" in icon && "<foreground" in icon, "$name needs a background and a foreground layer")
+            assertTrue("@drawable/ic_launcher_background" in icon && "@drawable/ic_launcher_foreground" in icon, "$name wires the background and the foreground")
+        }
+        for (name in listOf("drawable/ic_launcher_background.xml", "drawable-nodpi/ic_launcher_foreground.png", "drawable-nodpi/ic_splash_mark.png")) {
+            assertTrue(File(appDir, "src/main/res/$name").isFile, "$name exists")
         }
         assertTrue("""android:theme="@style/Theme.Hejtownik.Starting"""" in manifest, "the activity starts in the splash theme")
         val themes = File(appDir, "src/main/res/values/themes.xml").readText()
+        assertTrue("@drawable/ic_splash_mark" in themes && "windowSplashScreenBackground" in themes, "the splash has its icon and its background")
         assertTrue("postSplashScreenTheme" in themes && "@color/window_background" in themes, "the splash uses the first-frame colour and hands over to the app theme")
         assertTrue("installSplashScreen()" in File(appDir, "src/main/kotlin/pl/hejtownik/android/MainActivity.kt").readText())
     }

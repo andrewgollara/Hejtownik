@@ -76,6 +76,9 @@ import pl.hejtownik.designsystem.theme.MinTouchTarget
 import kotlin.math.cos
 import kotlin.math.sin
 
+@Composable
+internal fun pillVerticalPadding() = if (LocalHejtoLook.current.compactBars) HejtoSpacing.xs else HejtoSpacing.s
+
 private const val DisabledAlpha = 0.38f
 private const val FullTurnDegrees = 360f
 
@@ -208,7 +211,7 @@ internal fun LikePill(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(container)
-                .padding(horizontal = HejtoSpacing.m, vertical = HejtoSpacing.s),
+                .padding(horizontal = HejtoSpacing.m, vertical = pillVerticalPadding()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -301,7 +304,7 @@ internal fun CommentPill(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(container)
-                .padding(horizontal = HejtoSpacing.m, vertical = HejtoSpacing.s)
+                .padding(horizontal = HejtoSpacing.m, vertical = pillVerticalPadding())
                 .clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
         ) {

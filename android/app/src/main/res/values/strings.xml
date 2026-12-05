@@ -565,6 +565,9 @@
     <string name="settings_theme_system">Jak w telefonie</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_theme_amoled_switch">Czarne tło (AMOLED)</string>
+    <string name="settings_theme_amoled_hint">Ciemny motyw z czystą czernią, oszczędza baterię na ekranach OLED.</string>
     <string name="settings_dynamic_color">Kolory z tapety</string>
     <string name="settings_dynamic_color_hint">Wyłączone: paleta Hejto.</string>
 
@@ -594,6 +597,14 @@
     <string name="settings_show_counters_hint">Liczby przy sercu i komentarzach.</string>
     <string name="settings_show_rank_badges">Rangi autorów</string>
     <string name="settings_show_rank_badges_hint">Ranga autora w komentarzach. Wymaga też ustawienia konta.</string>
+    <string name="settings_natural_feed_images">Zdjęcia w całej szerokości</string>
+    <string name="settings_natural_feed_images_hint">Zdjęcie we wpisie w swoich proporcjach, bez przycinania do 16:9.</string>
+    <string name="settings_compact_bars">Mniejsze paski i przyciski</string>
+    <string name="settings_compact_bars_hint">Niższy pasek u góry i na dole oraz mniejsze polubienia i komentarze.</string>
+    <string name="settings_mirror_bottom_bar">Dolny pasek dla leworęcznych</string>
+    <string name="settings_mirror_bottom_bar_hint">Zakładki po prawej, przyciski szukania i pisania po lewej.</string>
+    <string name="settings_double_tap_like">Polubienie podwójnym stuknięciem</string>
+    <string name="settings_double_tap_like_hint">Dwa stuknięcia we wpis lub komentarz go polubią.</string>
     <string name="settings_banner_source_label">Baner w menu</string>
     <string name="settings_banner_source_own">Mój</string>
     <string name="settings_banner_source_default">Domyślny</string>

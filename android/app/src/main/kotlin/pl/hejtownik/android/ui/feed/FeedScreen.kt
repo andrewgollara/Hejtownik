@@ -43,16 +43,18 @@ fun FeedScreen(
     FeedContent(
         state = state,
         navigation = navigation,
-        actions = PostListActions(
-            onLikeToggle = { slug, wantsLiked -> viewModel.toggleLike(slug, wantsLiked, onRequireLogin) },
-            onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
-            onFollowToggle = { slug, wants -> viewModel.toggleFollow(slug, wants, onRequireLogin) },
-            onReveal = viewModel::reveal,
-            onRefresh = viewModel::refresh,
-            onRetry = viewModel::retry,
-            onLoadNext = viewModel::loadNext,
-            onResume = viewModel::relabel,
-        ),
+        actions = remember(viewModel, onRequireLogin) {
+            PostListActions(
+                onLikeToggle = { slug, wantsLiked -> viewModel.toggleLike(slug, wantsLiked, onRequireLogin) },
+                onFavoriteToggle = { slug, wants -> viewModel.toggleFavorite(slug, wants, onRequireLogin) },
+                onFollowToggle = { slug, wants -> viewModel.toggleFollow(slug, wants, onRequireLogin) },
+                onReveal = viewModel::reveal,
+                onRefresh = viewModel::refresh,
+                onRetry = viewModel::retry,
+                onLoadNext = viewModel::loadNext,
+                onResume = viewModel::relabel,
+            )
+        },
         onPeriodChange = viewModel::setPeriod,
         onFiltersChange = viewModel::setFilters,
         onTagsChange = viewModel::setTags,

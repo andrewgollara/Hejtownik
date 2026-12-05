@@ -88,6 +88,10 @@ class DataStoreLocalSettings private constructor(
         private val AvatarShapeKey = stringPreferencesKey("avatar_shape")
         private val ShowCounters = booleanPreferencesKey("show_counters")
         private val ShowRankBadges = booleanPreferencesKey("show_rank_badges")
+        private val NaturalFeedImages = booleanPreferencesKey("natural_feed_images")
+        private val CompactBars = booleanPreferencesKey("compact_bars")
+        private val MirrorBottomBar = booleanPreferencesKey("mirror_bottom_bar")
+        private val DoubleTapLike = booleanPreferencesKey("double_tap_like")
         private val BannerSourceKey = stringPreferencesKey("banner_source")
         private val DefaultCommunityKey = stringPreferencesKey("default_community")
         private val RecentCommunitiesKey = stringPreferencesKey("recent_communities")
@@ -135,6 +139,10 @@ class DataStoreLocalSettings private constructor(
                     avatarShape = AvatarShape.fromStored(this[AvatarShapeKey]),
                     showCounters = this[ShowCounters] ?: defaults.look.showCounters,
                     showRankBadges = this[ShowRankBadges] ?: defaults.look.showRankBadges,
+                    naturalFeedImages = this[NaturalFeedImages] ?: defaults.look.naturalFeedImages,
+                    compactBars = this[CompactBars] ?: defaults.look.compactBars,
+                    mirrorBottomBar = this[MirrorBottomBar] ?: defaults.look.mirrorBottomBar,
+                    doubleTapLike = this[DoubleTapLike] ?: defaults.look.doubleTapLike,
                 ),
                 bannerSource = BannerSource.fromStored(this[BannerSourceKey]),
                 defaultCommunity = decodePick(this[DefaultCommunityKey]),
@@ -173,6 +181,10 @@ class DataStoreLocalSettings private constructor(
             this[AvatarShapeKey] = settings.look.avatarShape.stored
             this[ShowCounters] = settings.look.showCounters
             this[ShowRankBadges] = settings.look.showRankBadges
+            this[NaturalFeedImages] = settings.look.naturalFeedImages
+            this[CompactBars] = settings.look.compactBars
+            this[MirrorBottomBar] = settings.look.mirrorBottomBar
+            this[DoubleTapLike] = settings.look.doubleTapLike
             this[BannerSourceKey] = settings.bannerSource.stored
             val defaultCommunity = settings.defaultCommunity
             if (defaultCommunity == null) remove(DefaultCommunityKey) else this[DefaultCommunityKey] = defaultCommunity.encode()

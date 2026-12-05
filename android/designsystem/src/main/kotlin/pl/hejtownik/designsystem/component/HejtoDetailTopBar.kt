@@ -48,6 +48,7 @@ fun HejtoDetailTopBar(
         },
         scrollBehavior = scrollBehavior,
         colors = HejtoTopAppBarDefaults.colors(),
+        expandedHeight = hejtoTopBarHeight(),
     )
 }
 

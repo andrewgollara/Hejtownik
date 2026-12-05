@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,6 +102,9 @@ fun HejtoCommentItem(
         animationSpec = if (LocalReducedMotion.current) snap() else tween(durationMillis = HighlightFadeMillis),
         label = "comment highlight",
     )
+    val feedback = LocalHapticFeedback.current
+
+    val doubleTapLike = LocalHejtoLook.current.doubleTapLike && comment.likesEnabled && !comment.liked
     val railColor = MaterialTheme.colorScheme.outline.copy(alpha = RailAlpha)
     val railStep = RailStep
     val railCount = row.railOwners.size
@@ -107,6 +112,20 @@ fun HejtoCommentItem(
         modifier = modifier
             .fillMaxWidth()
             .background(highlight)
+            .then(
+                if (doubleTapLike) {
+                    Modifier.pointerInput(comment.id) {
+                        detectTapGestures(
+                            onDoubleTap = {
+                                if (likeHaptics) feedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                                onLikeToggle(comment.id, true)
+                            },
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .drawBehind {
                 val rtl = layoutDirection == LayoutDirection.Rtl
                 repeat(railCount) { level ->

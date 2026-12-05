@@ -30,6 +30,7 @@ import pl.hejtownik.android.settings.AccountPanel
 import pl.hejtownik.android.settings.AppVersion
 import pl.hejtownik.android.settings.LocalSettings
 import pl.hejtownik.android.settings.SettingsUiState
+import pl.hejtownik.android.settings.ThemeChoice
 import pl.hejtownik.android.ui.feed.messageRes
 import pl.hejtownik.core.model.AccountFlag
 import pl.hejtownik.core.model.AccountSettings
@@ -100,6 +101,8 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
 }
 
 internal const val SegmentedMaxOptions = 3
+
+internal val ThemeSegments = listOf(ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark)
 
 @Composable
 internal fun <T> SegmentedSetting(

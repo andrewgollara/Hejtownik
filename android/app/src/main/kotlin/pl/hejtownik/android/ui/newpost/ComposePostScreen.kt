@@ -95,6 +95,7 @@ import pl.hejtownik.designsystem.component.HejtoProgressButton
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.component.TagChip
 import pl.hejtownik.designsystem.component.HejtoTopAppBarDefaults
+import pl.hejtownik.designsystem.component.hejtoTopBarHeight
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
@@ -205,6 +206,7 @@ fun ComposePostContent(
                     )
                 },
                 colors = HejtoTopAppBarDefaults.colors(),
+                expandedHeight = hejtoTopBarHeight(),
             )
         },
 

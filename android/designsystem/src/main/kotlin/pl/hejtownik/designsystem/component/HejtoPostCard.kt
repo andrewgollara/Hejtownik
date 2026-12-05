@@ -5,6 +5,8 @@ package pl.hejtownik.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -21,12 +23,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +46,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import pl.hejtownik.designsystem.R
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.markdown.HejtoLink
@@ -68,17 +78,27 @@ fun HejtoPostCard(
     likeHaptics: Boolean = true,
 ) {
     val openPost = stringResource(R.string.ds_open_post)
+    val feedback = LocalHapticFeedback.current
+    val likeOnDoubleTap = LocalHejtoLook.current.doubleTapLike && post.likesEnabled && post.maskReason == null
 
-    Card(
+    TapCard(
         onClick = onClick,
+        onDoubleTap = if (likeOnDoubleTap && !post.liked) {
+            {
+                if (likeHaptics) feedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                onLikeToggle(true)
+            }
+        } else if (likeOnDoubleTap) {
+            {}
+        } else {
+            null
+        },
+        openLabel = openPost,
 
         modifier = modifier.fillMaxWidth().semantics { semanticsOnClick(label = openPost, action = null) },
-        shape = MaterialTheme.shapes.large,
-        colors = HejtoCardDefaults.colors(),
-        elevation = HejtoCardDefaults.elevation(),
-        border = HejtoCardDefaults.border(),
     ) {
-        val density = LocalHejtoLook.current.density
+        val look = LocalHejtoLook.current
+        val density = look.density
         val padding = density.cardPadding
         val gap = density.blockGap
         val masked = post.maskReason != null
@@ -119,16 +139,7 @@ fun HejtoPostCard(
             }
 
             if (!masked && !post.imageUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = post.imageUrl,
-                    contentDescription = stringResource(R.string.ds_post_image),
-                    contentScale = ContentScale.Crop,
-                    modifier = imageModifier
-                        .padding(top = gap)
-                        .fillMaxWidth()
-                        .aspectRatio(HejtoCardMetrics.PictureAspectRatio)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                )
+                CardPicture(url = post.imageUrl, natural = look.naturalFeedImages, modifier = imageModifier.padding(top = gap))
             }
 
             if (hasExtras) {
@@ -162,6 +173,65 @@ fun HejtoPostCard(
             )
         }
     }
+}
+
+@Composable
+private fun TapCard(
+    onClick: () -> Unit,
+    onDoubleTap: (() -> Unit)?,
+    openLabel: String,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    val colors = HejtoCardDefaults.colors()
+    val elevation = HejtoCardDefaults.elevation()
+    val border = HejtoCardDefaults.border()
+    if (onDoubleTap == null) {
+        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
+    } else {
+        Card(
+            modifier = modifier
+                .pointerInput(onClick, onDoubleTap) { detectTapGestures(onTap = { onClick() }, onDoubleTap = { onDoubleTap() }) }
+                .semantics(mergeDescendants = true) {
+                    semanticsOnClick(label = openLabel) {
+                        onClick()
+                        true
+                    }
+                },
+            shape = shape,
+            colors = colors,
+            elevation = elevation,
+            border = border,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun CardPicture(url: String, natural: Boolean, modifier: Modifier = Modifier) {
+    var measured by remember(url) { mutableStateOf(PictureRatios.of(url)) }
+    val onSuccess: ((AsyncImagePainter.State.Success) -> Unit)? = if (natural) {
+        { success ->
+            val size = success.painter.intrinsicSize
+            if (size.isSpecified && size.height > 0f) {
+                PictureRatios.put(url, size.width / size.height)
+                measured = size.width / size.height
+            }
+        }
+    } else {
+        null
+    }
+    AsyncImage(
+        model = url,
+        contentDescription = stringResource(R.string.ds_post_image),
+        contentScale = ContentScale.Crop,
+        onSuccess = onSuccess,
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(HejtoCardMetrics.pictureRatio(measured.takeIf { natural }))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    )
 }
 
 @Composable
