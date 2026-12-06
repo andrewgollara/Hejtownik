@@ -76,7 +76,9 @@ private const val AVATAR_MIN_WIDTH = 128
 
 private const val SENDER_LIMIT = 40
 
-private val Markup = Regex("""<[a-zA-Z/!][^>]*(?:>|$)""")
+private val Markup = Regex("""<(/?)([a-zA-Z!][a-zA-Z0-9]*)[^>]*(?:>|$)|</[^>]*(?:>|$)""")
+private val InlineTags = setOf("a", "b", "i", "u", "s", "em", "strong", "span", "code", "mark", "small", "sub", "sup", "del", "ins")
+private val SpaceBeforePunctuation = Regex("""\s+([,.;:!?])""")
 private val Blanks = Regex("""\s+""")
 private val ReadStatuses = setOf("read", "seen", "viewed", "opened")
 private val ReadFlags = listOf("is_read", "read", "isread", "seen")
@@ -165,12 +167,14 @@ private fun cleanSender(name: String): String? =
     cleanExcerpt(name).trim().takeIf { it.isNotEmpty() }?.let { if (it.length > SENDER_LIMIT) it.take(SENDER_LIMIT).trimEnd() + "…" else it }
 
 private fun plainExcerpt(raw: String): String? {
-    val withoutTags = Markup.replace(raw.take(SCAN_LIMIT), " ")
-    val text = Blanks.replace(cleanExcerpt(withoutTags), " ").trim()
+
+    val withoutTags = Markup.replace(raw.take(SCAN_LIMIT)) { m -> if (m.groupValues[2].lowercase() in InlineTags) "" else " " }
+    val text = SpaceBeforePunctuation.replace(Blanks.replace(cleanExcerpt(withoutTags), " ").trim(), "$1")
     return text.takeIf { it.isNotEmpty() }?.let { clipExcerpt(it, EXCERPT_LIMIT) }
 }
 
 private fun isUnread(notification: Notification): Boolean {
+    if ((notification.unreadCount ?: 0) > 0) return true
     if (notification.isRead) return false
     if (notification.status?.lowercase() in ReadStatuses) return false
     val raw = notification.raw ?: return true

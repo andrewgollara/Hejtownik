@@ -146,6 +146,8 @@
     <string name="notifications_login">Zaloguj się</string>
     <string name="notifications_loading">Wczytywanie powiadomień</string>
     <string name="notifications_scope_label">Które powiadomienia</string>
+    <string name="notifications_shape_copy">Skopiuj strukturę powiadomienia</string>
+    <string name="notifications_shape_copied">Skopiowano strukturę powiadomień (bez nazw i tekstów)</string>
     <string name="notifications_scope_my">Moje</string>
     <string name="notifications_scope_followed">Obserwowane</string>
     <string name="notifications_mark_all_read">Oznacz wszystko jako przeczytane</string>

@@ -154,9 +154,28 @@ class NotificationMapperTest {
         assertTrue(item(specGroup(status = "new", readAt = null)).unread)
         assertTrue(item(specGroup(status = null, readAt = null)).unread)
         assertTrue(item(specGroup(status = "unread", readAt = null, unreadCount = 3)).unread)
-        assertFalse(item(specGroup(status = "new", readAt = "2026-10-04T11:30:00+02:00")).unread, "read_at wins")
-        assertFalse(item(specGroup(status = null, readAt = "2026-10-04T11:30:00+02:00")).unread)
-        assertFalse(item(specGroup(status = "read", readAt = null)).unread)
+        assertFalse(item(specGroup(status = "new", readAt = "2026-10-04T11:30:00+02:00", unreadCount = 0)).unread, "read_at wins")
+        assertFalse(item(specGroup(status = null, readAt = "2026-10-04T11:30:00+02:00", unreadCount = 0)).unread)
+        assertFalse(item(specGroup(status = "read", readAt = null, unreadCount = 0)).unread)
+    }
+
+    @Test
+    fun aGroupWithUnreadMembersIsUnreadWhateverItsReadAtOrStatusSays() {
+
+        val group = item(specGroup(status = "read", readAt = "2026-10-04T11:30:00+02:00", unreadCount = 4))
+        assertTrue(group.unread)
+        assertEquals(4, group.groupCount)
+        assertTrue(item(testNotification(status = "seen", unreadCount = 2, raw = buildJsonObject { put("is_read", true) })).unread)
+        assertFalse(item(testNotification(readAt = Instant.parse("2026-10-04T11:30:00+02:00"), unreadCount = 0)).unread)
+    }
+
+    @Test
+    fun aLinkedNameLeavesNoGapBeforeTheComma() {
+        val html = """Użytkownicy <a href="/u/Callow">Callow</a>, <a href="/u/superralf">superralf</a> i 2 innych docenili Twój komentarz"""
+        assertEquals("Użytkownicy Callow, superralf i 2 innych docenili Twój komentarz", item(testNotification(content = html, excerpt = null)).excerpt)
+        assertEquals("Użytkownicy Callow, superralf", item(testNotification(excerpt = "Użytkownicy Callow , superralf")).excerpt)
+        assertEquals("Tom & Jerry", item(testNotification(excerpt = "<p>Tom &amp; <b>Jerry</b></p>")).excerpt)
+        assertEquals("a b", item(testNotification(excerpt = "a<br>b")).excerpt)
     }
 
     @Test
@@ -535,7 +554,7 @@ class NotificationMapperTest {
         val row = item(testNotification(type = "user_warning", sender = null))
         assertNull(row.senderName)
         assertNull(row.senderAvatarUrl)
-        assertEquals(NotificationKind.Warning, row.kind, "a user_warning is a Warning")
+        assertEquals(NotificationKind.Warning, row.kind, "a user_warning is a Warning (backlog 62)")
     }
 
     private fun json(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonObject

@@ -1,8 +1,11 @@
 package pl.hejtownik.android.ui.notifications
 
+import android.content.ClipData
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +26,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import org.koin.compose.koinInject
+import kotlinx.coroutines.launch
 import pl.hejtownik.designsystem.markdown.openExternalUrl
 import pl.hejtownik.android.notifications.communityUrl
 import pl.hejtownik.android.account.ViewerStore
@@ -38,6 +43,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -95,6 +106,10 @@ fun NotificationsScreen(
     val sheet by warnings.state.collectAsStateWithLifecycle()
     var warningUuid by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val copiedText = stringResource(R.string.notifications_shape_copied)
     WarningSheet(state = sheet, onDismiss = warnings::dismiss, onRetry = { warningUuid?.let(warnings::retry) })
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
@@ -127,6 +142,12 @@ fun NotificationsScreen(
             }
         },
         onSwipeRead = { item -> viewModel.markReadWithUndo(item.id) },
+        onCopyShape = {
+            viewModel.shapeReport()?.let { report ->
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, report))) }
+                Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+            }
+        },
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onLoadNext = viewModel::loadNext,
@@ -147,6 +168,7 @@ fun NotificationsContent(
     onShowLogin: () -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRead: (NotificationItem) -> Unit = {},
+    onCopyShape: () -> Unit = {},
 ) {
     if (!state.loggedIn) {
         GuestNotificationsPanel(onShowLogin = onShowLogin, modifier = modifier)
@@ -196,7 +218,7 @@ fun NotificationsContent(
                 }
                 FeedLoadState.Content -> {
                     for (group in groups) {
-                        stickyHeader(key = "#day:${group.day.name}", contentType = "day") { NotificationDayHeader(group.day) }
+                        stickyHeader(key = "#day:${group.day.name}", contentType = "day") { NotificationDayHeader(group.day, onCopyShape) }
 
                         items(items = group.items, key = { "n:${it.id}" }, contentType = { "notification" }) { item ->
                             SwipeableNotificationRow(item = item, onOpen = onOpen, onSwipeRead = onSwipeRead)
@@ -240,7 +262,8 @@ internal fun NotificationDay.labelRes(): Int = when (this) {
 }
 
 @Composable
-private fun NotificationDayHeader(day: NotificationDay) {
+private fun NotificationDayHeader(day: NotificationDay, onCopyShape: () -> Unit) {
+    val copyLabel = stringResource(R.string.notifications_shape_copy)
     Text(
         text = stringResource(day.labelRes()),
         style = MaterialTheme.typography.titleSmall,
@@ -248,8 +271,12 @@ private fun NotificationDayHeader(day: NotificationDay) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
+            .pointerInput(onCopyShape) { detectTapGestures(onLongPress = { onCopyShape() }) }
             .padding(horizontal = HejtoSpacing.screenMargin, vertical = HejtoSpacing.s)
-            .semantics { heading() },
+            .semantics {
+                heading()
+                customActions = listOf(CustomAccessibilityAction(copyLabel) { onCopyShape(); true })
+            },
     )
 }
 

@@ -134,6 +134,8 @@ class NotificationsViewModel(
         firstPageJob?.cancel()
         generation++
         seen.clear()
+        fallbackIds.clear()
+        firstShape = null
         marking.clear()
 
         dropPendingSwipes()
@@ -220,9 +222,22 @@ class NotificationsViewModel(
         }
     }
 
+    private val fallbackIds = HashSet<String>()
+
+    private var firstShape: String? = null
+
+    fun shapeReport(): String? = firstShape
+
     private fun showFirstPage(page: Page<Notification>, markedAllAtRequest: Int) {
         seen.clear()
-        val items = mapNew(page.items, markedAllAtRequest)
+        firstShape = describeShapes(page.items).takeIf { it.isNotEmpty() }
+        var items = mapNew(page.items, markedAllAtRequest)
+        fallbackIds.clear()
+        if (_state.value.scope == NotificationScope.My && markedAll == markedAllAtRequest && marking.isEmpty()) {
+            val shown = withBadgeFallback(items, unread.count.value)
+            fallbackIds.addAll(shown.filterIndexed { i, row -> row.unread && !items[i].unread }.map { it.id })
+            items = shown
+        }
         nextPage = 2
         lastLoadedAt = uptimeMillis()
         _state.update {
@@ -314,7 +329,9 @@ class NotificationsViewModel(
     private fun merge(page: Page<Notification>, markedAllAtRequest: Int) {
         val now = clock.now()
         val zone = zone()
+        val shownUnread = _state.value.items.filter { it.unread && it.id in fallbackIds }.mapTo(HashSet()) { it.id }
         val fresh = page.items.distinctBy { it.uuid }.map { it.toItem(now, zone, strings).keepingPendingRead().readAfterMarkAll(markedAllAtRequest) }
+            .map { if (it.id in shownUnread && markedAll == markedAllAtRequest) it.copy(unread = true) else it }
         val freshIds = fresh.mapTo(HashSet()) { it.id }
         seen.addAll(freshIds)
         _state.update { current ->

@@ -630,9 +630,11 @@ class NotificationsViewModelTest {
 
     @Test
     fun aNotificationThatIsAlreadyReadSendsNothing() = runTest(dispatcher) {
+        unread.set(0)
         repo.pages[NotificationScope.My to 1] = page("a", read = true)
         val vm = viewModel(loggedInSession(dispatcher))
         advanceUntilIdle()
+        unread.set(7)
         vm.markRead("a")
         advanceUntilIdle()
         assertEquals(emptyList(), repo.markReadCalls)
@@ -962,9 +964,11 @@ class NotificationsViewModelTest {
 
     @Test
     fun aSwipeOnAReadRowAnUnknownRowOrAsAGuestDoesNothing() = runTest(dispatcher) {
+        unread.set(0)
         repo.pages[NotificationScope.My to 1] = page("a", read = true)
         val vm = viewModel(loggedInSession(dispatcher))
         runCurrent()
+        unread.set(7)
         vm.markReadWithUndo("a")
         vm.markReadWithUndo("elsewhere")
         val guest = viewModel(guestSession(dispatcher))
@@ -1264,5 +1268,65 @@ class NotificationsViewModelTest {
         advanceUntilIdle()
         assertEquals(1, repo.markAllReadCalls)
         assertEquals(0, unread.count.value)
+    }
+
+    @Test
+    fun withoutAnyRowFlagTheNewestRowsUpToTheBadgeAreShownUnread() = runTest(dispatcher) {
+        unread.set(2)
+        repo.pages[NotificationScope.My to 1] = page("a", "b", "c", read = true)
+        val vm = viewModel(loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(listOf(true, true, false), vm.current.items.map { it.unread })
+    }
+
+    @Test
+    fun aListThatFlagsItsOwnUnreadRowsIsNotTouchedByTheFallback() = runTest(dispatcher) {
+        unread.set(3)
+        repo.pages[NotificationScope.My to 1] = listOf(
+            testNotification(uuid = "a", readAt = Instant.parse("2026-10-04T11:30:00+02:00")),
+            testNotification(uuid = "b"),
+            testNotification(uuid = "c", readAt = Instant.parse("2026-10-04T11:30:00+02:00")),
+        )
+        val vm = viewModel(loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(listOf(false, true, false), vm.current.items.map { it.unread })
+    }
+
+    @Test
+    fun theFallbackNeverTouchesTheFollowedScope() = runTest(dispatcher) {
+        unread.set(2)
+        repo.pages[NotificationScope.Followed to 1] = page("a", "b", read = true)
+        val vm = viewModel(loggedInSession(dispatcher), SavedStateHandle(mapOf(NotificationsViewModel.KEY_SCOPE to NotificationScope.Followed.name)))
+        advanceUntilIdle()
+        assertEquals(listOf(false, false), vm.current.items.map { it.unread })
+    }
+
+    @Test
+    fun aRowReadByTapStaysReadAfterAPoll() = runTest(dispatcher) {
+        unread.set(2)
+        repo.pages[NotificationScope.My to 1] = page("a", "b", "c", read = true)
+        val vm = viewModel(loggedInSession(dispatcher))
+        advanceUntilIdle()
+        vm.markRead("a")
+        advanceTimeBy(NotificationsViewModel.POLL_INTERVAL_MILLIS + 1)
+        val polling = launch { vm.pollWhileShown() }
+        advanceTimeBy(NotificationsViewModel.POLL_INTERVAL_MILLIS + 1)
+        runCurrent()
+        assertEquals(listOf(false, true, false), vm.current.items.map { it.unread })
+        polling.cancel()
+    }
+
+    @Test
+    fun theShapeReportCoversTheFirstThreeNotificationsOfTheListAndNothingElse() = runTest(dispatcher) {
+        repo.pages[NotificationScope.My to 1] = List(4) {
+            testNotification(uuid = "id-$it", excerpt = "tajny", raw = buildJsonObject { put("uuid", "id-$it"); put("type", "post_comment") })
+        }
+        val vm = viewModel(loggedInSession(dispatcher))
+        assertNull(vm.shapeReport())
+        advanceUntilIdle()
+        val report = vm.shapeReport()!!
+        assertEquals(3, report.lines().size)
+        assertTrue("type: string=post_comment" in report)
+        assertFalse("id-" in report || "tajny" in report)
     }
 }
