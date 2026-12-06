@@ -69,6 +69,8 @@ import pl.hejtownik.android.nav.StartConversationPage
 import pl.hejtownik.android.nav.ContentNavigation
 import pl.hejtownik.android.nav.ReactionTarget
 import pl.hejtownik.android.ui.reactions.ReactionsSheet
+import pl.hejtownik.android.summon.SummonRequest
+import pl.hejtownik.android.ui.summon.SummonSheet
 import pl.hejtownik.android.nav.ShellRequests
 import pl.hejtownik.android.nav.ShellTarget
 import pl.hejtownik.android.nav.DrawerTarget
@@ -176,6 +178,8 @@ fun MainScreen(
 
     var reactionsTarget by remember { mutableStateOf<ReactionTarget?>(null) }
 
+    var summonRequest by remember { mutableStateOf<SummonRequest?>(null) }
+
     val navigation = remember(backStack) {
         ContentNavigation(
             openPost = { slug -> pushing { MainBackStack.openPost(backStack, slug) } },
@@ -184,6 +188,7 @@ fun MainScreen(
             openTag = { name -> pushing { MainBackStack.openTag(backStack, name) } },
             openCommunity = { slug -> pushing { MainBackStack.openCommunity(backStack, slug) } },
             openReactions = { target -> reactionsTarget = target },
+            openSummon = { request -> summonRequest = request },
         )
     }
 
@@ -584,6 +589,9 @@ fun MainScreen(
                     onDismiss = { reactionsTarget = null },
                     onOpenProfile = { name -> navigation.openProfile(name) },
                 )
+            }
+            summonRequest?.let { request ->
+                SummonSheet(request = request.copy(viewerName = viewerName), onDismiss = { summonRequest = null })
             }
         }
     }

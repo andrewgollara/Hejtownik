@@ -13,6 +13,8 @@ class ContentNavigation(
     val openCommunity: (slug: String) -> Unit = {},
 
     val openReactions: (ReactionTarget) -> Unit = {},
+
+    val openSummon: (pl.hejtownik.android.summon.SummonRequest) -> Unit = {},
 ) {
     companion object {
 

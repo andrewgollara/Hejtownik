@@ -99,6 +99,8 @@ fun HejtoCommentItem(
     onShowReactions: ((commentId: String) -> Unit)? = null,
 
     onAuthorClick: ((authorName: String) -> Unit)? = null,
+
+    onSummon: (() -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -169,7 +171,7 @@ fun HejtoCommentItem(
             modifier = Modifier.padding(start = railStep * railCount + HejtoSpacing.xs, end = HejtoSpacing.xs, top = HejtoSpacing.s, bottom = HejtoSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(HejtoSpacing.xs),
         ) {
-            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete, onAuthorClick = onAuthorClick)
+            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete, onSummon = onSummon, onAuthorClick = onAuthorClick)
             HejtoModerationMarks(note = comment.moderationNote, deleted = comment.deletedNotice)
             if (comment.contentMarkdown.isNotBlank()) {
                 HejtoMarkdown(
@@ -202,7 +204,7 @@ fun HejtoCommentItem(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?, onAuthorClick: ((String) -> Unit)?) {
+private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?, onSummon: (() -> Unit)?, onAuthorClick: ((String) -> Unit)?) {
     val comment = row.comment
     val openProfile = stringResource(R.string.ds_open_author_profile)
 
@@ -268,19 +270,20 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
                 )
             }
         }
-        if (onReport != null || onModerate != null || onEdit != null || onDelete != null) {
+        if (onReport != null || onModerate != null || onEdit != null || onDelete != null || onSummon != null) {
             CommentMoreMenu(
                 onReport = onReport?.let { r -> { r(comment.id) } },
                 onModerate = onModerate?.let { m -> { m(comment.id) } },
                 onEdit = onEdit?.let { e -> { e(comment.id) } },
                 onDelete = onDelete?.let { d -> { d(comment.id) } },
+                onSummon = onSummon,
             )
         }
     }
 }
 
 @Composable
-private fun CommentMoreMenu(onReport: (() -> Unit)?, onModerate: (() -> Unit)?, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?) {
+private fun CommentMoreMenu(onReport: (() -> Unit)?, onModerate: (() -> Unit)?, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?, onSummon: (() -> Unit)?) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -306,6 +309,15 @@ private fun CommentMoreMenu(onReport: (() -> Unit)?, onModerate: (() -> Unit)?, 
                     onClick = {
                         expanded = false
                         onDelete()
+                    },
+                )
+            }
+            if (onSummon != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ds_summon)) },
+                    onClick = {
+                        expanded = false
+                        onSummon()
                     },
                 )
             }

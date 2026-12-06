@@ -78,6 +78,8 @@ fun HejtoPostCard(
     likeHaptics: Boolean = true,
 
     onShowReactions: (() -> Unit)? = null,
+
+    onSummon: (() -> Unit)? = null,
 ) {
     val openPost = stringResource(R.string.ds_open_post)
     val feedback = LocalHapticFeedback.current
@@ -172,6 +174,7 @@ fun HejtoPostCard(
                 onShare = onShare,
                 onFavoriteToggle = onFavoriteToggle,
                 onFollowToggle = onFollowToggle,
+                onSummon = onSummon,
                 modifier = Modifier
                     .padding(start = padding, end = padding, bottom = padding - HejtoSpacing.xs)
                     .then(if (post.tags.isEmpty()) Modifier.padding(top = gap - HejtoSpacing.xs) else Modifier),

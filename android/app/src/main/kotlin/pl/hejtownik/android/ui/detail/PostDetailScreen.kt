@@ -67,6 +67,8 @@ import pl.hejtownik.android.R
 import pl.hejtownik.android.comment.CommentComposerViewModel
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.ui.useractions.ReportHost
+import pl.hejtownik.android.summon.SummonRequest
+import pl.hejtownik.android.ui.summon.SummonSheet
 import pl.hejtownik.android.useractions.ReportViewModel
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
@@ -192,6 +194,7 @@ fun PostDetailScreen(
 
     val isOwnPost = viewerName != null && post != null && viewerName.equals(post.authorName, ignoreCase = true)
     val ownCommentIds = remember(viewerName, state.comments.items) { ownCommentIdsOf(viewerName, state.comments.items) }
+    var summonOpen by rememberSaveable(slug) { mutableStateOf(false) }
     val reports = remember(reportViewModel, viewerName, loggedIn is SessionState.LoggedIn, slug, onRequireLogin, moderatorLevel, postTarget, commentTargets, isOwnPost, ownCommentIds, state.own) {
         DetailReportActions(
             onModeratePost = postTarget?.takeIf { moderationViewModel.offered(it) }?.let { t -> { moderationViewModel.open(t) } },
@@ -209,7 +212,11 @@ fun PostDetailScreen(
             onComment = { commentId -> reportViewModel.start(ReportTarget.Comment(commentId), onRequireLogin) },
             viewerName = viewerName,
             loggedIn = loggedIn is SessionState.LoggedIn,
+            onSummon = { summonOpen = true },
         )
+    }
+    if (summonOpen && post != null) {
+        SummonSheet(request = SummonRequest(slug = slug, authorName = post.authorName, viewerName = viewerName), onDismiss = { summonOpen = false })
     }
     PostDetailContent(
         state = state,
@@ -335,6 +342,8 @@ class DetailReportActions(
     val onDeleteComment: ((commentId: String) -> Unit)? = null,
     val ownComments: Set<String> = emptySet(),
     val editableOwnComments: Set<String> = emptySet(),
+
+    val onSummon: (() -> Unit)? = null,
 ) {
 
     fun isViewer(authorName: String): Boolean =
@@ -440,6 +449,7 @@ fun PostDetailContent(
                             onModerate = reports.onModeratePost,
                             onEdit = reports.onEditPost,
                             onDelete = reports.onDeletePost,
+                            onSummon = reports.onSummon,
                             onOpenCommunity = post.communitySlug?.let { community -> { navigation.openCommunity(community) } },
                         )
                     }
@@ -754,6 +764,7 @@ private fun LazyListScope.commentsSection(
                     likeHaptics = signedIn,
                     onShowReactions = onShowReactions,
                     onAuthorClick = onAuthorClick,
+                    onSummon = reports.onSummon,
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
                 )
             }

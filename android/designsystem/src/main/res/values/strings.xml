@@ -151,6 +151,7 @@
     <string name="ds_poll_your_vote">Twój głos</string>
     <string name="ds_poll_closed">Ankieta zakończona</string>
     <string name="ds_poll_option_result">%1$s, %2$d%%</string>
+    <string name="ds_summon">Wygeneruj do wołacza</string>
     <string name="ds_report_comment">Zgłoś komentarz</string>
     <string name="ds_moderate_post">Zarządzaj wpisem</string>
     <string name="ds_moderate_comment">Moderuj</string>

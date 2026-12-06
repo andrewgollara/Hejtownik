@@ -112,11 +112,13 @@ fun HejtoPostMoreMenu(
     onDelete: (() -> Unit)? = null,
 
     onOpenCommunity: (() -> Unit)? = null,
+
+    onSummon: (() -> Unit)? = null,
     buttonLabel: String? = null,
 ) {
     val offersFavorite = onFavoriteToggle != null && favoritesEnabled
     val offersFollow = onFollowToggle != null
-    if (!offersFavorite && !offersFollow && onReport == null && onModerate == null && onEdit == null && onDelete == null && onOpenCommunity == null) return
+    if (!offersFavorite && !offersFollow && onReport == null && onModerate == null && onEdit == null && onDelete == null && onOpenCommunity == null && onSummon == null) return
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(onClick = { expanded = true }, modifier = Modifier.size(MinTouchTarget)) {
@@ -153,6 +155,15 @@ fun HejtoPostMoreMenu(
                     onClick = {
                         expanded = false
                         onOpenCommunity()
+                    },
+                )
+            }
+            if (onSummon != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ds_summon)) },
+                    onClick = {
+                        expanded = false
+                        onSummon()
                     },
                 )
             }

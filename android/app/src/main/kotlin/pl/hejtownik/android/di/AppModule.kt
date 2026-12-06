@@ -113,6 +113,7 @@ import pl.hejtownik.android.settings.MessagingSettingsViewModel
 import pl.hejtownik.android.settings.SettingsViewModel
 import pl.hejtownik.android.tag.TagViewModel
 import pl.hejtownik.android.reactions.ReactionsViewModel
+import pl.hejtownik.android.summon.SummonViewModel
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.android.useractions.BlockedUsersSync
 import pl.hejtownik.android.useractions.loggedInNames
@@ -459,6 +460,8 @@ val appModule: Module = module {
     }
 
     viewModel { params -> ReactionsViewModel(target = params.get(), reactions = get()) }
+
+    viewModel { params -> SummonViewModel(request = params.get(), engaged = get()) }
 
     viewModel { params ->
         SimilarPostsViewModel(slug = params.get(), posts = get(), sessionManager = get(), contentPreferences = get(), strings = get(), blocked = get())

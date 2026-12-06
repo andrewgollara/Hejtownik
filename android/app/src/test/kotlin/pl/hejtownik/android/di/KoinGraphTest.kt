@@ -60,6 +60,7 @@ class KoinGraphTest {
             "ProfileViewModel" -> parametersOf(SavedStateHandle(), ProfileTarget.Own)
             "CommentComposerViewModel", "PostDetailViewModel", "SimilarPostsViewModel" -> parametersOf(SavedStateHandle(), "a-slug")
             "ReactionsViewModel" -> parametersOf(SavedStateHandle(), pl.hejtownik.android.nav.ReactionTarget.Post("a-slug"))
+            "SummonViewModel" -> parametersOf(SavedStateHandle(), pl.hejtownik.android.summon.SummonRequest("a-slug", "autor", null))
             "TagViewModel" -> parametersOf(SavedStateHandle(), "krakow")
             "CommunityPageViewModel" -> parametersOf("hydepark")
             "CommunityPostsViewModel" -> parametersOf(SavedStateHandle(), "hydepark")
