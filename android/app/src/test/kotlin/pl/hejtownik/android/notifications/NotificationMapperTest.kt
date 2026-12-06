@@ -554,7 +554,7 @@ class NotificationMapperTest {
         val row = item(testNotification(type = "user_warning", sender = null))
         assertNull(row.senderName)
         assertNull(row.senderAvatarUrl)
-        assertEquals(NotificationKind.Warning, row.kind, "a user_warning is a Warning (backlog 62)")
+        assertEquals(NotificationKind.Warning, row.kind, "a user_warning is a Warning")
     }
 
     private fun json(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonObject
