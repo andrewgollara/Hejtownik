@@ -939,7 +939,7 @@ class AppConfigGuardTest {
         assertEquals(
             setOf("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_EXTERNAL_STORAGE"),
             declared,
-            "the app's own permissions: the internet, the notifications and (Android 9 only, backlog 95) saving to the gallery (docs/release.md)",
+            "the app's own permissions: the internet, the notifications and (Android 9 only) saving to the gallery (docs/release.md)",
         )
         assertTrue(
             Regex("""android\.permission\.WRITE_EXTERNAL_STORAGE"\s+android:maxSdkVersion="28"""").containsMatchIn(manifest),
