@@ -12,12 +12,15 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import pl.hejtownik.android.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import pl.hejtownik.android.media.MediaPlayback
+import pl.hejtownik.android.mediasave.MediaKind
 import pl.hejtownik.core.link.embedSpecOrNull
 import pl.hejtownik.designsystem.component.HejtoLinkPreviewCard
 import pl.hejtownik.designsystem.component.HejtoVideoThumbnail
@@ -56,8 +59,12 @@ fun PlayableMedia(
                 DisposableEffect(playbackId) {
                     onDispose { if (activity?.isChangingConfigurations != true) playback.stop(playbackId) }
                 }
+                val save = rememberMediaSave()
+                val failureText = saveFailureText()
+                val busyText = stringResource(R.string.media_save_busy)
                 VideoPlayer(
                     videoUrl = media.videoUrl,
+                    save = save.viewerUi(MediaKind.Video, failureText, busyText, owns = { it == media.videoUrl }) { media.videoUrl },
                     onClose = { playback.stop(playbackId) },
                     modifier = modifier.stopWhenHidden(playback, playbackId),
                     resume = playback.resumeOf(playbackId),

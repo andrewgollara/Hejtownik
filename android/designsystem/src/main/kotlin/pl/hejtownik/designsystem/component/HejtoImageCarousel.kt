@@ -6,7 +6,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,17 +49,20 @@ import pl.hejtownik.designsystem.theme.HejtownikTheme
 
 private const val CarouselAspectRatio = HejtoCardMetrics.DetailPictureAspectRatio
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HejtoImageCarousel(
     images: List<DetailImageUi>,
     onImageClick: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onImageLongClick: ((index: Int) -> Unit)? = null,
     firstImageModifier: Modifier = Modifier,
     state: PagerState = rememberPagerState { images.size },
     shape: Shape = MaterialTheme.shapes.large,
 ) {
     if (images.isEmpty()) return
     val zoom = stringResource(R.string.ds_zoom_image)
+    val saveLabel = stringResource(R.string.ds_save_media)
     val position = stringResource(R.string.ds_carousel_page, (state.currentPage + 1).toString(), images.size.toString())
     Box(
         modifier = modifier
@@ -82,7 +86,13 @@ fun HejtoImageCarousel(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (page == 0) firstImageModifier else Modifier)
-                    .clickable(onClickLabel = zoom, role = Role.Button) { onImageClick(page) },
+                    .combinedClickable(
+                        onClickLabel = zoom,
+                        role = Role.Button,
+                        onLongClickLabel = if (onImageLongClick != null) saveLabel else null,
+                        onLongClick = onImageLongClick?.let { { it(page) } },
+                        onClick = { onImageClick(page) },
+                    ),
             )
         }
         if (images.size > 1) {

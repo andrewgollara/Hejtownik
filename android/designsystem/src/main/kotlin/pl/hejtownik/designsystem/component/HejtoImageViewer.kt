@@ -6,7 +6,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -63,6 +65,7 @@ fun HejtoImageViewer(
     images: List<DetailImageUi>,
     startIndex: Int,
     onDismiss: () -> Unit,
+    save: MediaSaveUi? = null,
 ) {
     if (images.isEmpty()) return
     Dialog(
@@ -76,12 +79,23 @@ fun HejtoImageViewer(
                 ZoomableImage(url = images[page].fullUrl)
             }
             Box(Modifier.safeDrawingPadding().fillMaxSize()) {
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.5f), contentColor = Color.White),
-                ) {
-                    Icon(HejtoIcons.Close, contentDescription = stringResource(R.string.ds_close))
+                Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (save != null) MediaSaveButton(onClick = { save.onSave(state.currentPage) })
+                    IconButton(
+                        onClick = onDismiss,
+                        colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.5f), contentColor = Color.White),
+                    ) {
+                        Icon(HejtoIcons.Close, contentDescription = stringResource(R.string.ds_close))
+                    }
+                }
+                if (save != null) {
+                    SaveStatusBar(
+                        status = save.status,
+                        onCancel = save.onCancel,
+                        onOpen = save.onOpen,
+                        onDismiss = save.onDismiss,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = if (images.size > 1) 64.dp else 16.dp),
+                    )
                 }
                 if (images.size > 1) {
                     Text(

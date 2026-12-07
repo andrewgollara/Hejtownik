@@ -47,6 +47,9 @@ import androidx.media3.ui.PlayerView
 import pl.hejtownik.android.R
 import pl.hejtownik.android.media.Resume
 import pl.hejtownik.designsystem.component.MediaAspectRatio
+import pl.hejtownik.designsystem.component.MediaSaveButton
+import pl.hejtownik.designsystem.component.MediaSaveUi
+import pl.hejtownik.designsystem.component.SaveStatusBar
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
 @OptIn(UnstableApi::class)
@@ -57,6 +60,7 @@ fun VideoPlayer(
     modifier: Modifier = Modifier,
     resume: Resume = Resume(0L, true),
     onPositionSaved: (positionMs: Long, playWhenReady: Boolean) -> Unit = { _, _ -> },
+    save: MediaSaveUi? = null,
 ) {
 
     if (!videoUrl.startsWith("https://")) {
@@ -109,6 +113,16 @@ fun VideoPlayer(
             onRelease = { view -> view.player = null },
             modifier = Modifier.fillMaxSize(),
         )
+        if (save != null) {
+            MediaSaveButton(onClick = { save.onSave(0) }, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
+            SaveStatusBar(
+                status = save.status,
+                onCancel = save.onCancel,
+                onOpen = save.onOpen,
+                onDismiss = save.onDismiss,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = 56.dp),
+            )
+        }
         if (failed) {
             VideoError(
                 onRetry = {

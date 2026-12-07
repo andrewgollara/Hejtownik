@@ -29,6 +29,12 @@ import pl.hejtownik.android.interact.InteractionRunner
 import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.interact.PostStateStore
 import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.image.createMediaSaveClient
+import pl.hejtownik.android.mediasave.KtorMediaFetcher
+import pl.hejtownik.android.mediasave.MediaSaveViewModel
+import pl.hejtownik.android.mediasave.MediaSaver
+import pl.hejtownik.android.mediasave.MediaStoreGallery
+import pl.hejtownik.android.mediasave.VIDEO_SAVE_MAX_BYTES
 import pl.hejtownik.android.login.LoginViewModel
 import pl.hejtownik.android.messages.ConversationStarter
 import pl.hejtownik.android.messages.DataStoreMessagingState
@@ -145,6 +151,15 @@ val appModule: Module = module {
 
     single { PostStateStore() }
     single { SnackbarController() }
+
+    single {
+        MediaSaver(
+            fetcher = KtorMediaFetcher { createMediaSaveClient(maxBytes = VIDEO_SAVE_MAX_BYTES) },
+            gallery = MediaStoreGallery(androidContext()),
+            io = Dispatchers.IO,
+        )
+    }
+    viewModel { MediaSaveViewModel(get()) }
     single {
         PostInteractions(
             posts = get(),

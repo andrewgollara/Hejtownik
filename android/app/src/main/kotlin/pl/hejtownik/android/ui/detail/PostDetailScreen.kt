@@ -106,7 +106,10 @@ import pl.hejtownik.android.ui.feed.FeedErrorState
 import pl.hejtownik.android.ui.feed.FeedFooter
 import pl.hejtownik.android.ui.feed.FeedRefreshErrorBar
 import pl.hejtownik.android.ui.feed.messageRes
+import pl.hejtownik.designsystem.component.HejtoImageViewer
 import pl.hejtownik.android.ui.ShellSnackbarHost
+import pl.hejtownik.android.ui.media.LongPressImageSave
+import pl.hejtownik.android.ui.media.SavableImageViewer
 import pl.hejtownik.android.ui.openHejtoLink
 import pl.hejtownik.android.ui.postHeroModifiers
 import pl.hejtownik.core.repo.CommentOrder
@@ -114,7 +117,6 @@ import pl.hejtownik.designsystem.component.CommentRowUi
 import pl.hejtownik.designsystem.component.DetailImageUi
 import pl.hejtownik.designsystem.component.HejtoCommentItem
 import pl.hejtownik.designsystem.component.HejtoImageCarousel
-import pl.hejtownik.designsystem.component.HejtoImageViewer
 import pl.hejtownik.designsystem.component.HejtoLinkCard
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoMaskedPanel
@@ -258,6 +260,7 @@ fun PostDetailScreen(
         onPreviousUnread = viewModel::previousUnread,
         onNextUnread = viewModel::nextUnread,
         onDismissUnread = viewModel::dismissUnread,
+        saveMedia = true,
     )
     ReportHost(viewModel = reportViewModel, onRequireLogin = onRequireLogin)
 
@@ -383,6 +386,7 @@ fun PostDetailContent(
     onPreviousUnread: () -> Unit = {},
     onNextUnread: () -> Unit = {},
     onDismissUnread: () -> Unit = {},
+    saveMedia: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -394,6 +398,8 @@ fun PostDetailContent(
 
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var viewerCommentImage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var savePendingUrl by rememberSaveable { mutableStateOf<String?>(null) }
 
     var listShown by remember { mutableStateOf(state.contentSettled) }
     LaunchedEffect(state.contentSettled) { if (state.contentSettled) listShown = true }
@@ -522,6 +528,7 @@ fun PostDetailContent(
                         onRetry = onRetry,
                         onOpenImage = { viewerIndex = it },
                         onOpenCommentImage = { viewerCommentImage = it },
+                        onSaveImage = if (saveMedia) ({ url -> savePendingUrl = url }) else null,
                         reports = reports,
                         onPollVote = onPollVote,
                     )
@@ -550,11 +557,20 @@ fun PostDetailContent(
 
     val index = viewerIndex
     if (post != null && index != null && post.images.isNotEmpty()) {
-        HejtoImageViewer(images = post.images, startIndex = index, onDismiss = { viewerIndex = null })
+        if (saveMedia) {
+            SavableImageViewer(images = post.images, startIndex = index, onDismiss = { viewerIndex = null })
+        } else {
+            HejtoImageViewer(images = post.images, startIndex = index, onDismiss = { viewerIndex = null })
+        }
     }
     viewerCommentImage?.let { url ->
-        HejtoImageViewer(images = listOf(DetailImageUi(url)), startIndex = 0, onDismiss = { viewerCommentImage = null })
+        if (saveMedia) {
+            SavableImageViewer(images = listOf(DetailImageUi(url)), startIndex = 0, onDismiss = { viewerCommentImage = null })
+        } else {
+            HejtoImageViewer(images = listOf(DetailImageUi(url)), startIndex = 0, onDismiss = { viewerCommentImage = null })
+        }
     }
+    if (saveMedia) LongPressImageSave(pendingUrl = savePendingUrl, onConsumed = { savePendingUrl = null })
 }
 
 private fun sharePost(context: Context, url: String, chooserTitle: String) {
@@ -584,6 +600,7 @@ private fun PostDetailList(
     onRetry: () -> Unit,
     onOpenImage: (Int) -> Unit,
     onOpenCommentImage: (String) -> Unit,
+    onSaveImage: ((url: String) -> Unit)?,
     reports: DetailReportActions,
     onPollVote: (option: Int) -> Unit,
 ) {
@@ -635,6 +652,7 @@ private fun PostDetailList(
                     HejtoImageCarousel(
                         images = post.images,
                         onImageClick = onOpenImage,
+                        onImageLongClick = onSaveImage?.let { save -> { index: Int -> post.images.getOrNull(index)?.let { save(it.fullUrl) }; Unit } },
                         firstImageModifier = imageModifier,
                         modifier = Modifier.padding(vertical = HejtoSpacing.s),
                         shape = RectangleShape,
@@ -694,6 +712,7 @@ private fun PostDetailList(
                 onToggleCollapse = onToggleCollapse,
                 onLinkClick = onLinkClick,
                 onOpenCommentImage = onOpenCommentImage,
+                onSaveImage = onSaveImage,
                 onRetry = onRetry,
                 highlightedCommentId = highlighted,
                 reports = reports,
@@ -724,6 +743,7 @@ private fun LazyListScope.commentsSection(
     onToggleCollapse: (String) -> Unit,
     onLinkClick: (HejtoLink) -> Unit,
     onOpenCommentImage: (String) -> Unit,
+    onSaveImage: ((url: String) -> Unit)?,
     onRetry: () -> Unit,
     highlightedCommentId: String?,
     reports: DetailReportActions,
@@ -755,6 +775,7 @@ private fun LazyListScope.commentsSection(
                     onToggleCollapse = onToggleCollapse,
                     onLinkClick = onLinkClick,
                     onImageClick = onOpenCommentImage,
+                    onImageLongClick = onSaveImage,
                     onReply = onReply,
                     highlighted = row.comment.id == highlightedCommentId,
                     onReport = reports.onComment?.takeUnless { reports.isViewer(row.comment.authorName) },

@@ -179,6 +179,7 @@ class AppConfigGuardTest {
             if (file.name == "ExternalUrl.kt") continue
             val isException = file.name in notifyExceptions && "/pl/hejtownik/android/messages/notify/" in file.invariantSeparatorsPath
             val code = file.readText()
+            if (file.name == "OpenSavedMedia.kt" && "/pl/hejtownik/android/mediasave/" in file.invariantSeparatorsPath) continue
             assertFalse(launchAnywhere.containsMatchIn(code), "${file.path}: open URLs with UriHandler.openExternalUrl / openHejtoLink, never directly")
             if (!isException) assertFalse(launchOutsideTheException.containsMatchIn(code), "${file.path}: open URLs with UriHandler.openExternalUrl / openHejtoLink, never directly")
         }
@@ -935,7 +936,15 @@ class AppConfigGuardTest {
         val declared = Regex("""<uses-permission\s+android:name="([^"]+)"([^>]*)/>""").findAll(manifest)
             .filter { "tools:node=\"remove\"" !in it.groupValues[2] }.map { it.groupValues[1] }.toSet()
 
-        assertEquals(setOf("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"), declared, "the app's own permissions: the internet and the notifications (docs/release.md)")
+        assertEquals(
+            setOf("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_EXTERNAL_STORAGE"),
+            declared,
+            "the app's own permissions: the internet, the notifications and (Android 9 only, backlog 95) saving to the gallery (docs/release.md)",
+        )
+        assertTrue(
+            Regex("""android\.permission\.WRITE_EXTERNAL_STORAGE"\s+android:maxSdkVersion="28"""").containsMatchIn(manifest),
+            "WRITE_EXTERNAL_STORAGE is declared up to API 28 only: MediaStore needs no permission from Android 10",
+        )
         for (forbidden in listOf("SYSTEM_ALERT_WINDOW", "WAKE_LOCK", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "READ_PHONE_STATE", "FOREGROUND_SERVICE", "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES")) {
             assertFalse(Regex("""<uses-permission[^>]*android\.permission\.$forbidden"[^>]*>""").findAll(manifest).any { "tools:node=\"remove\"" !in it.value }, "$forbidden must not be requested")
         }

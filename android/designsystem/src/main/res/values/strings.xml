@@ -26,6 +26,13 @@
     <string name="ds_back">Wróć</string>
     <string name="ds_share">Udostępnij</string>
     <string name="ds_close">Zamknij</string>
+    <string name="ds_save_media">Zapisz w galerii</string>
+    <string name="ds_save_media_label">Zapisz</string>
+    <string name="ds_saving">Zapisuję…</string>
+    <string name="ds_saving_percent">Zapisuję… %1$s%%</string>
+    <string name="ds_save_cancel">Anuluj</string>
+    <string name="ds_saved">Zapisano</string>
+    <string name="ds_saved_open">Otwórz</string>
     <string name="ds_collapse_replies">Zwiń odpowiedzi</string>
     <string name="ds_expand_replies">Rozwiń odpowiedzi</string>
     <string name="ds_comment_image">Zdjęcie w komentarzu</string>

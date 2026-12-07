@@ -24,6 +24,7 @@ import okio.BufferedSource
 import okio.ForwardingSource
 import okio.Source
 import okio.buffer
+import pl.hejtownik.core.link.isHejtoHttpsUrl
 import pl.hejtownik.core.link.isPublicHttpsImage
 import pl.hejtownik.core.platform.defaultUserAgent
 import java.io.IOException
@@ -36,11 +37,11 @@ private const val IMAGE_CONNECT_TIMEOUT_MS = 10_000L
 
 class ImageTooLargeException(message: String) : IOException(message)
 
-private val ImageSizeLimit = createClientPlugin("ImageSizeLimit") {
+private fun imageSizeLimit(maxBytes: Long) = createClientPlugin("ImageSizeLimit") {
     onResponse { response ->
         val declared = response.contentLength()
-        if (declared != null && declared > IMAGE_MAX_BYTES) {
-            throw ImageTooLargeException("the image says it is $declared bytes, the limit is $IMAGE_MAX_BYTES")
+        if (declared != null && declared > maxBytes) {
+            throw ImageTooLargeException("the image says it is $declared bytes, the limit is $maxBytes")
         }
     }
 }
@@ -51,12 +52,12 @@ private const val IMAGE_MAX_REDIRECTS = 5
 
 private val RedirectStatuses = setOf(301, 302, 303, 307, 308)
 
-private val ImageRedirects = createClientPlugin("ImageRedirects") {
+private fun imageRedirects(hopAllowed: (String) -> Boolean) = createClientPlugin("ImageRedirects") {
     client.plugin(HttpSend).intercept { first ->
         var request = first
         for (hop in 0..IMAGE_MAX_REDIRECTS) {
             val url = request.url.buildString()
-            if (!isPublicHttpsImage(url)) throw ImageHopRefusedException("an image request to ${request.url.host} is not allowed")
+            if (!isPublicHttpsImage(url) || !hopAllowed(url)) throw ImageHopRefusedException("an image request to ${request.url.host} is not allowed")
             val call = execute(request)
             val location = call.response.headers[HttpHeaders.Location]
             if (call.response.status.value !in RedirectStatuses || location == null) return@intercept call
@@ -74,6 +75,23 @@ fun createImageHttpClient(
     engine: HttpClientEngine = OkHttp.create { addNetworkInterceptor(ImageBodyLimitInterceptor(IMAGE_MAX_BYTES)) },
     userAgent: String = defaultUserAgent(),
     callTimeoutMs: Long = IMAGE_CALL_TIMEOUT_MS,
+): HttpClient = buildImageClient(engine, userAgent, callTimeoutMs, IMAGE_MAX_BYTES) { true }
+
+fun createMediaSaveClient(
+    maxBytes: Long,
+    engine: HttpClientEngine = OkHttp.create { addNetworkInterceptor(ImageBodyLimitInterceptor(maxBytes)) },
+    userAgent: String = defaultUserAgent(),
+    callTimeoutMs: Long = MEDIA_SAVE_CALL_TIMEOUT_MS,
+): HttpClient = buildImageClient(engine, userAgent, callTimeoutMs, maxBytes, ::isHejtoHttpsUrl)
+
+internal const val MEDIA_SAVE_CALL_TIMEOUT_MS: Long = 10L * 60 * 1000
+
+private fun buildImageClient(
+    engine: HttpClientEngine,
+    userAgent: String,
+    callTimeoutMs: Long,
+    maxBytes: Long,
+    hopAllowed: (String) -> Boolean,
 ): HttpClient = HttpClient(engine) {
 
     followRedirects = false
@@ -83,8 +101,8 @@ fun createImageHttpClient(
         connectTimeoutMillis = IMAGE_CONNECT_TIMEOUT_MS.coerceAtMost(callTimeoutMs)
         socketTimeoutMillis = callTimeoutMs
     }
-    install(ImageSizeLimit)
-    install(ImageRedirects)
+    install(imageSizeLimit(maxBytes))
+    install(imageRedirects(hopAllowed))
 }
 
 internal class LimitedSource(delegate: Source, private val limit: Long) : ForwardingSource(delegate) {

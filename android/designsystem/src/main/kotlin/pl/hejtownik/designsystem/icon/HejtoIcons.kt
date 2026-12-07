@@ -25,6 +25,8 @@ object HejtoIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_comment)
     val Close: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_close)
+    val Download: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_download)
     val Filter: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hejto_filter)
     val Link: ImageVector

@@ -24,7 +24,7 @@ class MessagingSurfaceGuardTest {
 
     private class Component(val kind: String, val name: String, val exported: Boolean, val permission: String?)
 
-    private class Merged(val variant: String, val permissions: Set<String>, val components: List<Component>, val application: Map<String, String>, val topLevel: Set<String>)
+    private class Merged(val variant: String, val permissions: Set<String>, val maxSdk: Map<String, String>, val components: List<Component>, val application: Map<String, String>, val topLevel: Set<String>)
 
     private fun mergedManifest(variant: String): Merged {
         val path = System.getProperty("merged.manifest.$variant")
@@ -35,11 +35,15 @@ class MessagingSurfaceGuardTest {
         val root = factory.newDocumentBuilder().parse(file).documentElement
         val android = "http://schemas.android.com/apk/res/android"
         val permissions = mutableSetOf<String>()
+        val maxSdk = mutableMapOf<String, String>()
         val components = mutableListOf<Component>()
         fun children(parent: Element): List<Element> =
             (0 until parent.childNodes.length).map { parent.childNodes.item(it) }.filter { it.nodeType == Node.ELEMENT_NODE }.map { it as Element }
         for (element in children(root)) {
-            if (element.tagName == "uses-permission" || element.tagName == "uses-permission-sdk-23") permissions += element.getAttributeNS(android, "name")
+            if (element.tagName == "uses-permission" || element.tagName == "uses-permission-sdk-23") {
+                permissions += element.getAttributeNS(android, "name")
+                element.getAttributeNS(android, "maxSdkVersion").takeIf { it.isNotEmpty() }?.let { maxSdk[element.getAttributeNS(android, "name")] = it }
+            }
             if (element.tagName == "application") {
                 for (component in children(element)) {
                     if (component.tagName !in setOf("activity", "activity-alias", "service", "receiver", "provider")) continue
@@ -58,7 +62,7 @@ class MessagingSurfaceGuardTest {
         val application = children(root).firstOrNull { it.tagName == "application" }?.let { app ->
             (0 until app.attributes.length).associate { app.attributes.item(it).let { a -> a.nodeName to a.nodeValue } }
         }.orEmpty()
-        return Merged(variant, permissions, components, application, children(root).map { it.tagName }.toSet())
+        return Merged(variant, permissions, maxSdk, components, application, children(root).map { it.tagName }.toSet())
     }
 
     private val variants = listOf("debug", "release")
@@ -151,6 +155,7 @@ class MessagingSurfaceGuardTest {
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
     )
 
     private val signaturePermission = "pl.hejtownik.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -181,6 +186,15 @@ class MessagingSurfaceGuardTest {
         assertFalse(Regex("""tylko internet|only the internet|internet only""", RegexOption.IGNORE_CASE).containsMatchIn(listing), "the store listing must not say the app asks for the internet only")
         assertTrue(Regex("""Uprawnienia:[^\n]*powiadomie[^\n]*po restarcie""").containsMatchIn(listing), "the Polish listing names the notification permission and the restart")
         assertTrue(Regex("""Permissions:[^\n]*notifications[^\n]*reboot""").containsMatchIn(listing), "the English listing names the notification permission and the reboot")
+    }
+
+    @Test
+    fun theStoragePermissionIsMergedWithMaxSdk28InBothVariants() {
+        for (variant in variants) {
+            assertEquals("28", mergedManifest(variant).maxSdk["android.permission.WRITE_EXTERNAL_STORAGE"], "$variant: WRITE_EXTERNAL_STORAGE is declared up to API 28 only")
+        }
+        val workflow = File(repoRoot, ".github/workflows/release.yml").readText()
+        assertTrue("WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'" in workflow, "release.yml checks the APK's maxSdkVersion of the storage permission")
     }
 
     @Test
@@ -246,10 +260,12 @@ class MessagingSurfaceGuardTest {
         val launch = Regex("""\bIntent\(|\bstartActivity\(|\bstartActivities\(|\bTaskStackBuilder\b|\bsendBroadcast\(""")
         for (file in allSources) {
             if (file.name in twoFiles && "/messages/notify/" in file.invariantSeparatorsPath) continue
+
+            if (file.name == "OpenSavedMedia.kt" && "/mediasave/" in file.invariantSeparatorsPath) continue
             val hit = launch.find(withoutComments(file.readText()))
             assertTrue(hit == null, "${file.path}: ${hit?.value} is only for messages/notify/{${twoFiles.joinToString()}}")
         }
-        val bad = Regex("""ACTION_VIEW|ACTION_SEND|ACTION_SENDTO|createChooser|\bUri\.parse\(|"(file|https?|intent|mailto|content|javascript|tel|sms):|\bsetPackage\(null|ACTION_MAIN|CATEGORY_LAUNCHER""")
+        val bad = Regex("""ACTION_VIEW|ACTION_SEND|ACTION_SENDTO|createChooser|\bUri\.parse\(|"(file|https?|intent|mailto|content|javascript|tel|sms):|\bsetPackage\(null|ACTION_MAIN|CATEGORY_LAUNCHER|\.openUri\(|setPackage\(|FLAG_GRANT_PERSISTABLE|parseUri\(|Intent\.getIntent""")
         for (name in twoFiles) {
             val code = notifyFile(name)
             val hit = bad.find(code)
@@ -268,6 +284,22 @@ class MessagingSurfaceGuardTest {
             assertTrue(uri.value == "Uri.Builder()", "PendingIntents.kt builds data with Uri.Builder() only (found ${uri.value})")
         }
         assertTrue("PendingIntentSpec.SCHEME" in pending || "hejtownik-internal" in pending, "PendingIntents.kt builds the private identity URI (scheme hejtownik-internal) from the spec's parts")
+    }
+
+    @Test
+    fun openSavedMediaOpensOnlyOurOwnGalleryEntries() {
+
+        val file = allSources.single { it.name == "OpenSavedMedia.kt" && "/mediasave/" in it.invariantSeparatorsPath }
+        val code = withoutComments(file.readText())
+        assertTrue("isOpenableSavedMedia(uri, mime)" in code && "uri.startsWith(SAVED_MEDIA_URI_PREFIX)" in code, "the address is checked before anything is built")
+        assertTrue("\"content://media/\"" in code, "the only accepted address is a MediaStore entry")
+        assertEquals(1, Regex("""\bIntent\(""").findAll(code).count(), "exactly one Intent")
+        assertEquals(1, Regex("""\bstartActivity\(""").findAll(code).count(), "exactly one launch")
+        val bad = Regex("""ACTION_SEND|ACTION_SENDTO|createChooser|"(file|https?|intent|mailto|javascript|tel|sms):|ACTION_MAIN|CATEGORY_LAUNCHER|ACTION_OPEN_DOCUMENT|FLAG_GRANT_WRITE|\.openUri\(|setPackage\(|FLAG_GRANT_PERSISTABLE|parseUri\(|Intent\.getIntent""")
+        assertTrue(bad.find(code) == null, "OpenSavedMedia.kt: read-only view of a content address, no chooser, no web scheme (${bad.find(code)?.value})")
+
+        val callers = allSources.filter { "openSavedMedia(" in it.readText() && it.name != "OpenSavedMedia.kt" }.map { it.name }
+        assertEquals(listOf("MediaSaveHandle.kt"), callers, "openSavedMedia is called from MediaSaveHandle only, with the saved address")
     }
 
     @Test

@@ -4,7 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -79,6 +81,7 @@ private const val RailAlpha = 0.55f
 
 private const val CommentImageAspectRatio = 4f / 3f
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HejtoCommentItem(
     row: CommentRowUi,
@@ -87,6 +90,7 @@ fun HejtoCommentItem(
     onLinkClick: (HejtoLink) -> Unit,
     modifier: Modifier = Modifier,
     onImageClick: ((url: String) -> Unit)? = null,
+    onImageLongClick: ((url: String) -> Unit)? = null,
     onReply: ((commentId: String, authorName: String) -> Unit)? = null,
     highlighted: Boolean = false,
     onReport: ((commentId: String) -> Unit)? = null,
@@ -182,6 +186,7 @@ fun HejtoCommentItem(
             }
             for (url in comment.imageUrls) {
                 val zoom = stringResource(R.string.ds_zoom_image)
+                val saveLabel = stringResource(R.string.ds_save_media)
                 AsyncImage(
                     model = url,
                     contentDescription = stringResource(R.string.ds_comment_image),
@@ -193,7 +198,17 @@ fun HejtoCommentItem(
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .then(
-                            if (onImageClick != null) Modifier.clickable(onClickLabel = zoom, role = Role.Button) { onImageClick(url) } else Modifier,
+                            if (onImageClick != null) {
+                                Modifier.combinedClickable(
+                                    onClickLabel = zoom,
+                                    role = Role.Button,
+                                    onLongClickLabel = if (onImageLongClick != null) saveLabel else null,
+                                    onLongClick = onImageLongClick?.let { { it(url) } },
+                                    onClick = { onImageClick(url) },
+                                )
+                            } else {
+                                Modifier
+                            },
                         ),
                 )
             }
