@@ -27,8 +27,9 @@ fun prepareHejtoMarkdown(content: String, spoilerLabel: String?, hideLabel: Stri
         }
     }
 
-    for (line in lines) {
+    for ((index, raw) in lines.withIndex()) {
         val open = fence
+        val line = if (open == null) withoutDanglingBackslash(raw, lines.getOrNull(index + 1)) else raw
         if (open != null) {
             out += line
             val trimmed = line.trim()
@@ -57,6 +58,14 @@ fun prepareHejtoMarkdown(content: String, spoilerLabel: String?, hideLabel: Stri
     return out.joinToString("\n")
 }
 
+private val BACKSLASH = 92.toChar()
+
+private fun withoutDanglingBackslash(line: String, next: String?): String {
+    if (next != null && next.isNotBlank()) return line
+    val slashes = line.length - line.trimEnd(BACKSLASH).length
+    return if (slashes % 2 == 1) line.dropLast(1) else line
+}
+
 internal val ListItemLine = Regex("""^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]""")
 
 private val FenceStart = Regex("""^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$""")
@@ -75,7 +84,7 @@ private val Inline = Regex(
         """|(?<esc>\\.)""" +
 
         """|\|\|(?=\S)(?<spoiler>.{1,500}?)(?<=\S)\|\|""" +
-        """|:(?<emoji>[a-z0-9_+\-]{1,64}):""" +
+        "|" + EMOJI_TOKEN +
         """|(?<![\p{L}\p{N}_&/#])#(?<tag>(?=(?:[\p{N}_]|\\_){0,100}\p{L})$ESC_NAME{1,100})(?!$ESC_NAME)""" +
         """|(?<![\p{L}\p{N}_@.])@(?<user>$ESC_NAME{1,64}(?:$ESC_SEP$ESC_NAME{1,64}){0,4})(?!$ESC_NAME)""",
 )
@@ -107,7 +116,7 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
         }
         when {
             spoiler != null -> result.append("[").append(escapeLabel(spoilerLabel.orEmpty())).append("](").append(SPOILER_REVEAL_URI).append(")")
-            emoji != null -> result.append(EmojiShortcodes.lookup(emoji.value) ?: match.value)
+            emoji != null -> result.append(emojiFor(line, match) ?: match.value)
             tag != null -> result.append("[\\#").append(escapeLabel(unescapeName(tag.value))).append("](https://www.hejto.pl/tag/").append(encodeSegment(unescapeName(tag.value))).append(")")
             user != null -> result.append("[@").append(escapeLabel(unescapeName(user.value))).append("](/uzytkownik/").append(encodeSegment(unescapeName(user.value))).append(")")
             else -> {

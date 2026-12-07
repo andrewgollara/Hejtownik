@@ -148,4 +148,42 @@ class PendingIntentSpecTest {
     fun aSpecNeverPrintsMoreThanTheKindAndTheId() {
         assertEquals("PendingIntentSpec(kind=OpenConversation, conversation=abc)", open("abc").toString())
     }
+
+    @Test
+    fun aTargetIntentIsPerPostAndGoesToTheTargetActivity() {
+        val a = assertNotNull(PendingIntentSpec.openPost("wpis-a"))
+        val b = assertNotNull(PendingIntentSpec.openPost("wpis-b"))
+        assertEquals(PendingIntentTarget.TargetActivity, a.target)
+        assertEquals("hejtownik-internal://open-post/wpis-a", a.identityUri)
+        assertFalse(a.filterEquals(b))
+        assertFalse(a.filterEquals(PendingIntentSpec.openReplies()))
+        assertFalse(a.filterEquals(assertNotNull(PendingIntentSpec.openProfile("wpis-a"))), "a profile and a post of the same name differ")
+        assertFalse(a.mutable)
+    }
+
+    @Test
+    fun anOddNameBuildsNoTargetIntent() {
+        assertNull(PendingIntentSpec.openPost("a/../b"))
+        assertNull(PendingIntentSpec.openPost(".."))
+        assertNull(PendingIntentSpec.openProfile("two words"))
+    }
+
+    @Test
+    fun theIntentMapsToTheRouteTheNotificationNamed() {
+        val post = PendingIntentKind.OpenTarget.action
+        assertEquals(OpenRequest.Post("wpis-a"), PendingIntentSpec.parseOpen(post, "post", "wpis-a"))
+        assertEquals(OpenRequest.Profile("kasia_1"), PendingIntentSpec.parseOpen(post, "profile", "@kasia_1"))
+    }
+
+    @Test
+    fun aForeignOrOddIntentOpensNothing() {
+        val target = PendingIntentKind.OpenTarget.action
+        assertNull(PendingIntentSpec.parseOpen(null, "post", "x"))
+        assertNull(PendingIntentSpec.parseOpen("android.intent.action.VIEW", "post", "x"))
+        assertNull(PendingIntentSpec.parseOpen(target, "post", "../x"))
+        assertNull(PendingIntentSpec.parseOpen(target, "post", null))
+        assertNull(PendingIntentSpec.parseOpen(target, "notifications", "x"))
+        assertNull(PendingIntentSpec.parseOpen(PendingIntentKind.OpenReplies.action, "notifications", null))
+        assertNull(PendingIntentSpec.parseOpen(PendingIntentKind.OpenConversation.action, "post", "x"))
+    }
 }

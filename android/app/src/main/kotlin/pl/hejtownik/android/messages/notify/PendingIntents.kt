@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.app.TaskStackBuilder
 import pl.hejtownik.android.ConversationActivity
 import pl.hejtownik.android.MainActivity
+import pl.hejtownik.android.NotificationTargetActivity
 import pl.hejtownik.android.messages.MessageMarkReadReceiver
 import pl.hejtownik.android.messages.MessageReplyReceiver
 
@@ -17,6 +18,7 @@ class PendingIntents(private val context: Context) {
         return when (spec.kind) {
             PendingIntentKind.OpenConversation -> conversation(spec)
             PendingIntentKind.OpenReplies -> main(spec)
+            PendingIntentKind.OpenTarget -> target(spec)
             PendingIntentKind.Reply -> reply(spec)
             PendingIntentKind.MarkRead -> markRead(spec)
             PendingIntentKind.Bubble -> bubble(spec)
@@ -54,6 +56,15 @@ class PendingIntents(private val context: Context) {
             .setData(identity(spec))
             .putExtra(PendingIntentSpec.EXTRA_OPEN, PendingIntentSpec.OPEN_NOTIFICATIONS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(context, REQUEST_CODE, intent, FLAGS)
+    }
+
+    private fun target(spec: PendingIntentSpec): PendingIntent {
+        val intent = Intent(context, NotificationTargetActivity::class.java)
+            .setAction(spec.action)
+            .setData(identity(spec))
+            .putExtra(PendingIntentSpec.EXTRA_OPEN, spec.openWord)
+            .putExtra(PendingIntentSpec.EXTRA_NAME, spec.openName)
         return PendingIntent.getActivity(context, REQUEST_CODE, intent, FLAGS)
     }
 

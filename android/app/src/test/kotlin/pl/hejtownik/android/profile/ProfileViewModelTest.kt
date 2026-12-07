@@ -304,7 +304,7 @@ class ProfileViewModelTest {
         users.account = ApiResult.Ok(Account(username = "kasia"))
         val vm = viewModel(ProfileTarget.Own, loggedInSession(dispatcher))
         advanceUntilIdle()
-        assertEquals(ProfileHeaderState.Error(FeedError.Other), vm.current.header)
+        assertEquals(ProfileHeaderState.Error(FeedError.NotFound), vm.current.header)
     }
 
     @Test

@@ -64,16 +64,6 @@ data class UserNote(
 }
 
 @Serializable
-data class BlockEntry(
-    @Serializable(with = LenientUserSummary::class) val blocker: UserSummary? = null,
-    @Serializable(with = LenientUserSummary::class) val blocked: UserSummary? = null,
-    @Serializable(with = LenientUserSummary::class) @SerialName("blocked_user") val blockedAlias: UserSummary? = null,
-    @Serializable(with = LenientUserSummary::class) val user: UserSummary? = null,
-) {
-    val blockedUser: UserSummary? get() = blocked ?: blockedAlias ?: user
-}
-
-@Serializable
 data class Achievement(
     val slug: String,
     val name: String,

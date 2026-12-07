@@ -133,10 +133,10 @@ internal class FakeUserRepository : UserRepository {
         return noteResult
     }
 
-    val blockedPages = mutableMapOf<Int, ApiResult<pl.hejtownik.core.api.Page<pl.hejtownik.core.model.BlockEntry>>>()
+    val blockedPages = mutableMapOf<Int, ApiResult<pl.hejtownik.core.api.Page<pl.hejtownik.core.model.UserSummary>>>()
 
-    override suspend fun blockedUsers(username: String, page: Int, pageSize: Int): ApiResult<pl.hejtownik.core.api.Page<pl.hejtownik.core.model.BlockEntry>> {
-        calls += "blocked:$username:$page"
+    override suspend fun blockedUsers(page: Int, pageSize: Int): ApiResult<pl.hejtownik.core.api.Page<pl.hejtownik.core.model.UserSummary>> {
+        calls += "blocked:$page"
         return blockedPages[page] ?: ApiResult.Err(ApiError.NotFound)
     }
 

@@ -1,8 +1,32 @@
 package pl.hejtownik.designsystem.markdown
 
+import java.util.Locale
+
 internal object EmojiShortcodes {
 
-    fun lookup(name: String): String? = table[name]
+    fun lookup(name: String): String? = table[name] ?: flag(name.removePrefix("flag-"))
+
+    fun resolve(name: String, tone: Int?): String? {
+        val base = lookup(name) ?: return null
+        if (tone == null || tone !in 2..6) return base
+        val first = base.codePointAt(0)
+        if (!tonable(first)) return base
+        val rest = base.substring(Character.charCount(first)).removePrefix(VARIATION_SELECTOR)
+        return String(Character.toChars(first)) + String(Character.toChars(0x1F3FB + tone - 2)) + rest
+    }
+
+    private val VARIATION_SELECTOR = 0xFE0F.toChar().toString()
+
+    private fun tonable(cp: Int): Boolean =
+        cp in 0x1F446..0x1F450 || cp in 0x1F64B..0x1F64F || cp in 0x1F918..0x1F91F || cp in 0x1F466..0x1F469 ||
+            cp == 0x1F926 || cp == 0x1F937 || cp == 0x1F4AA || cp == 0x1F595 || cp == 0x1F646 || cp == 0x270B || cp == 0x270C || cp == 0x261D
+
+    private fun flag(code: String): String? {
+        if (code.length != 2) return null
+        val iso = if (code == "uk") "gb" else code
+        if (iso != "eu" && iso.uppercase() !in Locale.getISOCountries()) return null
+        return cp(0x1F1E6 + (iso[0] - 'a'), 0x1F1E6 + (iso[1] - 'a'))
+    }
 
     private fun cp(vararg codePoints: Int): String = String(codePoints, 0, codePoints.size)
 
@@ -232,6 +256,10 @@ internal object EmojiShortcodes {
         "earth_asia" to cp(0x1F30F),
         "car" to cp(0x1F697),
         "bike" to cp(0x1F6B2),
+
+        "cl" to cp(0x1F191),
+        "id" to cp(0x1F194),
+        "ng" to cp(0x1F196),
         "flag-pl" to cp(0x1F1F5, 0x1F1F1),
         "flag-ua" to cp(0x1F1FA, 0x1F1E6),
         "flag-us" to cp(0x1F1FA, 0x1F1F8),

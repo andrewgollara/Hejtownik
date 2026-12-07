@@ -33,6 +33,13 @@
         </activity>
 
         <activity
+            android:name=".NotificationTargetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".ConversationActivity"
             android:exported="false"
             android:allowEmbedded="true"

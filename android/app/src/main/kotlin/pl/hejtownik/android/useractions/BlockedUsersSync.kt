@@ -29,10 +29,10 @@ class BlockedUsersSync(
 
     private suspend fun hydrate(viewer: String) {
         val generation = store.generation
-        val result = users.blockedUsers(viewer, page = 1, pageSize = PAGE_SIZE)
+        val result = users.blockedUsers(page = 1, pageSize = PAGE_SIZE)
         if (result !is ApiResult.Ok) return
         for (entry in result.value.items) {
-            val user = entry.blockedUser?.username ?: continue
+            val user = entry.username
             if (user.equals(viewer, ignoreCase = true)) continue
             store.setIfCurrent(generation, user, true)
         }

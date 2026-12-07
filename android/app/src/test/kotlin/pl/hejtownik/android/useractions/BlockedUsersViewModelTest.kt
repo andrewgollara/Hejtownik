@@ -17,13 +17,11 @@ import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.profile.FakeUserRepository
-import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.api.Embedded
 import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.auth.SessionManager
-import pl.hejtownik.core.model.BlockEntry
 import pl.hejtownik.core.model.UserSummary
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -38,7 +36,6 @@ class BlockedUsersViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val users = FakeUserRepository()
-    private val viewer = ViewerStore().also { it.set("kasia") }
     private val blocked = BlockedUsersStore()
     private val messages = SnackbarController()
     private var logins = 0
@@ -49,14 +46,11 @@ class BlockedUsersViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(session: SessionManager) = BlockedUsersViewModel(users, session, viewer, blocked, messages)
+    private fun viewModel(session: SessionManager) = BlockedUsersViewModel(users, session, blocked, messages)
 
-    private fun entry(blockedName: String?, blocker: String = "kasia") = BlockEntry(
-        blocker = UserSummary(username = blocker),
-        blocked = blockedName?.let { UserSummary(username = it) },
-    )
+    private fun entry(name: String) = UserSummary(username = name)
 
-    private fun page(vararg entries: BlockEntry, number: Int = 1, hasNext: Boolean = false) =
+    private fun page(vararg entries: UserSummary, number: Int = 1, hasNext: Boolean = false) =
         ApiResult.Ok(Page(page = number, limit = 50, pages = if (hasNext) number + 1 else number, total = entries.size, embedded = Embedded(entries.toList())))
 
     @Test
@@ -76,19 +70,8 @@ class BlockedUsersViewModelTest {
         val content = assertIs<BlockedListState.Content>(vm.state.value)
         assertEquals(listOf("troll", "spamer"), content.users.map { it.username })
         assertFalse(content.hasMore)
-        assertEquals(listOf("blocked:kasia:1"), users.calls)
+        assertEquals(listOf("blocked:1"), users.calls)
         assertTrue(blocked.isBlocked("TROLL"), "the store learns the list")
-    }
-
-    @Test
-    fun theViewersNameIsAskedOfTheAccountWhenTheShellDoesNotKnowItYet() = runTest(dispatcher) {
-        val unknown = ViewerStore()
-        users.account = ApiResult.Ok(pl.hejtownik.core.model.Account(username = "kasia"))
-        users.blockedPages[1] = page(entry("troll"))
-        val vm = BlockedUsersViewModel(users, loggedInSession(dispatcher), unknown, blocked, messages)
-        advanceUntilIdle()
-        assertIs<BlockedListState.Content>(vm.state.value)
-        assertEquals(listOf("me", "blocked:kasia:1"), users.calls)
     }
 
     @Test
@@ -97,24 +80,6 @@ class BlockedUsersViewModelTest {
         val vm = viewModel(loggedInSession(dispatcher))
         advanceUntilIdle()
         assertEquals(emptyList(), assertIs<BlockedListState.Content>(vm.state.value).users)
-    }
-
-    @Test
-    fun theViewersOwnNameIsNeverListedAndAListOfOnlyThatIsUnreadable() = runTest(dispatcher) {
-
-        users.blockedPages[1] = page(entry(blockedName = null, blocker = "kasia"), entry(blockedName = null, blocker = "Kasia"))
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals(BlockedListState.Unreadable, vm.state.value)
-    }
-
-    @Test
-    fun aLineThatNamesOnlyABlockerIsNotListedAsABlockedUser() = runTest(dispatcher) {
-        users.blockedPages[1] = page(entry(blockedName = null, blocker = "ktos"))
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-
-        assertEquals(BlockedListState.Unreadable, vm.state.value)
     }
 
     @Test
@@ -130,6 +95,24 @@ class BlockedUsersViewModelTest {
     }
 
     @Test
+    fun eachKindOfFailureIsToldApart() = runTest(dispatcher) {
+
+        val expected = mapOf(
+            ApiError.Forbidden to FeedError.Forbidden,
+            ApiError.NotFound to FeedError.NotFound,
+            ApiError.Unauthorized to FeedError.Unauthorized,
+            ApiError.Network(RuntimeException("x")) to FeedError.Network,
+            ApiError.Decoding("/users", "x") to FeedError.Decoding,
+        )
+        for ((error, kind) in expected) {
+            users.blockedPages[1] = ApiResult.Err(error)
+            val vm = viewModel(loggedInSession(dispatcher))
+            advanceUntilIdle()
+            assertEquals(BlockedListState.Failed(kind), vm.state.value, "for $error")
+        }
+    }
+
+    @Test
     fun furtherPagesAreAskedForOnDemandAndNobodyIsListedTwice() = runTest(dispatcher) {
         users.blockedPages[1] = page(entry("a"), entry("b"), hasNext = true)
         users.blockedPages[2] = page(entry("b"), entry("c"), number = 2)
@@ -141,7 +124,7 @@ class BlockedUsersViewModelTest {
         val content = assertIs<BlockedListState.Content>(vm.state.value)
         assertEquals(listOf("a", "b", "c"), content.users.map { it.username })
         assertFalse(content.hasMore)
-        assertEquals(listOf("blocked:kasia:1", "blocked:kasia:2"), users.calls)
+        assertEquals(listOf("blocked:1", "blocked:2"), users.calls)
     }
 
     @Test

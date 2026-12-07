@@ -1,5 +1,6 @@
 package pl.hejtownik.android.messages.notify
 
+import pl.hejtownik.android.notifications.NotificationTarget
 import pl.hejtownik.android.settings.MessageTextMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,5 +68,33 @@ class RepliesNotificationSpecTest {
     fun theSpecAndItsItemsNeverPrintTheirWords() {
         assertEquals("RepliesNotificationSpec(lines=5)", spec(8, MessageTextMode.Always).toString())
         assertEquals("ReplyItem", items(1).single().toString())
+    }
+
+    private fun reply(target: NotificationTarget?) = ReplyItem("Nowy komentarz od @u", "Treść", target)
+
+    @Test
+    fun aSingleReplyOpensItsPostDirectly() {
+        val spec = assertNotNull(buildRepliesSpec(listOf(reply(NotificationTarget.Post("moj-wpis"))), MessageTextMode.Always, TestNotifyStrings))
+        assertEquals(PendingIntentSpec.openPost("moj-wpis"), spec.contentIntent)
+    }
+
+    @Test
+    fun theGenericTextModeStillOpensThePost() {
+        val spec = assertNotNull(buildRepliesSpec(listOf(reply(NotificationTarget.Post("moj-wpis"))), MessageTextMode.Never, TestNotifyStrings))
+        assertEquals(PendingIntentSpec.openPost("moj-wpis"), spec.contentIntent)
+    }
+
+    @Test
+    fun aSingleReplyWithNoUsableTargetOpensTheList() {
+        for (target in listOf(null, NotificationTarget.NotificationsList, NotificationTarget.Post("a/../b"))) {
+            val spec = assertNotNull(buildRepliesSpec(listOf(reply(target)), MessageTextMode.Always, TestNotifyStrings))
+            assertEquals(PendingIntentSpec.openReplies(), spec.contentIntent)
+        }
+    }
+
+    @Test
+    fun severalRepliesOpenTheListNotOneOfThem() {
+        val two = listOf(reply(NotificationTarget.Post("a-wpis")), reply(NotificationTarget.Post("b-wpis")))
+        assertEquals(PendingIntentSpec.openReplies(), assertNotNull(buildRepliesSpec(two, MessageTextMode.Always, TestNotifyStrings)).contentIntent)
     }
 }

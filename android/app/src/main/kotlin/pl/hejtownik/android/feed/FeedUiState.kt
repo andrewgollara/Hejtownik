@@ -53,6 +53,10 @@ enum class FeedError {
     Decoding,
 
     Unauthorized,
+
+    Forbidden,
+
+    NotFound,
     Other,
 }
 
@@ -62,5 +66,7 @@ internal fun ApiError.toFeedError(): FeedError = when (this) {
     is ApiError.Server -> FeedError.Server
     is ApiError.Decoding -> FeedError.Decoding
     ApiError.Unauthorized, is ApiError.LoginFailed -> FeedError.Unauthorized
-    ApiError.Forbidden, ApiError.NotFound, ApiError.Conflict, ApiError.Locked, is ApiError.Validation -> FeedError.Other
+    ApiError.Forbidden -> FeedError.Forbidden
+    ApiError.NotFound -> FeedError.NotFound
+    ApiError.Conflict, ApiError.Locked, is ApiError.Validation -> FeedError.Other
 }

@@ -20,7 +20,6 @@ import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.api.Embedded
 import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.auth.Credentials
-import pl.hejtownik.core.model.BlockEntry
 import pl.hejtownik.core.model.UserSummary
 import pl.hejtownik.core.repo.UserRepository
 import kotlin.test.AfterTest
@@ -38,10 +37,9 @@ class BlockedUsersSyncTest {
     private val store = BlockedUsersStore()
     private val names = MutableStateFlow<String?>(null)
 
-    private fun entry(blocked: String?, blocker: String = "kasia") =
-        BlockEntry(blocker = UserSummary(username = blocker), blocked = blocked?.let { UserSummary(username = it) })
+    private fun entry(name: String) = UserSummary(username = name)
 
-    private fun page(vararg entries: BlockEntry) =
+    private fun page(vararg entries: UserSummary) =
         ApiResult.Ok(Page(page = 1, limit = 50, pages = 1, total = entries.size, embedded = Embedded(entries.toList())))
 
     private val scope = CoroutineScope(dispatcher + Job())
@@ -59,7 +57,7 @@ class BlockedUsersSyncTest {
         advanceUntilIdle()
         assertTrue(store.isBlocked("troll"))
         assertTrue(store.isBlocked("spamer"))
-        assertEquals(listOf("blocked:kasia:1"), users.calls)
+        assertEquals(listOf("blocked:1"), users.calls)
     }
 
     @Test
@@ -84,7 +82,7 @@ class BlockedUsersSyncTest {
 
     @Test
     fun theViewersOwnNameIsNeverAdded() = runTest(dispatcher) {
-        users.blockedPages[1] = page(entry(blocked = null, blocker = "kasia"), entry("troll"), entry("KASIA"))
+        users.blockedPages[1] = page(entry("kasia"), entry("troll"), entry("KASIA"))
         sync()
         names.value = "kasia"
         advanceUntilIdle()
@@ -115,7 +113,7 @@ class BlockedUsersSyncTest {
         names.value = "b"
         advanceUntilIdle()
         assertEquals(setOf("troll-of-b"), store.names.value, "nothing of account A survives")
-        assertEquals(listOf("blocked:a:1", "blocked:b:1"), users.calls)
+        assertEquals(listOf("blocked:1", "blocked:1"), users.calls)
     }
 
     @Test
@@ -126,11 +124,11 @@ class BlockedUsersSyncTest {
         names.value = "a"
         advanceUntilIdle()
 
-        slow.pages["a"] = page(entry("troll-of-a"))
-        slow.pages["b"] = page()
+        slow.pages += page(entry("troll-of-a"))
+        slow.pages += page()
         names.value = "b"
         advanceUntilIdle()
-        slow.release("a")
+        slow.release()
         advanceUntilIdle()
         assertEquals(emptySet(), store.names.value)
     }
@@ -163,18 +161,19 @@ class BlockedUsersSyncTest {
     }
 
     private class SlowUsers(private val rest: FakeUserRepository) : UserRepository by rest {
-        val pages = mutableMapOf<String, ApiResult<Page<BlockEntry>>>()
-        private val gates = mutableMapOf<String, CompletableDeferred<Unit>>()
+        val pages = mutableListOf<ApiResult<Page<UserSummary>>>()
+        private val gate = CompletableDeferred<Unit>()
+        private var calls = 0
 
-        fun release(viewer: String) {
-            gates[viewer]?.complete(Unit)
+        fun release() {
+            gate.complete(Unit)
         }
 
-        override suspend fun blockedUsers(username: String, page: Int, pageSize: Int): ApiResult<Page<BlockEntry>> {
-            val gate = if (username == "a") gates.getOrPut(username) { CompletableDeferred() } else null
+        override suspend fun blockedUsers(page: Int, pageSize: Int): ApiResult<Page<UserSummary>> {
+            val index = calls++
 
-            gate?.let { withContext(NonCancellable) { it.await() } }
-            return pages[username] ?: ApiResult.Err(ApiError.NotFound)
+            if (index == 0) withContext(NonCancellable) { gate.await() }
+            return pages.getOrNull(index) ?: ApiResult.Err(ApiError.NotFound)
         }
     }
 }

@@ -86,6 +86,8 @@
     <string name="feed_error_server">Serwer Hejto ma teraz problem. Spróbuj ponownie za chwilę.</string>
     <string name="feed_error_decoding">Nie udało się odczytać odpowiedzi serwera.</string>
     <string name="feed_error_unauthorized">Sesja wygasła. Spróbuj ponownie.</string>
+    <string name="feed_error_forbidden">Serwer nie pozwala temu kontu zobaczyć tej listy. Spróbuj ponownie później.</string>
+    <string name="feed_error_not_found">Serwer nie znalazł tej listy. Spróbuj ponownie później.</string>
     <string name="feed_error_other">Coś poszło nie tak. Spróbuj ponownie.</string>
     <string name="feed_refresh_failed">Nie udało się odświeżyć.</string>
     <string name="feed_end">To już wszystko</string>
@@ -956,7 +958,6 @@
     <string name="blocked_intro">Nie widzisz treści tych użytkowników, a oni nie widzą Twoich.</string>
     <string name="blocked_empty">Nie blokujesz nikogo.</string>
     <string name="blocked_loading">Wczytywanie zablokowanych użytkowników</string>
-    <string name="blocked_unreadable">Nie udało się odczytać listy zablokowanych użytkowników.</string>
     <string name="blocked_logged_out">Zaloguj się, aby zobaczyć zablokowanych użytkowników.</string>
     <string name="blocked_unblock">Odblokuj</string>
     <string name="blocked_unblock_for">Odblokuj @%1$s</string>

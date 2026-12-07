@@ -12,6 +12,8 @@ val FeedError.messageRes: Int
         FeedError.Server -> R.string.feed_error_server
         FeedError.Decoding -> R.string.feed_error_decoding
         FeedError.Unauthorized -> R.string.feed_error_unauthorized
+        FeedError.Forbidden -> R.string.feed_error_forbidden
+        FeedError.NotFound -> R.string.feed_error_not_found
         FeedError.Other -> R.string.feed_error_other
     }
 

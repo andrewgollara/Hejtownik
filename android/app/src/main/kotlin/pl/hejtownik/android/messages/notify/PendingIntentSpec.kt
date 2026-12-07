@@ -1,17 +1,27 @@
 package pl.hejtownik.android.messages.notify
 
+import pl.hejtownik.android.nav.cleanPostSlugOrNull
+import pl.hejtownik.android.nav.cleanUsernameOrNull
+
 class PendingIntentSpec private constructor(
     val kind: PendingIntentKind,
 
     val conversation: String?,
+
+    val openWord: String? = null,
+    val openName: String? = null,
 ) {
 
     val target: PendingIntentTarget get() = kind.target
 
     val action: String get() = kind.action
 
-    val identityHost: String get() = if (conversation != null) CONVERSATION_HOST else REPLIES_HOST
-    val identityPath: String? get() = conversation
+    val identityHost: String get() = when {
+        conversation != null -> CONVERSATION_HOST
+        openWord != null -> "$OPEN_HOST_PREFIX$openWord"
+        else -> REPLIES_HOST
+    }
+    val identityPath: String? get() = conversation ?: openName
 
     val isPendingIntent: Boolean get() = kind.isPendingIntent
 
@@ -23,8 +33,9 @@ class PendingIntentSpec private constructor(
 
     fun filterEquals(other: PendingIntentSpec): Boolean = filterKey == other.filterKey
 
-    override fun equals(other: Any?): Boolean = other is PendingIntentSpec && other.kind == kind && other.conversation == conversation
-    override fun hashCode(): Int = 31 * kind.hashCode() + (conversation?.hashCode() ?: 0)
+    override fun equals(other: Any?): Boolean =
+        other is PendingIntentSpec && other.kind == kind && other.conversation == conversation && other.openWord == openWord && other.openName == openName
+    override fun hashCode(): Int = 31 * (31 * kind.hashCode() + (conversation?.hashCode() ?: 0)) + (openName?.hashCode() ?: 0)
     override fun toString(): String = "PendingIntentSpec(kind=$kind, conversation=$conversation)"
 
     companion object {
@@ -36,6 +47,11 @@ class PendingIntentSpec private constructor(
 
         const val EXTRA_OPEN = "pl.hejtownik.app.extra.OPEN"
         const val OPEN_NOTIFICATIONS = "notifications"
+
+        const val OPEN_POST = "post"
+        const val OPEN_PROFILE = "profile"
+        const val EXTRA_NAME = "pl.hejtownik.app.extra.NAME"
+        private const val OPEN_HOST_PREFIX = "open-"
 
         val CONVERSATION_ID = Regex("^[A-Za-z0-9-]{1,64}$")
 
@@ -54,6 +70,21 @@ class PendingIntentSpec private constructor(
 
         fun openReplies(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenReplies, null)
 
+        fun openPost(slug: String): PendingIntentSpec? =
+            cleanPostSlugOrNull(slug)?.let { PendingIntentSpec(PendingIntentKind.OpenTarget, null, OPEN_POST, it) }
+
+        fun openProfile(username: String): PendingIntentSpec? =
+            cleanUsernameOrNull(username)?.let { PendingIntentSpec(PendingIntentKind.OpenTarget, null, OPEN_PROFILE, it) }
+
+        fun parseOpen(action: String?, open: String?, name: String?): OpenRequest? {
+            if (action != PendingIntentKind.OpenTarget.action) return null
+            return when (open) {
+                OPEN_POST -> name?.let(::cleanPostSlugOrNull)?.let { OpenRequest.Post(it) }
+                OPEN_PROFILE -> name?.let(::cleanUsernameOrNull)?.let { OpenRequest.Profile(it) }
+                else -> null
+            }
+        }
+
         fun parseConversationId(data: String?, extra: String?): String? {
             val prefix = "$SCHEME://$CONVERSATION_HOST/"
             if (data == null || !data.startsWith(prefix)) return null
@@ -64,12 +95,18 @@ class PendingIntentSpec private constructor(
     }
 }
 
-enum class PendingIntentTarget { ConversationActivity, MainActivity, ReplyReceiver, MarkReadReceiver }
+sealed interface OpenRequest {
+    data class Post(val slug: String) : OpenRequest
+    data class Profile(val username: String) : OpenRequest
+}
+
+enum class PendingIntentTarget { ConversationActivity, MainActivity, TargetActivity, ReplyReceiver, MarkReadReceiver }
 
 enum class PendingIntentKind(val action: String, val target: PendingIntentTarget, val mutable: Boolean, val isPendingIntent: Boolean = true) {
     OpenConversation("pl.hejtownik.app.internal.OPEN_CONVERSATION", PendingIntentTarget.ConversationActivity, mutable = false),
     OpenReplies("pl.hejtownik.app.internal.OPEN_REPLIES", PendingIntentTarget.MainActivity, mutable = false),
     Reply("pl.hejtownik.app.internal.REPLY", PendingIntentTarget.ReplyReceiver, mutable = true),
+    OpenTarget("pl.hejtownik.app.internal.OPEN_TARGET", PendingIntentTarget.TargetActivity, mutable = false),
     MarkRead("pl.hejtownik.app.internal.MARK_READ", PendingIntentTarget.MarkReadReceiver, mutable = false),
     Bubble("pl.hejtownik.app.internal.BUBBLE", PendingIntentTarget.ConversationActivity, mutable = true),
     Shortcut("pl.hejtownik.app.internal.SHORTCUT", PendingIntentTarget.ConversationActivity, mutable = false, isPendingIntent = false),

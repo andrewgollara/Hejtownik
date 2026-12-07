@@ -145,6 +145,6 @@ class ReactionsViewModelTest {
         val repo = FakeReactions().apply { pages[1] = ApiResult.Err(ApiError.Forbidden) }
         val vm = ReactionsViewModel(ReactionTarget.Post("p"), repo)
         advanceUntilIdle()
-        assertEquals(FeedError.Other, vm.state.value.error)
+        assertEquals(FeedError.Forbidden, vm.state.value.error)
     }
 }

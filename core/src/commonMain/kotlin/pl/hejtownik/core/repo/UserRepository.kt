@@ -10,9 +10,9 @@ import pl.hejtownik.core.api.HejtoApi
 import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.api.map
 import pl.hejtownik.core.model.Account
-import pl.hejtownik.core.model.BlockEntry
 import pl.hejtownik.core.model.UserBan
 import pl.hejtownik.core.model.UserProfile
+import pl.hejtownik.core.model.UserSummary
 import pl.hejtownik.core.model.UserStats
 import pl.hejtownik.core.model.UserWarning
 
@@ -44,7 +44,7 @@ interface UserRepository {
 
     suspend fun deleteNote(username: String): ApiResult<Unit>
 
-    suspend fun blockedUsers(username: String, page: Int = 1, pageSize: Int = 20): ApiResult<Page<BlockEntry>>
+    suspend fun blockedUsers(page: Int = 1, pageSize: Int = 20): ApiResult<Page<UserSummary>>
 
     suspend fun me(): ApiResult<Account>
 
@@ -116,10 +116,9 @@ internal class HejtoUserRepository(private val api: HejtoApi) : UserRepository {
 
     override suspend fun deleteNote(username: String) = api.write(HttpMethod.Delete, "users", username, "notes")
 
-    override suspend fun blockedUsers(username: String, page: Int, pageSize: Int): ApiResult<Page<BlockEntry>> {
-        val path = apiPath("users", username, "blocks") ?: return PATH_REJECTED
-        val parameters = listOf("page" to page.coerceAtLeast(1).toString(), "limit" to snapPageSize(pageSize).toString())
-        return api.getPage(path, parameters, BlockEntry.serializer(), AuthMode.Required)
+    override suspend fun blockedUsers(page: Int, pageSize: Int): ApiResult<Page<UserSummary>> {
+        val parameters = listOf("blocked" to "1", "page" to page.coerceAtLeast(1).toString(), "limit" to snapPageSize(pageSize).toString())
+        return api.getPage("/users", parameters, UserSummary.serializer(), AuthMode.Required)
     }
 
     override suspend fun me(): ApiResult<Account> =

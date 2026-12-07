@@ -946,7 +946,7 @@ class AppConfigGuardTest {
             assertTrue("tools:node=\"remove\"" in element.value || ours, "no component of our own beyond the two activities and the two notification receivers (a new one needs a review): ${element.value}")
             if (ours) assertTrue("""android:exported="false"""" in element.value, "our receivers are never exported: ${element.value}")
         }
-        assertEquals(setOf(".MainActivity", ".ConversationActivity"), Regex("""<activity\s+android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet())
+        assertEquals(setOf(".MainActivity", ".ConversationActivity", ".NotificationTargetActivity"), Regex("""<activity\s+android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet())
     }
 
     @Test

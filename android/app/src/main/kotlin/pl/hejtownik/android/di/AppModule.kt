@@ -201,7 +201,7 @@ val appModule: Module = module {
     viewModel { ReportViewModel(reports = get(), sessionManager = get()) }
     viewModel { WarningSheetViewModel(users = get()) }
     viewModel { (kind: RecordsKind) -> AccountRecordsViewModel(kind = kind, users = get(), sessionManager = get(), viewer = get()) }
-    viewModel { BlockedUsersViewModel(users = get(), sessionManager = get(), viewer = get(), blocked = get(), messages = get()) }
+    viewModel { BlockedUsersViewModel(users = get(), sessionManager = get(), blocked = get(), messages = get()) }
 
     single<LocalSettingsStore> { DataStoreLocalSettings.open(androidContext()) }
     single<NotificationStrings> { ResourceNotificationStrings(androidContext()) }

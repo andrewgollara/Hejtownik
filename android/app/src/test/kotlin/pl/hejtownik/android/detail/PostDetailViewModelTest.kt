@@ -202,7 +202,7 @@ class PostDetailViewModelTest {
             ApiError.Server(503) to FeedError.Server,
             ApiError.Decoding("/posts/x", "bad") to FeedError.Decoding,
             ApiError.Unauthorized to FeedError.Unauthorized,
-            ApiError.Forbidden to FeedError.Other,
+            ApiError.Forbidden to FeedError.Forbidden,
         )
         for ((error, kind) in cases) {
             val repo = FakeDetailRepository().apply { post = ApiResult.Err(error) }

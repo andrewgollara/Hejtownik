@@ -116,7 +116,7 @@ class MessagingSurfaceGuardTest {
     fun everyComponentOfTheAppItselfIsKnownAndTheDebugOnesNeverReachRelease() {
 
         val own = setOf(
-            "pl.hejtownik.android.MainActivity", "pl.hejtownik.android.ConversationActivity",
+            "pl.hejtownik.android.MainActivity", "pl.hejtownik.android.ConversationActivity", "pl.hejtownik.android.NotificationTargetActivity",
             "pl.hejtownik.android.messages.MessageReplyReceiver", "pl.hejtownik.android.messages.MessageMarkReadReceiver",
         )
 
@@ -211,7 +211,7 @@ class MessagingSurfaceGuardTest {
     fun theForegroundServiceOfWorkManagerIsRemovedFromTheMergedManifest() {
         for (variant in variants) {
             val services = mergedManifest(variant).components.map { it.name }
-            assertFalse("androidx.work.impl.foreground.SystemForegroundService" in services, "$variant: WorkManager's foreground service must be removed")
+            assertFalse("androidx.work.impl.foreground.SystemForegroundService" in services, "$variant: WorkManager's foreground service must be removed (spec 16.10)")
         }
         val source = File(appDir, "src/main/AndroidManifest.xml").readText()
         assertTrue(Regex("""<service[^>]*SystemForegroundService[^>]*tools:node="remove"""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(source), "the source manifest removes SystemForegroundService with tools:node=\"remove\"")
@@ -226,7 +226,7 @@ class MessagingSurfaceGuardTest {
         assertTrue(allSources.size > 100, "the scan must reach the whole app")
         for (file in allSources) {
             val hit = forbidden.find(withoutComments(file.readText()))
-            assertTrue(hit == null, "${file.path}: ${hit?.value} is never used")
+            assertTrue(hit == null, "${file.path}: ${hit?.value} is never used (spec 11 T8, 16.10)")
         }
     }
 
@@ -335,8 +335,8 @@ class MessagingSurfaceGuardTest {
         assertEquals("PendingIntent.getActivity(", bubble.first, "the bubble is an activity")
         assertTrue("ConversationActivity" in code.substringAfter("private fun bubble(").substringBefore("private fun identity("), "the mutable bubble intent is addressed to the conversation activity")
         assertEquals(2, Regex("""FLAG_MUTABLE""").findAll(code).count(), "FLAG_MUTABLE is written exactly twice: one per annotated constant")
-        assertFalse(Regex("""\bhashCode\(\)""").containsMatchIn(code), "the hash code of a uuid is never a request code")
-        assertTrue(Regex("""\bsetData\(""").containsMatchIn(code), "every conversation PendingIntent gets its identity through the data of the intent")
+        assertFalse(Regex("""\bhashCode\(\)""").containsMatchIn(code), "the hash code of a uuid is never a request code (spec 16.2)")
+        assertTrue(Regex("""\bsetData\(""").containsMatchIn(code), "every conversation PendingIntent gets its identity through the data of the intent (spec 16.2)")
     }
 
     @Test
@@ -375,7 +375,7 @@ class MessagingSurfaceGuardTest {
         val data = Regex("""\bworkDataOf\(|\bData\.Builder\(|\.setInputData\(|\bsetProgress""")
         for (file in allSources) {
             val hit = data.find(withoutComments(file.readText()))
-            assertTrue(hit == null, "${file.path}: nothing goes into WorkManager Data (${hit?.value}): the worker reads its state from the stores")
+            assertTrue(hit == null, "${file.path}: nothing goes into WorkManager Data (${hit?.value}): the worker reads its state from the stores (spec 6.2, 16.9)")
         }
     }
 
@@ -392,9 +392,9 @@ class MessagingSurfaceGuardTest {
         val activity = Regex("""<activity\b[^>]*android:name="\.ConversationActivity"[^>]*?/?>""", RegexOption.DOT_MATCHES_ALL).find(source)?.value
         assertTrue(activity != null, "ConversationActivity is declared")
         for (attribute in listOf("""android:exported="false"""", """android:allowEmbedded="true"""", """android:resizeableActivity="true"""", """android:documentLaunchMode="always"""", """android:taskAffinity=""""")) {
-            assertTrue(attribute in activity, "ConversationActivity needs $attribute")
+            assertTrue(attribute in activity, "ConversationActivity needs $attribute (spec 8.4)")
         }
-        assertFalse(Regex("""setShowWhenLocked|setTurnScreenOn|showWhenLocked|turnScreenOn""").containsMatchIn(source + mainFile("ConversationActivity.kt")), "no wake of a locked screen")
+        assertFalse(Regex("""setShowWhenLocked|setTurnScreenOn|showWhenLocked|turnScreenOn""").containsMatchIn(source + mainFile("ConversationActivity.kt")), "no wake of a locked screen (spec 16.14)")
     }
 
     @Test
@@ -402,7 +402,7 @@ class MessagingSurfaceGuardTest {
         val reply = mainFile("messages/MessageReplyReceiver.kt")
         val markRead = mainFile("messages/MessageMarkReadReceiver.kt")
         for ((name, code) in listOf("MessageReplyReceiver.kt" to reply, "MessageMarkReadReceiver.kt" to markRead)) {
-            assertFalse(Regex("""androidx\.work|WorkManager|OneTimeWork|PeriodicWork|\benqueue""").containsMatchIn(code), "$name: a reply or a mark-read is never queued in WorkManager")
+            assertFalse(Regex("""androidx\.work|WorkManager|OneTimeWork|PeriodicWork|\benqueue""").containsMatchIn(code), "$name: a reply or a mark-read is never queued in WorkManager (spec 16.12)")
             assertFalse(Regex("""\bIntent\(|\.putExtra\(|\.putExtras\(|\.setData\(|\.setAction\(|sendBroadcast|startActivity|\bPendingIntent\b""").containsMatchIn(code.replace(Regex("""\(context: Context, intent: Intent\)"""), "")), "$name: nothing is put into an Intent")
             assertFalse(Regex("""\bLog\.|\bprintln\(|printStackTrace|Timber|\blogger\b""").containsMatchIn(code), "$name: nothing is logged")
 
@@ -431,9 +431,9 @@ class MessagingSurfaceGuardTest {
     @Test
     fun theShortcutAdapterKeepsShortcutsOutOfTheShareSheetAndEnumeratesEverythingOnCleanup() {
         val adapter = mainFile("messages/notify/ShortcutAdapter.kt")
-        assertFalse(Regex("""setCategories|CATEGORY_SHARE_TARGET|ShareTarget|setIntents""").containsMatchIn(adapter), "no share-target category: never in the share sheet")
+        assertFalse(Regex("""setCategories|CATEGORY_SHARE_TARGET|ShareTarget|setIntents""").containsMatchIn(adapter), "no share-target category: never in the share sheet (spec 16.6)")
         assertTrue("setLongLived(" in adapter && "setPerson(" in adapter && "setLocusId(" in adapter)
-        assertFalse("setExcludedFromSurfaces" in adapter || "SURFACE_LAUNCHER" in adapter, "launcher exclusion breaks the conversation shortcut on API 36 (emulator, the messaging work): the shortcut becomes invalid for the notification service")
+        assertFalse("setExcludedFromSurfaces" in adapter || "SURFACE_LAUNCHER" in adapter, "launcher exclusion breaks the conversation shortcut on API 36 (emulator, S4): the shortcut becomes invalid for the notification service")
         for (flag in listOf("FLAG_MATCH_DYNAMIC", "FLAG_MATCH_CACHED", "FLAG_MATCH_PINNED")) assertTrue(flag in adapter, "cleanup enumerates $flag")
         assertTrue("removeLongLivedShortcuts" in adapter && "removeAllDynamicShortcuts" in adapter && "disableShortcuts" in adapter)
         assertTrue("pushDynamicShortcut" in adapter)

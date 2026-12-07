@@ -8,7 +8,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -181,11 +185,14 @@ class EngagedPeopleTest {
     fun cancellingDuringTheBackoffMakesNoFurtherRequests() = runTest {
         val (h, repo) = repo { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "100")) }
         val job = launch { repo.collect("p", emptyList(), all) }
+
+        withContext(Dispatchers.Default) { withTimeout(10_000) { while (h.requests.isEmpty()) delay(1) } }
         runCurrent()
         val before = h.requests.size
         job.cancel()
         advanceUntilIdle()
         assertEquals(before, h.requests.size)
+        assertTrue(before >= 1, "the first request was made, and none after the cancel")
     }
 
     @Test

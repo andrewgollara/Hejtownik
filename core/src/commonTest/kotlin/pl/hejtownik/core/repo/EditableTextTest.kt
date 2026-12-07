@@ -86,4 +86,12 @@ class EditableTextTest {
         assertEquals("@Rybka_z_mordom_jenota i @_lead @dbl__x @a_1-b.c #kot_pies", editable.text)
         assertEquals(stored, editable.toStored(editable.text))
     }
+
+    @Test
+    fun emojiShortcodesStayAsStoredWhenEditedAndSaved() {
+        val stored = ":zap: Tytuł\\\n:fr: MISTRAL :flag-eu: :+1::skin-tone-3: 12:30 :)"
+        val editable = EditableText.of(stored)
+        assertEquals(stored, editable.text, "the field shows the shortcodes the site stores")
+        assertEquals(stored, editable.toStored(editable.text))
+    }
 }

@@ -904,8 +904,8 @@ class FeedViewModelTest {
         assertEquals(FeedError.Decoding, errorKindFor(ApiError.Decoding("/posts", "bad")))
         assertEquals(FeedError.Unauthorized, errorKindFor(ApiError.Unauthorized))
         assertEquals(FeedError.Unauthorized, errorKindFor(ApiError.LoginFailed(LoginError.InvalidCredentials)))
-        assertEquals(FeedError.Other, errorKindFor(ApiError.NotFound))
-        assertEquals(FeedError.Other, errorKindFor(ApiError.Forbidden))
+        assertEquals(FeedError.NotFound, errorKindFor(ApiError.NotFound))
+        assertEquals(FeedError.Forbidden, errorKindFor(ApiError.Forbidden))
         assertEquals(FeedError.Other, errorKindFor(ApiError.Validation("nope")))
     }
 

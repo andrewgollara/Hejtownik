@@ -30,10 +30,6 @@ private const val IMAGE_MIN_WIDTH = 720
 
 private const val AVATAR_MIN_WIDTH = 128
 
-private const val WORD_BOUNDARY_REACH = 40
-
-private const val ENTITY_MAX_LENGTH = 10
-
 fun Post.toFeedItem(
     now: Instant,
     zone: ZoneId,
@@ -46,7 +42,7 @@ fun Post.toFeedItem(
     val masked = reason != null
     val cardMedia = if (masked) emptyList() else feedMediaOf(this)
 
-    val body = withLeadingHashRestored(excerpt.ifBlank { contentPlain }, content)
+    val body = if (type != PostType.Article && content.isNotBlank() && !StartsWithHash.containsMatchIn(content.take(8))) content else withLeadingHashRestored(excerpt.ifBlank { contentPlain }, content)
     val cardTitle = if (type.hasDerivedTitle()) withLeadingHashRestored(title, content) else title
 
     val text = if (masked) {
@@ -111,6 +107,9 @@ internal fun cardText(title: String, excerpt: String): CardText {
 }
 
 private val Whitespaces = Regex("""\s+""")
+
+private val StartsWithHash = Regex("""^\s*(?:\\?#|\[\\?#)""")
+private val HashtagLink = Regex("""\[\\?#[^\]]+]\([^)]*\)""")
 private val MarkdownLink = Regex("""\[([^\]]*)]\([^)]*\)""")
 private val MarkupMarks = Regex("""[\\*_~`]""")
 private const val EMOJI_PRESENTATION = '\uFE0F'
@@ -128,7 +127,7 @@ private fun withoutTrailingHashtags(text: String): String {
         val trimmed = text.substring(0, end).trimEnd()
         val start = trimmed.indexOfLast { it.isWhitespace() } + 1
         val word = trimmed.substring(start)
-        val isHashtag = word.length >= 2 && word.startsWith("#")
+        val isHashtag = word.length >= 2 && (word.startsWith("#") || HashtagLink.matches(word))
 
         if (start == 0 && isHashtag) return text
         if (start == 0 || !isHashtag) return text.substring(0, end).trimEnd()
@@ -156,16 +155,7 @@ private fun List<ImageRef>.firstPictureUrl(): String? =
 
 internal fun String.httpsOrNull(): String? = safeExternalUrlOrNull(this)?.takeIf { it.startsWith("https://") }
 
-internal fun clipExcerpt(text: String, max: Int = EXCERPT_MAX_CHARS): String {
-    if (text.length <= max) return text
-    var end = max
-    if (Character.isHighSurrogate(text[end - 1])) end--
-    val ampersand = text.lastIndexOf('&', end - 1)
-    if (ampersand >= 0 && end - ampersand < ENTITY_MAX_LENGTH && ';' !in text.substring(ampersand, end)) end = ampersand
-    val space = text.lastIndexOf(' ', end - 1)
-    if (space > 0 && space > end - WORD_BOUNDARY_REACH) end = space
-    return text.substring(0, end).trimEnd() + "…"
-}
+internal fun clipExcerpt(text: String, max: Int = EXCERPT_MAX_CHARS): String = clipPreview(text, max)
 
 internal fun linkHostOf(post: Post): String? =
     (listOfNotNull(post.link) + post.contentLinks.map { it.url }).firstNotNullOfOrNull(::hostOf)

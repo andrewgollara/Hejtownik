@@ -3,6 +3,7 @@ package pl.hejtownik.android.messages
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import pl.hejtownik.android.messages.notify.ReplyItem
+import pl.hejtownik.android.notifications.NotificationTarget
 import pl.hejtownik.android.notifications.FakeNotificationRepository
 import pl.hejtownik.android.notifications.TestNotificationStrings
 import pl.hejtownik.android.notifications.testNotification
@@ -408,6 +409,20 @@ class MessagePollRunnerTest {
 
     private fun reply(uuid: String, type: String = "post_comment", minute: Int, readAt: Instant? = null, resourceName: String? = null) =
         testNotification(uuid = uuid, type = type, createdAt = Instant.parse("2026-11-17T11:%02d:00+01:00".format(minute)), readAt = readAt, resourceName = resourceName, sender = "anna_test", excerpt = "Odpowiedź $uuid")
+
+    @Test
+    fun anAnnouncedReplyCarriesThePostItIsAbout() = runTest {
+        val h = Harness(settings = MessagingSettings(repliesEnabled = true), unreadConversations = 0, unreadNotifications = 2)
+        h.store.update { it.copy(repliesWatermark = Instant.parse("2026-11-17T11:00:00+01:00")) }
+        val raw = kotlinx.serialization.json.buildJsonObject {
+            put("post_slug", kotlinx.serialization.json.JsonPrimitive("moj-wpis"))
+        }
+        h.feed.pages[NotificationScope.My to 1] = listOf(
+            testNotification(uuid = "n1", createdAt = Instant.parse("2026-11-17T11:05:00+01:00"), sender = "anna_test", excerpt = "Odpowiedź", raw = raw),
+        )
+        h.runner.run(0)
+        assertEquals(NotificationTarget.Post("moj-wpis"), h.notifier.replies.single().single().target)
+    }
 
     @Test
     fun theFirstRepliesRunOnlyRecordsWhereTheFeedStandsAndLaterOnesAnnounceOneSummary() = runTest {

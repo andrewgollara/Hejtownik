@@ -209,7 +209,7 @@ class SettingsViewModelTest {
             ApiError.Server(503) to FeedError.Server,
             ApiError.RateLimited(null) to FeedError.RateLimited,
             ApiError.Decoding("/account/settings", "boom") to FeedError.Decoding,
-            ApiError.NotFound to FeedError.Other,
+            ApiError.NotFound to FeedError.NotFound,
         )
         for ((error, kind) in table) {
             account.settingsResult = ApiResult.Err(error)

@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
-import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.ui.ShellSnackbarHost
 import pl.hejtownik.android.ui.common.LoadingPanel
 import pl.hejtownik.android.ui.feed.FeedErrorState
@@ -84,14 +83,6 @@ fun BlockedUsersContent(
     when (state) {
         BlockedListState.Loading -> LoadingPanel(stringResource(R.string.blocked_loading), modifier)
         BlockedListState.LoggedOut -> Message(stringResource(R.string.blocked_logged_out), modifier)
-        BlockedListState.Unreadable -> Box(modifier.fillMaxSize()) {
-            FeedErrorState(
-                kind = FeedError.Decoding,
-                onRetry = onRetry,
-                modifier = Modifier.align(Alignment.TopCenter),
-                message = stringResource(R.string.blocked_unreadable),
-            )
-        }
         is BlockedListState.Failed -> Box(modifier.fillMaxSize()) {
             FeedErrorState(kind = state.kind, onRetry = onRetry, modifier = Modifier.align(Alignment.TopCenter))
         }

@@ -1,8 +1,9 @@
 package pl.hejtownik.android.messages.notify
 
+import pl.hejtownik.android.notifications.NotificationTarget
 import pl.hejtownik.android.settings.MessageTextMode
 
-class ReplyItem(val title: String, val excerpt: String?) {
+class ReplyItem(val title: String, val excerpt: String?, val target: NotificationTarget? = null) {
     override fun toString(): String = "ReplyItem"
 }
 
@@ -41,6 +42,12 @@ fun buildRepliesSpec(items: List<ReplyItem>, mode: MessageTextMode, strings: Not
         lines = lines,
         visibility = NotificationPrivacy.visibility(mode),
         publicText = if (NotificationPrivacy.hasPublicVersion(mode)) generic else null,
-        contentIntent = PendingIntentSpec.openReplies(),
+        contentIntent = if (single) items.first().directIntent() ?: PendingIntentSpec.openReplies() else PendingIntentSpec.openReplies(),
     )
+}
+
+private fun ReplyItem.directIntent(): PendingIntentSpec? = when (val t = target) {
+    is NotificationTarget.Post -> PendingIntentSpec.openPost(t.slug)
+    is NotificationTarget.Profile -> PendingIntentSpec.openProfile(t.username)
+    else -> null
 }

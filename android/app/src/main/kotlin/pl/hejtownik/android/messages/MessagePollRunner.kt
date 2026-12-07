@@ -141,7 +141,7 @@ class MessagePollRunner(
             if (fresh.isNotEmpty()) {
                 currentCoroutineContext().ensureActive()
                 if (!stillCurrent(user, needsVerdict = false)) return false
-                notifier.announceReplies(fresh.map { ReplyItem(it.title, it.excerpt) }, wanted.textMode)
+                notifier.announceReplies(fresh.map { ReplyItem(it.title, it.excerpt, it.target) }, wanted.textMode)
             }
         }
 

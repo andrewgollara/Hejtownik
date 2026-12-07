@@ -12,7 +12,6 @@ import pl.hejtownik.core.auth.SecretStore
 import pl.hejtownik.core.auth.Session
 import pl.hejtownik.core.auth.SessionStore
 import pl.hejtownik.core.model.Account
-import pl.hejtownik.core.model.BlockEntry
 import pl.hejtownik.core.model.Conversation
 import pl.hejtownik.core.model.ConversationMessage
 import pl.hejtownik.core.model.ConversationParticipant
@@ -211,7 +210,7 @@ private class FakeUsers(private val endpoint: FakeMessagingEndpoint) : UserRepos
     override suspend fun unblock(username: String): ApiResult<Unit> = ApiResult.Ok(Unit)
     override suspend fun saveNote(username: String, content: String, hasNote: Boolean): ApiResult<Unit> = ApiResult.Err(ApiError.NotFound)
     override suspend fun deleteNote(username: String): ApiResult<Unit> = ApiResult.Err(ApiError.NotFound)
-    override suspend fun blockedUsers(username: String, page: Int, pageSize: Int): ApiResult<Page<BlockEntry>> = ApiResult.Err(ApiError.NotFound)
+    override suspend fun blockedUsers(page: Int, pageSize: Int): ApiResult<Page<UserSummary>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun warnings(page: Int, pageSize: Int): ApiResult<Page<pl.hejtownik.core.model.UserWarning>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun warning(uuid: String): ApiResult<pl.hejtownik.core.model.UserWarning> = ApiResult.Err(ApiError.NotFound)
     override suspend fun bans(username: String, page: Int, pageSize: Int): ApiResult<Page<pl.hejtownik.core.model.UserBan>> = ApiResult.Err(ApiError.NotFound)

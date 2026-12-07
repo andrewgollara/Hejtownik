@@ -2,11 +2,18 @@ package pl.hejtownik.android.nav
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ShellRequestsTest {
+
+    @Test
+    fun aPostFromANotificationIsNotThePlainPost() {
+        assertEquals(ShellTarget.Post("x", fromNotification = true), ShellTarget.Post("x", true))
+        assertNotEquals(ShellTarget.Post("x", fromNotification = true), ShellTarget.Post("x"))
+    }
 
     @Test
     fun aContentRequestIsHeldUntilTheShellConsumesIt() {

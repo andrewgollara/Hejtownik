@@ -13,8 +13,8 @@ import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.api.apiOver
 import pl.hejtownik.core.api.jsonHeaders
-import pl.hejtownik.core.model.BlockEntry
 import pl.hejtownik.core.model.UserProfile
+import pl.hejtownik.core.model.UserSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -234,43 +234,34 @@ class UserActionsRepositoryTest {
     }
 
     @Test
-    fun theBlockListAsksTheBlocksOfTheUserWithABearerAndAnAcceptedPageSize() = runTest {
+    fun theBlockListAsksTheUsersFilteredByBlockedWithABearerAndAnAcceptedPageSize() = runTest {
+
         val h = apiOver(loggedIn()) {
             respond(
                 """{"page":1,"limit":20,"pages":1,"total":2,"_embedded":{"items":[
-                    {"blocker":{"username":"me"},"blocked":{"username":"troll","current_rank":"Sum"}},
-                    {"blocker":{"username":"me"},"blocked":{"username":"spammer"}}]}}""",
+                    {"username":"troll","status":"active","roles":["ROLE_USER"],"current_rank":"Sum","current_color":"#2195f3","is_blocked":true,
+                     "avatar":{"urls":{"100x100":"https://cdn.hejto.pl/a.jpg"},"type":"image","uuid":"98833700-8aa6-47b9-a377-014712b58b8d"}},
+                    {"username":"spammer","status":"active","is_blocked":true}]}}""",
                 HttpStatusCode.OK,
                 jsonHeaders,
             )
         }
-        val page: Page<BlockEntry> = assertIs<ApiResult.Ok<Page<BlockEntry>>>(HejtoUserRepository(h.api).blockedUsers("me", page = 1, pageSize = 15)).value
-        assertEquals(listOf("troll", "spammer"), page.items.map { it.blockedUser?.username })
+        val page: Page<UserSummary> = assertIs<ApiResult.Ok<Page<UserSummary>>>(HejtoUserRepository(h.api).blockedUsers(page = 1, pageSize = 15)).value
+        assertEquals(listOf("troll", "spammer"), page.items.map { it.username })
         val request = h.requests.single()
         assertEquals(HttpMethod.Get, request.method)
-        assertEquals("/users/me/blocks", request.url.encodedPath)
+        assertEquals("/users", request.url.encodedPath)
+        assertEquals("1", request.url.parameters["blocked"])
         assertEquals("20", request.url.parameters["limit"], "15 snaps up to an accepted size")
         assertEquals("1", request.url.parameters["page"])
         assertEquals(BEARER, request.headers[HttpHeaders.Authorization])
     }
 
     @Test
-    fun aBlockListEntryWithOnlyTheBlockerStillDecodes() = runTest {
-        val h = apiOver(loggedIn()) {
-            respond("""{"page":1,"limit":20,"pages":1,"total":1,"_embedded":{"items":[{"blocker":{"username":"someone"}}]}}""", HttpStatusCode.OK, jsonHeaders)
-        }
-        val entry = assertIs<ApiResult.Ok<Page<BlockEntry>>>(HejtoUserRepository(h.api).blockedUsers("me")).value.items.single()
-        assertEquals("someone", entry.blocker?.username)
-        assertNull(entry.blockedUser)
-    }
-
-    @Test
-    fun theBlockListNeedsALoginAndRefusesABlankName() = runTest {
+    fun theBlockListNeedsALogin() = runTest {
         val guest = apiOver { respond("{}", HttpStatusCode.OK, jsonHeaders) }
-        assertEquals(ApiError.Unauthorized, assertIs<ApiResult.Err>(HejtoUserRepository(guest.api).blockedUsers("me")).error)
-        val h = apiOver(loggedIn()) { respond("{}", HttpStatusCode.OK, jsonHeaders) }
-        assertIs<ApiError.Validation>(assertIs<ApiResult.Err>(HejtoUserRepository(h.api).blockedUsers(" ")).error)
-        assertTrue(guest.requests.isEmpty() && h.requests.isEmpty())
+        assertEquals(ApiError.Unauthorized, assertIs<ApiResult.Err>(HejtoUserRepository(guest.api).blockedUsers()).error)
+        assertTrue(guest.requests.isEmpty())
     }
 
     @Test

@@ -196,7 +196,7 @@ fun MainScreen(
     LaunchedEffect(contentRequest) {
         val target = contentRequest ?: return@LaunchedEffect
         when (target) {
-            is ShellTarget.Post -> navigation.openPost(target.slug)
+            is ShellTarget.Post -> if (target.fromNotification) navigation.openPostFromNotification(target.slug) else navigation.openPost(target.slug)
             is ShellTarget.Profile -> navigation.openProfile(target.username)
             is ShellTarget.Tag -> navigation.openTag(target.name)
         }

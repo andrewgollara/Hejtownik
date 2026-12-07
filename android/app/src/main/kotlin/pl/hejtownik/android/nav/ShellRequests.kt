@@ -5,9 +5,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 sealed interface ShellTarget {
-    class Post(val slug: String) : ShellTarget {
-        override fun equals(other: Any?) = other is Post && other.slug == slug
-        override fun hashCode() = slug.hashCode()
+
+    class Post(val slug: String, val fromNotification: Boolean = false) : ShellTarget {
+        override fun equals(other: Any?) = other is Post && other.slug == slug && other.fromNotification == fromNotification
+        override fun hashCode() = slug.hashCode() * 31 + fromNotification.hashCode()
         override fun toString() = "ShellTarget.Post"
     }
 
