@@ -16,4 +16,7 @@ class BubbleSystem(context: Context) {
             manager.areBubblesAllowed()
         }
     }
+
+    fun selectedOnly(): Boolean =
+        manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && manager.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_SELECTED
 }

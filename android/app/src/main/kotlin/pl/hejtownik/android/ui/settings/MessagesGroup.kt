@@ -1,5 +1,6 @@
 package pl.hejtownik.android.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import pl.hejtownik.android.R
 import pl.hejtownik.android.messages.BubbleOfferState
+import pl.hejtownik.android.messages.notify.BubbleLink
 import pl.hejtownik.android.messages.notify.NotificationIds
 import pl.hejtownik.android.messages.notify.SystemNotificationStatus
 import pl.hejtownik.android.settings.MessageTextMode
@@ -67,6 +69,7 @@ class MessagingActions(
     val onOpenAppNotificationSettings: () -> Unit = {},
     val onOpenChannelSettings: (String) -> Unit = {},
     val onOpenBubbleSettings: () -> Unit = {},
+    val onTestBubble: () -> Unit = {},
 )
 
 internal fun messagesGroup(scope: SettingsGroupScope) = SettingsGroup(
@@ -206,7 +209,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
         enabled = panel.bubblesAvailable && panel.messageRowsEnabled,
         icon = HejtoIcons.Comment,
     )
-    if (panel.bubblesAvailable && systemRefusesBubbles) {
+    if (panel.bubblesAvailable && (systemRefusesBubbles || panel.bubbleLink.opensSystemBubbleSettings)) {
         HejtoSettingsRow(
             title = stringResource(R.string.settings_messages_bubbles_open_system),
             onClick = actions.onOpenBubbleSettings,
@@ -214,6 +217,24 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
             icon = HejtoIcons.OpenInNew,
         )
     }
+
+    HejtoSettingsNote(stringResource(bubbleLinkText(panel.bubbleLink)))
+    if (panel.bubblesAvailable && panel.bubbleLink.opensSystemNotificationSettings) {
+        HejtoSettingsRow(
+            title = stringResource(R.string.settings_messages_system_app),
+            onClick = actions.onOpenAppNotificationSettings,
+            trailing = { HejtoSettingsChevron() },
+            icon = HejtoIcons.Notifications,
+        )
+    }
+    HejtoSettingsRow(
+        title = stringResource(R.string.settings_messages_bubbles_test),
+        supportingText = stringResource(R.string.settings_messages_bubbles_test_hint),
+        onClick = if (panel.bubblesAvailable) actions.onTestBubble else null,
+        icon = HejtoIcons.Comment,
+    )
+    testBubbleText(panel)?.let { HejtoSettingsNote(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    HejtoSettingsNote(stringResource(R.string.settings_messages_bubbles_howto))
 
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_system))
     HejtoSettingsRow(
@@ -245,7 +266,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
         onClick = actions.onCheckNow,
         icon = HejtoIcons.Check,
     )
-    val check = noticeText(panel.notice)
+    val check = noticeText(panel.notice).takeIf { panel.notice != MessagingNotice.TestBubbleSent && panel.notice != MessagingNotice.TestBubbleNotPosted }
     if (check != null && panel.notice != MessagingNotice.Cleared) {
         HejtoSettingsNote(check, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
@@ -349,6 +370,8 @@ private fun noticeText(notice: MessagingNotice): String? = when (notice) {
     MessagingNotice.NoAccess -> stringResource(R.string.messages_problem_no_access)
     MessagingNotice.TooSoon -> stringResource(R.string.messages_no_access_wait)
     MessagingNotice.Cleared -> stringResource(R.string.settings_messages_cleared)
+    MessagingNotice.TestBubbleSent -> stringResource(R.string.settings_messages_bubbles_test_sent)
+    MessagingNotice.TestBubbleNotPosted -> stringResource(R.string.settings_messages_bubbles_test_failed)
 }
 
 @Composable
@@ -383,3 +406,22 @@ private fun MessagesGroupOnPreview() = MessagesGroupPreviewBody(
         notice = MessagingNotice.Checked(2),
     ),
 )
+
+@StringRes
+internal fun bubbleLinkText(link: BubbleLink): Int = when (link) {
+    BubbleLink.PlatformTooOld -> R.string.settings_messages_bubbles_unavailable_hint
+    BubbleLink.MessagesOff -> R.string.settings_bubble_link_messages_off
+    BubbleLink.BubblesSwitchOff -> R.string.settings_bubble_link_switch_off
+    BubbleLink.NotificationsBlocked -> R.string.settings_bubble_link_notifications_blocked
+    BubbleLink.ChannelOff -> R.string.settings_bubble_link_channel_off
+    BubbleLink.SystemBubblesOff -> R.string.settings_bubble_link_system_off
+    BubbleLink.SystemBubblesSelectedOnly -> R.string.settings_bubble_link_selected_only
+    BubbleLink.Ready -> R.string.settings_bubble_link_ready
+}
+
+@Composable
+private fun testBubbleText(panel: MessagingPanel): String? = when (panel.notice) {
+    MessagingNotice.TestBubbleSent -> stringResource(R.string.settings_messages_bubbles_test_sent)
+    MessagingNotice.TestBubbleNotPosted -> stringResource(bubbleLinkText(panel.testBubbleLink))
+    else -> null
+}

@@ -1,6 +1,7 @@
 package pl.hejtownik.core.auth
 
 import io.ktor.client.HttpClient
+import pl.hejtownik.core.api.privacySignals
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.prepareForm
 import io.ktor.client.request.header
@@ -208,6 +209,7 @@ class HejtoWebLogin(
         header(HttpHeaders.UserAgent, userAgent)
         header(HttpHeaders.Accept, "application/json")
         header(HttpHeaders.AcceptLanguage, "pl-PL")
+        privacySignals()
         jar.cookieHeader()?.let { header(HttpHeaders.Cookie, it) }
     }
 

@@ -19,7 +19,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
+import pl.hejtownik.android.media.EmbedStep
 import pl.hejtownik.android.media.MediaPlayback
+import pl.hejtownik.android.media.embedStep
 import pl.hejtownik.android.mediasave.MediaKind
 import pl.hejtownik.core.link.embedSpecOrNull
 import pl.hejtownik.designsystem.component.HejtoLinkPreviewCard
@@ -81,22 +83,44 @@ fun PlayableMedia(
         is MediaUi.LinkPreview -> {
 
             val spec = remember(media.url) { embedSpecOrNull(media.url) }
-            if (spec != null && playback.isActive(playbackId)) {
+            val policy = LocalEmbedPolicy.current
+
+            var confirmed by remember(playbackId) { mutableStateOf(false) }
+            val step = embedStep(policy, canEmbed = spec != null, confirmed = confirmed)
+            if (spec != null && playback.isActive(playbackId) && step != EmbedStep.LinkOnly) {
                 DisposableEffect(playbackId) {
-                    onDispose { if (activity?.isChangingConfigurations != true) playback.stop(playbackId) }
+                    onDispose {
+                        if (activity?.isChangingConfigurations != true) {
+                            playback.stop(playbackId)
+
+                            confirmed = false
+                        }
+                    }
                 }
-                EmbedPlayer(
-                    spec = spec,
-                    linkUrl = media.url,
-                    onOpenExternal = { url -> uriHandler.openExternalUrl(url) },
-                    modifier = modifier.stopWhenHidden(playback, playbackId),
-                )
+                if (step == EmbedStep.AskFirst) {
+                    EmbedAsk(
+                        providerLabel = stringResource(spec.provider.labelRes()),
+                        onPlay = { confirmed = true },
+                        onOpenExternal = {
+                            playback.stop(playbackId)
+                            uriHandler.openExternalUrl(media.url)
+                        },
+                        modifier = modifier.stopWhenHidden(playback, playbackId),
+                    )
+                } else {
+                    EmbedPlayer(
+                        spec = spec,
+                        linkUrl = media.url,
+                        onOpenExternal = { url -> uriHandler.openExternalUrl(url) },
+                        modifier = modifier.stopWhenHidden(playback, playbackId),
+                    )
+                }
             } else {
                 HejtoLinkPreviewCard(
                     preview = media,
-                    onClick = { if (spec != null) playback.start(playbackId) else uriHandler.openExternalUrl(media.url) },
+                    onClick = { if (spec != null && policy.tapStartsPlayer) playback.start(playbackId) else uriHandler.openExternalUrl(media.url) },
                     modifier = modifier,
-                    playsInline = spec != null,
+                    playsInline = spec != null && policy.tapStartsPlayer,
                     descriptionMaxLines = descriptionMaxLines,
                 )
             }

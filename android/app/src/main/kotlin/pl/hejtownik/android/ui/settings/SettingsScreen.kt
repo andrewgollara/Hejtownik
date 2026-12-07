@@ -71,9 +71,11 @@ import pl.hejtownik.android.R
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.settings.AccountPanel
+import pl.hejtownik.android.settings.AnimatedImages
 import pl.hejtownik.android.settings.AppVersion
 import pl.hejtownik.android.settings.BannerSource
 import pl.hejtownik.android.settings.FontSizeChoice
+import pl.hejtownik.android.settings.EmbedPolicy
 import pl.hejtownik.android.settings.HomeChoice
 import pl.hejtownik.android.settings.InterfaceSizeChoice
 import pl.hejtownik.android.messages.notify.SystemSettingsLinks
@@ -153,11 +155,15 @@ fun SettingsScreen(
                 onOpenAppNotificationSettings = links::openAppNotificationSettings,
                 onOpenChannelSettings = links::openChannelSettings,
                 onOpenBubbleSettings = links::openBubbleSettings,
+                onTestBubble = messagingViewModel::sendTestBubble,
             ),
             onTheme = viewModel::setTheme,
             onAmoled = viewModel::setAmoled,
             onDynamicColor = viewModel::setDynamicColor,
             onPreviewsFromOtherSites = viewModel::setPreviewsFromOtherSites,
+            onEmbedPolicy = viewModel::setEmbedPolicy,
+            onAnimatedAvatars = viewModel::setAnimatedAvatars,
+            onAnimatedImages = viewModel::setAnimatedImages,
             onHomeView = viewModel::setHomeView,
             onFontSize = viewModel::setFontSize,
             onInterfaceSize = viewModel::setInterfaceSize,
@@ -214,6 +220,9 @@ class SettingsActions(
     val onAmoled: (Boolean) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
     val onPreviewsFromOtherSites: (Boolean) -> Unit = {},
+    val onEmbedPolicy: (EmbedPolicy) -> Unit = {},
+    val onAnimatedAvatars: (Boolean) -> Unit = {},
+    val onAnimatedImages: (AnimatedImages) -> Unit = {},
     val onHomeView: (HomeChoice) -> Unit = {},
     val onFontSize: (FontSizeChoice) -> Unit = {},
     val onInterfaceSize: (InterfaceSizeChoice) -> Unit = {},

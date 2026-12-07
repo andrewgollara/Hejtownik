@@ -16,6 +16,8 @@ interface NotifyStrings {
 
     val shortcutLabel: String
 
+    val testBubbleLine: String
+
     val replyAction: String
     val replyInputLabel: String
     val markReadAction: String
@@ -172,3 +174,31 @@ class NotificationActionSpec(
 }
 
 fun needsGroupSummary(activeConversationNotifications: Int): Boolean = activeConversationNotifications >= 2
+
+const val TEST_BUBBLE_CONVERSATION = "bubble-test"
+const val TEST_BUBBLE_SENDER = "dymek-test"
+
+fun buildTestBubbleSpec(sdk: Int, strings: NotifyStrings): MessageNotificationSpec? {
+    val bubbles = BubbleContext(sdk, bubblesEnabled = true)
+    if (!BubblePolicy.wanted(bubbles)) return null
+    val intent = PendingIntentSpec.openConversation(TEST_BUBBLE_CONVERSATION) ?: return null
+    val shortcut = ShortcutPolicy.build(TEST_BUBBLE_CONVERSATION, TEST_BUBBLE_SENDER, sdk, strings) ?: return null
+    val bubble = PendingIntentSpec.bubble(TEST_BUBBLE_CONVERSATION)?.let { BubbleSpec(intent = it, shortcutId = shortcut.id) } ?: return null
+    return MessageNotificationSpec(
+        tag = TEST_BUBBLE_CONVERSATION,
+        id = NotificationIds.MESSAGE_ID,
+        channel = NotificationIds.CHANNEL_MESSAGES,
+        personKey = TEST_BUBBLE_SENDER,
+        personName = "@$TEST_BUBBLE_SENDER",
+        lineText = strings.testBubbleLine,
+        whenMillis = null,
+        visibility = NotificationVisibility.Public,
+        publicText = null,
+        group = NotificationIds.GROUP_MESSAGES,
+        contentIntent = intent,
+        onlyAlertOnce = false,
+        actions = emptyList(),
+        shortcut = shortcut,
+        bubble = bubble,
+    )
+}

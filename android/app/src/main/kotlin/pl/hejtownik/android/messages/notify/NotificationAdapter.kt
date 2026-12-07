@@ -64,6 +64,31 @@ class NotificationAdapter(
         updateSummary()
     }
 
+    fun postTestBubble(): Boolean {
+        if (!manager.areNotificationsEnabled()) return false
+        val spec = buildTestBubbleSpec(sdk, strings) ?: return false
+        channels.ensure()
+        val me = Person.Builder().setName(appContext.getString(R.string.notify_me)).build()
+        val style = NotificationCompat.MessagingStyle(me)
+        val now = System.currentTimeMillis()
+        style.addMessage(NotificationCompat.MessagingStyle.Message(spec.lineText, now, person(spec.personKey)))
+        val builder = NotificationCompat.Builder(appContext, spec.channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(spec.personName)
+            .setContentText(spec.lineText)
+            .setStyle(style)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(spec.autoCancel)
+            .setGroup(spec.group)
+            .setWhen(now)
+            .setContentIntent(pendingIntents.create(spec.contentIntent))
+        decorate(builder, spec)
+        post(spec.tag, spec.id, builder.build())
+        updateSummary()
+        return true
+    }
+
     private fun decorate(builder: NotificationCompat.Builder, spec: MessageNotificationSpec, extra: List<NotificationCompat.Action> = emptyList()) {
         spec.actions.forEach { builder.addAction(action(it)) }
         extra.forEach { builder.addAction(it) }
@@ -176,7 +201,8 @@ class NotificationAdapter(
         manager.activeNotifications.firstOrNull { it.id == NotificationIds.MESSAGE_ID && it.tag == uuid }
 
     private fun updateSummary() {
-        val count = manager.activeNotifications.count { it.id == NotificationIds.MESSAGE_ID }
+
+        val count = manager.activeNotifications.count { it.id == NotificationIds.MESSAGE_ID && it.tag != TEST_BUBBLE_CONVERSATION }
         if (!needsGroupSummary(count)) {
             manager.cancel(NotificationIds.SUMMARY_ID)
             return

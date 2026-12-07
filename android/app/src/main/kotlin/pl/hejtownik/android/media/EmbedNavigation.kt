@@ -1,5 +1,6 @@
 package pl.hejtownik.android.media
 
+import pl.hejtownik.core.api.PrivacySignals
 import pl.hejtownik.core.link.EmbedProvider
 import pl.hejtownik.core.link.EmbedSpec
 
@@ -36,6 +37,6 @@ private fun isWebAddress(url: String): Boolean {
 }
 
 fun embedRequestHeaders(provider: EmbedProvider): Map<String, String> = when (provider) {
-    EmbedProvider.YouTube -> mapOf("Referer" to "https://pl.hejtownik.app")
-    EmbedProvider.Streamable, EmbedProvider.TikTok, EmbedProvider.Vimeo -> emptyMap()
+    EmbedProvider.YouTube -> mapOf("Referer" to "https://pl.hejtownik.app") + PrivacySignals.headers
+    EmbedProvider.Streamable, EmbedProvider.TikTok, EmbedProvider.Vimeo -> PrivacySignals.headers
 }

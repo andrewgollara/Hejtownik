@@ -114,6 +114,12 @@ class SettingsViewModel(
 
     fun setPreviewsFromOtherSites(on: Boolean) = local.update { it.copy(previewsFromOtherSites = on) }
 
+    fun setAnimatedAvatars(on: Boolean) = local.update { it.copy(animatedAvatars = on) }
+
+    fun setAnimatedImages(choice: AnimatedImages) = local.update { it.copy(animatedImages = choice) }
+
+    fun setEmbedPolicy(policy: EmbedPolicy) = local.update { it.copy(embedPolicy = policy) }
+
     fun setHomeView(choice: HomeChoice) = local.update { it.copy(homeView = choice) }
 
     fun setDefaultCommunity(pick: CommunityPick?) = local.update { it.copy(defaultCommunity = pick) }

@@ -7,6 +7,7 @@ internal object TestNotifyStrings : NotifyStrings {
     override val newReplies = "Nowe odpowiedzi"
     override fun repliesCount(count: Int) = "$count nowych odpowiedzi"
     override val shortcutLabel = "Rozmowa"
+    override val testBubbleLine = "Testowy dymek"
     override val replyAction = "Odpowiedz"
     override val replyInputLabel = "Twoja odpowiedź"
     override val markReadAction = "Oznacz jako przeczytane"

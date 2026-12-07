@@ -16,6 +16,7 @@ import pl.hejtownik.android.detail.guestSession
 import pl.hejtownik.android.detail.loggedInSession
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.messages.BubbleOfferState
+import pl.hejtownik.android.messages.notify.BubbleLink
 import pl.hejtownik.android.messages.FakeConversationRepository
 import pl.hejtownik.android.messages.MemoryMessagingState
 import pl.hejtownik.android.messages.MessagingAccessStore
@@ -97,6 +98,8 @@ class MessagingSettingsViewModelTest {
     private val cleanup = RecordingCleanup()
     private var system = SystemNotificationStatus()
     private var rechecks = 0
+    private var testBubblePosts = 0
+    private var testBubbleResult = true
 
     private fun viewModel(session: SessionManager, sdk: Int = 34) = MessagingSettingsViewModel(
         local = local,
@@ -107,6 +110,7 @@ class MessagingSettingsViewModelTest {
         cleanup = cleanup,
         recheck = { rechecks++ },
         readSystem = { system },
+        postTestBubble = { testBubblePosts++; testBubbleResult },
         appScope = CoroutineScope(dispatcher + SupervisorJob()).also { scopes += it },
         sdk = sdk,
     )
@@ -353,6 +357,38 @@ class MessagingSettingsViewModelTest {
         assertEquals(MessagingNotice.Cleared, vm.panel.notice)
         vm.setPollInterval(PollInterval.Half)
         assertEquals(MessagingNotice.None, vm.panel.notice)
+    }
+
+    @Test
+    fun theStatusNamesTheFirstMissingLinkOfTheChain() = runTest(dispatcher) {
+        system = SystemNotificationStatus(bubblesAllowed = false)
+        val vm = member()
+        assertEquals(BubbleLink.MessagesOff, vm.panel.bubbleLink)
+        vm.setMessagesEnabled(true)
+        advanceUntilIdle()
+        assertEquals(BubbleLink.BubblesSwitchOff, vm.panel.bubbleLink)
+        assertEquals(BubbleLink.PlatformTooOld, member(sdk = 28).panel.bubbleLink)
+    }
+
+    @Test
+    fun theTestBubbleIsPostedWithoutAnySettingAndReportsWhatHappened() = runTest(dispatcher) {
+        val vm = member()
+        vm.sendTestBubble()
+        assertEquals(1, testBubblePosts)
+        assertEquals(MessagingNotice.TestBubbleSent, vm.panel.notice)
+        testBubbleResult = false
+        vm.sendTestBubble()
+        assertEquals(MessagingNotice.TestBubbleNotPosted, vm.panel.notice)
+    }
+
+    @Test
+    fun theTestBubbleIsNotPostedWhereAChainLinkIsMissingAndNamesIt() = runTest(dispatcher) {
+        system = SystemNotificationStatus(appAllowed = false)
+        val vm = member()
+        vm.sendTestBubble()
+        assertEquals(0, testBubblePosts)
+        assertEquals(MessagingNotice.TestBubbleNotPosted, vm.panel.notice)
+        assertEquals(BubbleLink.NotificationsBlocked, vm.panel.testBubbleLink)
     }
 
     @Test

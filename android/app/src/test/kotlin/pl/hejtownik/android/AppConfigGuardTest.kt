@@ -937,7 +937,7 @@ class AppConfigGuardTest {
             .filter { "tools:node=\"remove\"" !in it.groupValues[2] }.map { it.groupValues[1] }.toSet()
 
         assertEquals(
-            setOf("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_EXTERNAL_STORAGE"),
+            setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_EXTERNAL_STORAGE"),
             declared,
             "the app's own permissions: the internet, the notifications and (Android 9 only) saving to the gallery (docs/release.md)",
         )

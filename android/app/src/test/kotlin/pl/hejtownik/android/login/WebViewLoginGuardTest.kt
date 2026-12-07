@@ -25,8 +25,21 @@ class WebViewLoginGuardTest {
     @Test
     fun theDriverLoadsOnlyTheAllowlistedLoginUrl() {
         val loads = Regex("""\bloadUrl\((.*)\)""").findAll(driver).map { it.groupValues[1].trim() }.toList()
-        assertEquals(listOf("loginUrl"), loads)
+        assertEquals(listOf("loginUrl, PrivacySignals.headers"), loads, "the one load carries the privacy signals")
         assertTrue(Regex("""if \(!WebLoginScripts\.isAllowedNavigation\(loginUrl\)\)""").containsMatchIn(driver), "the URL is checked before it is loaded")
+    }
+
+    @Test
+    fun everySubresourceOfThePageAndOfItsServiceWorkersGoesThroughTheRequestPolicy() {
+
+        val gate = Regex("""shouldInterceptRequest\(request: WebResourceRequest\): WebResourceResponse\? =\s*if \(LoginRequestPolicy\.isAllowed\(request\.url\.toString\(\)\)\) null else blockedResponse\(\)""")
+        assertEquals(1, gate.findAll(driver).count(), "the service worker client asks the policy")
+        val page = Regex("""shouldInterceptRequest\(view: WebView, request: WebResourceRequest\): WebResourceResponse\? =\s*if \(LoginRequestPolicy\.isAllowed\(request\.url\.toString\(\)\)\) null else blockedResponse\(\)""")
+        assertEquals(1, page.findAll(driver).count(), "the page's client asks the policy")
+        assertEquals(3, Regex("""shouldInterceptRequest""").findAll(driver).count(), "the two policy gates plus the pass-through that clear() hands back")
+        assertEquals(1, Regex("""shouldInterceptRequest\(request: WebResourceRequest\): WebResourceResponse\? = null""").findAll(driver).count(), "the only other interceptor lets everything through, in clear()")
+        assertTrue("setServiceWorkerClient" in driver, "service workers are covered")
+        assertTrue("WebResourceResponse(\"text/plain\", \"UTF-8\", 403," in driver, "a refused request gets an empty 403")
     }
 
     @Test

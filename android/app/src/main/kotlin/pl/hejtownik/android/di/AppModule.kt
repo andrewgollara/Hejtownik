@@ -441,6 +441,7 @@ val appModule: Module = module {
             local = get(), stateStore = get(), accessStore = get(), conversations = get(), sessionManager = get(), cleanup = get(),
             recheck = { get<MessagingCoordinator>().recheck() },
             readSystem = { get<NotificationSystem>().read() },
+            postTestBubble = { get<NotificationAdapter>().postTestBubble() },
             appScope = get(named(APPLICATION_SCOPE)),
         )
     }

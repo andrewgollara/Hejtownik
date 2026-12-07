@@ -80,6 +80,9 @@ class DataStoreLocalSettings private constructor(
 
         private val DynamicColor = booleanPreferencesKey("wallpaper_colors")
         private val PreviewsFromOtherSites = booleanPreferencesKey("previews_from_other_sites")
+        private val EmbedPolicyKey = stringPreferencesKey("embed_policy")
+        private val AnimatedAvatarsKey = booleanPreferencesKey("animated_avatars")
+        private val AnimatedImagesKey = stringPreferencesKey("animated_images")
         private val HomeView = stringPreferencesKey("home_view")
         private val FontSize = stringPreferencesKey("font_size")
         private val InterfaceSize = stringPreferencesKey("interface_size")
@@ -134,6 +137,9 @@ class DataStoreLocalSettings private constructor(
                 amoled = this[AmoledKey] ?: (this[Theme] == "amoled"),
                 dynamicColor = this[DynamicColor] ?: defaults.dynamicColor,
                 previewsFromOtherSites = this[PreviewsFromOtherSites] ?: defaults.previewsFromOtherSites,
+                embedPolicy = EmbedPolicy.fromStored(this[EmbedPolicyKey]),
+                animatedAvatars = this[AnimatedAvatarsKey] ?: defaults.animatedAvatars,
+                animatedImages = AnimatedImages.fromStored(this[AnimatedImagesKey]),
                 homeView = HomeChoice.fromStored(this[HomeView]),
                 fontSize = FontSizeChoice.fromStored(this[FontSize]),
                 interfaceSize = InterfaceSizeChoice.fromStored(this[InterfaceSize]),
@@ -179,6 +185,9 @@ class DataStoreLocalSettings private constructor(
             this[AmoledKey] = settings.amoled
             this[DynamicColor] = settings.dynamicColor
             this[PreviewsFromOtherSites] = settings.previewsFromOtherSites
+            this[EmbedPolicyKey] = settings.embedPolicy.stored
+            this[AnimatedAvatarsKey] = settings.animatedAvatars
+            this[AnimatedImagesKey] = settings.animatedImages.stored
             this[HomeView] = settings.homeView.stored
             this[FontSize] = settings.fontSize.stored
             this[InterfaceSize] = settings.interfaceSize.stored

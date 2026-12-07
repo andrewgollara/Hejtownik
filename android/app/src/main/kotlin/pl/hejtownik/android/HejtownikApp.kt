@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 import pl.hejtownik.android.di.debugModules
@@ -14,7 +15,9 @@ import pl.hejtownik.android.messages.ForegroundState
 import pl.hejtownik.android.messages.MessagingCoordinator
 import pl.hejtownik.android.messages.notify.NotificationChannels
 import pl.hejtownik.android.image.HttpsOnlyImageInterceptor
+import pl.hejtownik.android.image.liveAnimationInputs
 import pl.hejtownik.android.image.newAppImageLoader
+import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.core.auth.PlatformSecretStore
 
 class HejtownikApp : Application(), SingletonImageLoader.Factory {
@@ -33,5 +36,8 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
         koin.get<MessagingCoordinator>().start()
     }
 
-    override fun newImageLoader(context: PlatformContext): ImageLoader = newAppImageLoader(context)
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val store = GlobalContext.get().get<LocalSettingsStore>()
+        return newAppImageLoader(context, animation = liveAnimationInputs(this, store))
+    }
 }

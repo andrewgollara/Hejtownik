@@ -21,6 +21,7 @@ import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.settings.toDisplayScale
 import pl.hejtownik.android.ui.RootScreen
 import pl.hejtownik.android.ui.toThemeMode
+import pl.hejtownik.android.ui.media.LocalEmbedPolicy
 import pl.hejtownik.designsystem.component.LocalLoadPreviewsFromOtherSites
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
-            CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites) {
+            CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites, LocalEmbedPolicy provides settings.embedPolicy) {
                 HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look) {
                     RootScreen()
                 }

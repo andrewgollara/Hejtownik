@@ -14,6 +14,7 @@ import pl.hejtownik.core.model.AccountSettings
 import pl.hejtownik.core.model.DefaultPostType
 import pl.hejtownik.core.model.DefaultSort
 import pl.hejtownik.designsystem.icon.HejtoIcons
+import pl.hejtownik.android.settings.AnimatedImages
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -177,6 +178,13 @@ internal val AvatarShape.labelRes: Int
     @StringRes get() = when (this) {
         AvatarShape.Circle -> R.string.settings_avatar_shape_circle
         AvatarShape.Squircle -> R.string.settings_avatar_shape_squircle
+    }
+
+internal val AnimatedImages.labelRes: Int
+    @StringRes get() = when (this) {
+        AnimatedImages.Always -> R.string.settings_animated_images_always
+        AnimatedImages.WifiOnly -> R.string.settings_animated_images_wifi
+        AnimatedImages.Never -> R.string.settings_animated_images_never
     }
 
 internal val BannerSource.labelRes: Int

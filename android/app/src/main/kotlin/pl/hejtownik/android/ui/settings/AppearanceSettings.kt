@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import pl.hejtownik.android.R
 import pl.hejtownik.android.profile.ViewerAccount
+import pl.hejtownik.android.settings.AnimatedImages
 import pl.hejtownik.android.settings.BannerSource
 import pl.hejtownik.android.settings.FontSizeChoice
 import pl.hejtownik.android.settings.InterfaceSizeChoice
@@ -153,6 +154,28 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
             labels = AvatarShape.entries.map { stringResource(it.labelRes) },
             onSelect = actions.onAvatarShape,
             groupLabel = stringResource(R.string.settings_avatar_shape_label),
+        )
+    }
+    HejtoSwitchRow(
+        label = stringResource(R.string.settings_animated_avatars),
+        supportingText = stringResource(R.string.settings_animated_avatars_hint),
+        checked = local.animatedAvatars,
+        onCheckedChange = actions.onAnimatedAvatars,
+        icon = HejtoIcons.Person,
+        keywords = stringResource(R.string.settings_animated_avatars_keywords),
+    )
+    HejtoSettingsControlRow(
+        title = stringResource(R.string.settings_animated_images_label),
+        icon = HejtoIcons.Image,
+        supportingText = stringResource(R.string.settings_animated_images_hint),
+        keywords = stringResource(R.string.settings_animated_images_keywords),
+    ) {
+        SegmentedSetting(
+            choices = AnimatedImages.entries,
+            selected = local.animatedImages,
+            labels = AnimatedImages.entries.map { stringResource(it.labelRes) },
+            onSelect = actions.onAnimatedImages,
+            groupLabel = stringResource(R.string.settings_animated_images_label),
         )
     }
     HejtoSwitchRow(

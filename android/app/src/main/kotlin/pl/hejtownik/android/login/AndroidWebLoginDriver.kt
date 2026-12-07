@@ -4,7 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -15,8 +18,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import pl.hejtownik.core.api.PrivacySignals
 import pl.hejtownik.core.auth.WebLoginDriver
 import pl.hejtownik.core.auth.WebSignInOutcome
+import java.io.ByteArrayInputStream
 import kotlin.coroutines.resume
 
 class AndroidWebLoginDriver(private val contextProvider: () -> Context) : WebLoginDriver {
@@ -47,11 +52,19 @@ class AndroidWebLoginDriver(private val contextProvider: () -> Context) : WebLog
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !WebLoginScripts.isAllowedNavigation(request.url.toString())
 
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                if (LoginRequestPolicy.isAllowed(request.url.toString())) null else blockedResponse()
+
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 if (!WebLoginScripts.isAllowedNavigation(url)) view.stopLoading()
             }
         }
-        view.loadUrl(loginUrl)
+
+        ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
+            override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
+                if (LoginRequestPolicy.isAllowed(request.url.toString())) null else blockedResponse()
+        })
+        view.loadUrl(loginUrl, PrivacySignals.headers)
         val outcome = withTimeoutOrNull(TIMEOUT_MS) {
 
             var seen = "none"
@@ -91,6 +104,10 @@ class AndroidWebLoginDriver(private val contextProvider: () -> Context) : WebLog
     override suspend fun clear() {
         withContext(NonCancellable + Dispatchers.Main) {
             destroyView()
+
+            ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
+                override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? = null
+            })
             val cookies = CookieManager.getInstance()
             cookies.removeAllCookies(null)
             cookies.flush()
@@ -118,6 +135,8 @@ class AndroidWebLoginDriver(private val contextProvider: () -> Context) : WebLog
     private suspend fun evaluate(view: WebView, script: String): String = suspendCancellableCoroutine { cont ->
         view.evaluateJavascript(script) { raw -> if (cont.isActive) cont.resume(raw?.trim('"').orEmpty()) }
     }
+
+    private fun blockedResponse() = WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
     private companion object {
         const val POLL_MS = 500L

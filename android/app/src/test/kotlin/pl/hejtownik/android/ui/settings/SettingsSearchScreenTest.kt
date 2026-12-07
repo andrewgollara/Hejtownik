@@ -117,7 +117,7 @@ class SettingsSearchScreenTest {
         compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
         fold.performClick()
         compose.onNodeWithText("Dymki jak w Messengerze").assertDoesNotExist()
-        compose.onNode(hasContentDescription("Rozwiń") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Rozwiń") and hasClickAction() and hasText("Wiadomości")).performClick()
         compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
     }
 

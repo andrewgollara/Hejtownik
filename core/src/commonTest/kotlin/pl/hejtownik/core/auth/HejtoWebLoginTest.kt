@@ -95,6 +95,8 @@ class HejtoWebLoginTest {
             assertEquals("pl-PL", request.headers[HttpHeaders.AcceptLanguage], request.url.toString())
             assertEquals("application/json", request.headers[HttpHeaders.Accept], request.url.toString())
             assertNull(request.headers["X-Auth-Return-Redirect"], request.url.toString())
+            assertEquals("1", request.headers["Sec-GPC"], request.url.toString())
+            assertEquals("1", request.headers["DNT"], request.url.toString())
         }
     }
 

@@ -512,6 +512,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theAnimationChoicesAreLocalAndSendNothingToTheAccount() = runTest(dispatcher) {
+        val vm = viewModel(guestSession(dispatcher))
+        advanceUntilIdle()
+        vm.setAnimatedAvatars(false)
+        vm.setAnimatedImages(AnimatedImages.Never)
+        advanceUntilIdle()
+        assertEquals(LocalSettings(animatedAvatars = false, animatedImages = AnimatedImages.Never), local.settings.value)
+        assertEquals(emptyList(), account.updates, "nothing about them reaches the account")
+    }
+
+    @Test
     fun theLookIsLocalAndEveryPartOfItIsChangedAloneForAGuestToo() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
         advanceUntilIdle()

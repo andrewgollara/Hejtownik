@@ -32,6 +32,18 @@ class HejtoApiHeadersTest {
     }
 
     @Test
+    fun globalPrivacyControlAndDoNotTrackAreSentOnEveryRequestAnonymousOnesToo() = runTest {
+        val signedIn = apiOver(FakeTokenSource(token = "T1")) { respond("{}", HttpStatusCode.OK, jsonHeaders) }
+        signedIn.api.get("/posts", deserializer = JsonObject.serializer())
+        val anonymous = apiOver(FakeTokenSource(token = null)) { respond("{}", HttpStatusCode.OK, jsonHeaders) }
+        anonymous.api.get("/posts", deserializer = JsonObject.serializer(), authMode = AuthMode.None)
+        for (request in signedIn.requests + anonymous.requests) {
+            assertEquals("1", request.headers["Sec-GPC"])
+            assertEquals("1", request.headers["DNT"])
+        }
+    }
+
+    @Test
     fun ifAvailableSendsBearerOnlyWhenLoggedIn() = runTest {
         val loggedOut = apiOver(FakeTokenSource(token = null)) { respond("{}", HttpStatusCode.OK, jsonHeaders) }
         loggedOut.api.get("/posts", deserializer = JsonObject.serializer())

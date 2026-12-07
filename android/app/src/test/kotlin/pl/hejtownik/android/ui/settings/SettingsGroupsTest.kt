@@ -30,7 +30,7 @@ class SettingsGroupsTest {
     @Test
     fun aGuestSeesTheLocalGroupsAndOneInvitationToLogIn() {
         assertEquals(
-            listOf(SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.HejtoAccount, SettingsGroupIds.About),
+            listOf(SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.About),
             ids(SettingsUiState()),
         )
     }
@@ -39,7 +39,7 @@ class SettingsGroupsTest {
     fun aMemberSeesContentNotificationsMessagesAndTheAccountBetweenTheLocalGroupsAndTheAbout() {
         assertEquals(
             listOf(
-                SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Content, SettingsGroupIds.Notifications,
+                SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.Content, SettingsGroupIds.Notifications,
                 SettingsGroupIds.Messages, SettingsGroupIds.Account, SettingsGroupIds.About,
             ),
             ids(member),
@@ -70,7 +70,7 @@ class SettingsGroupsTest {
         for (state in listOf(loading, failed)) {
             assertEquals(
                 listOf(
-                    SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.HejtoAccount, SettingsGroupIds.Messages,
+                    SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.Messages,
                     SettingsGroupIds.Account, SettingsGroupIds.About,
                 ),
                 ids(state),

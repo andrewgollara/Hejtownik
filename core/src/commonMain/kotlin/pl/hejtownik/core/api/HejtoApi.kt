@@ -298,6 +298,7 @@ class HejtoApi(
         header(HttpHeaders.UserAgent, userAgent)
         header(HttpHeaders.Accept, "application/json")
         header(HttpHeaders.AcceptLanguage, "pl-PL")
+        privacySignals()
         if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
         if (jsonBody != null) {
             contentType(ContentType.Application.Json)

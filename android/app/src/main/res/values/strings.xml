@@ -566,6 +566,9 @@
     <string name="media_embed_label_tiktok">Odtwarzacz TikTok</string>
     <string name="media_embed_label_vimeo">Odtwarzacz Vimeo</string>
     <string name="media_embed_error">Nie udało się wczytać odtwarzacza.</string>
+    <string name="media_embed_ask_title">Odtworzyć film z zewnętrznego serwisu (%1$s)?</string>
+    <string name="media_embed_ask_body">Odtwarzacz wczyta stronę tego serwisu, która może zapisywać pliki cookie i zbierać dane o oglądaniu. Aplikacja czyści je po użyciu. Możesz zamiast tego otworzyć link w przeglądarce.</string>
+    <string name="media_embed_ask_play">Odtwórz</string>
     <string name="media_open_external">Otwórz w przeglądarce</string>
 
     <string name="settings_open">Ustawienia</string>
@@ -649,6 +652,15 @@
     <string name="settings_avatar_shape_hint">W kartach, komentarzach i menu.</string>
     <string name="settings_avatar_shape_circle">Koło</string>
     <string name="settings_avatar_shape_squircle">Zaokrąglony kwadrat</string>
+    <string name="settings_animated_avatars">Ruchome awatary</string>
+    <string name="settings_animated_avatars_hint">Awatary GIF się ruszają. Wyłączone: pierwsza klatka, taniej dla baterii i transferu.</string>
+    <string name="settings_animated_avatars_keywords">awatary ruchome animowane gif animacja zdjęcie profilowe</string>
+    <string name="settings_animated_images_label">Ruchome obrazki (GIF)</string>
+    <string name="settings_animated_images_hint">GIF-y w wpisach i komentarzach. „Tylko Wi-Fi” działa w sieci bez limitu; poza nią pierwsza klatka.</string>
+    <string name="settings_animated_images_keywords">gify gif animacje ruchome obrazki animowane wifi bateria</string>
+    <string name="settings_animated_images_always">Zawsze</string>
+    <string name="settings_animated_images_wifi">Tylko Wi-Fi</string>
+    <string name="settings_animated_images_never">Wcale</string>
     <string name="settings_show_counters">Liczniki polubień i komentarzy</string>
     <string name="settings_show_counters_hint">Liczby przy piorunie i komentarzach.</string>
     <string name="settings_show_rank_badges">Rangi autorów</string>
@@ -673,6 +685,29 @@
     <string name="settings_look_preview_time">2 godz. temu</string>
     <string name="settings_look_reset">Przywróć domyślny wygląd</string>
     <string name="settings_look_reset_hint">Motyw i strona główna zostają bez zmian.</string>
+
+    <string name="settings_section_tracking">Prywatność i śledzenie</string>
+    <string name="settings_privacy_intro">Hejto ma na stronie zewnętrznych partnerów reklamowych. Ta aplikacja ich nie ładuje; poniżej co robi i gdzie zgłosić sprzeciw.</string>
+    <string name="settings_privacy_sub_embeds">Filmy z innych serwisów</string>
+    <string name="settings_privacy_embeds">Osadzenia z zewnątrz</string>
+    <string name="settings_privacy_embeds_hint">Odtwarzacz to strona serwisu z cookies. Inne linki otwierają się tylko jako link.</string>
+    <string name="settings_privacy_embeds_ask">Zawsze pytaj</string>
+    <string name="settings_privacy_embeds_always">Zawsze odtwarzaj</string>
+    <string name="settings_privacy_embeds_never">Nigdy</string>
+    <string name="settings_privacy_sub_signals">Sygnały prywatności</string>
+    <string name="settings_privacy_signals_note">Przy każdym połączeniu aplikacja wysyła nagłówki Sec-GPC: 1 (Global Privacy Control) i DNT: 1 („nie śledź”). To prośba, którą serwis może zignorować, a nie gwarancja. Nie da się ich wyłączyć.</string>
+    <string name="settings_privacy_login_note">Logowanie przez okno przeglądarki ładuje wyłącznie hejto.pl (i weryfikację bota Cloudflare). Blokada obejmuje zasoby HTTP(S), ramki i service workery, ale nie widzi połączeń WebSocket. Zablokowane są skrypty reklamowe i analityczne partnerów strony.</string>
+    <string name="settings_privacy_sub_card">Co robi aplikacja</string>
+    <string name="settings_privacy_card_does">Robi: pobiera treści z serwerów hejto.pl i pokazuje je w Twoim telefonie; zapamiętuje ustawienia tylko na tym telefonie; wysyła Sec-GPC i DNT; blokuje trackery w oknie logowania; pyta przed uruchomieniem zewnętrznego odtwarzacza.</string>
+    <string name="settings_privacy_card_not">Nie robi: nie zawiera żadnej biblioteki reklamowej ani analitycznej, nie wysyła o Tobie nic do twórcy aplikacji ani do reklamodawców, nie zbiera identyfikatora reklamowego. Nie wpływa na to, co hejto.pl robi na własnych serwerach i na swojej stronie internetowej.</string>
+    <string name="settings_privacy_sub_optout">Sprzeciw i rezygnacja</string>
+    <string name="settings_privacy_optout_google">Ustawienia reklam Google</string>
+    <string name="settings_privacy_optout_nai">NAI: rezygnacja z reklam opartych na zainteresowaniach</string>
+    <string name="settings_privacy_optout_yoc">Your Online Choices (Europa)</string>
+    <string name="settings_privacy_rodo">Wzór sprzeciwu (RODO)</string>
+    <string name="settings_privacy_rodo_hint">Szkic maila: aplikacja niczego nie wysyła. Adres z polityki hejto.pl wpiszesz sam.</string>
+    <string name="settings_privacy_rodo_subject">Sprzeciw wobec przetwarzania danych osobowych (art. 21 RODO)</string>
+    <string name="settings_privacy_rodo_body">Dzień dobry,\n\nna podstawie art. 21 RODO wnoszę sprzeciw wobec przetwarzania moich danych osobowych w celach reklamowych, analitycznych i profilowania, w tym przez Państwa partnerów zewnętrznych. Proszę o potwierdzenie zaprzestania takiego przetwarzania oraz o informację, którym podmiotom moje dane zostały udostępnione (art. 15 RODO).\n\nNazwa użytkownika na hejto.pl: \n\nZ poważaniem</string>
     <string name="settings_section_privacy">Linki i prywatność</string>
     <string name="settings_previews_other_sites">Podglądy z innych stron</string>
     <string name="settings_previews_other_sites_hint">Obrazki i ikony z innych stron niż Hejto i serwisy wideo.</string>
@@ -1102,6 +1137,7 @@
     <string name="notify_me">Ty</string>
 
     <string name="notify_shortcut_label">Rozmowa</string>
+    <string name="notify_test_bubble_line">Testowy dymek: jeśli go widzisz, dymki działają</string>
     <string name="notify_action_reply">Odpowiedz</string>
     <string name="notify_action_reply_hint">Twoja odpowiedź</string>
     <string name="notify_action_mark_read">Oznacz jako przeczytane</string>
@@ -1112,6 +1148,8 @@
     <string name="notify_not_confirmed_with">Nie wiadomo, czy wysłano: %1$s</string>
     <string name="notify_shortcut_disabled">Ta rozmowa jest niedostępna</string>
 
+    <string name="bubble_test_title">Testowy dymek</string>
+    <string name="bubble_test_body">Ten dymek jest lokalny: nie pobrano żadnej wiadomości i nic nie wysłano. Skoro go widzisz, dymki działają.</string>
     <string name="bubble_offer_title">Pokazywać nowe wiadomości jako dymki?</string>
     <string name="bubble_offer_body">Dymek to mały znacznik rozmowy, który unosi się nad każdą aplikacją, także podczas udostępniania ekranu. Widać w nim, że ktoś do Ciebie napisał, a po rozwinięciu treść rozmowy. Możesz to w każdej chwili zmienić w ustawieniach.</string>
     <string name="bubble_offer_yes">Tak, włącz dymki</string>
@@ -1166,6 +1204,18 @@
     <string name="settings_messages_bubbles_hint">Nowa rozmowa unosi się nad aplikacjami. Najpierw wyjaśnimy, co widać w dymku.</string>
     <string name="settings_messages_bubbles_unavailable_hint">Dymki są dostępne od Androida 11.</string>
     <string name="settings_messages_bubbles_system_off_hint">Dymki są wyłączone w systemie. Włączysz je w ustawieniach Androida.</string>
+    <string name="settings_bubble_link_ready">Wszystko włączone. Dymek pojawi się przy kolejnej nowej wiadomości, gdy aplikacja nie jest na ekranie.</string>
+    <string name="settings_bubble_link_messages_off">Brakuje: włącz powiadomienia o wiadomościach powyżej. Dymki pojawiają się tylko po nowej wiadomości.</string>
+    <string name="settings_bubble_link_switch_off">Brakuje: włącz przełącznik „Dymki jak w Messengerze”.</string>
+    <string name="settings_bubble_link_notifications_blocked">W Androidzie powiadomienia z tej aplikacji są wyłączone, więc dymek się nie pojawi.</string>
+    <string name="settings_bubble_link_channel_off">W Androidzie kanał „Wiadomości” jest wyłączony, więc dymek się nie pojawi.</string>
+    <string name="settings_bubble_link_system_off">W Androidzie dymki dla tej aplikacji są wyłączone.</string>
+    <string name="settings_bubble_link_selected_only">W Androidzie dymki są włączone tylko dla wybranych rozmów, więc aplikacja nie może ich sama pokazać. Wybierz „Wszystkie rozmowy mogą być dymkami”.</string>
+    <string name="settings_messages_bubbles_test">Wyślij testowy dymek</string>
+    <string name="settings_messages_bubbles_test_hint">Lokalne powiadomienie, bez sieci i bez żadnej wiadomości.</string>
+    <string name="settings_messages_bubbles_test_sent">Wysłano. Jeśli nie widzisz dymka, rozwiń powiadomienie i dotknij ikony dymka, a potem sprawdź ustawienia systemu.</string>
+    <string name="settings_messages_bubbles_test_failed">Nie wysłano testowego dymka.</string>
+    <string name="settings_messages_bubbles_howto">Jak włączyć dymki w telefonie: Ustawienia, Powiadomienia, Ustawienia zaawansowane, Wyskakujące dymki (Samsung) lub Ustawienia, Aplikacje, Hejtownik, Powiadomienia, Dymki (inne telefony). Wybierz „Wszystkie rozmowy mogą być dymkami”.</string>
     <string name="settings_messages_bubbles_open_system">Ustawienia dymków w systemie</string>
     <string name="settings_messages_sub_system">Ustawienia systemu</string>
     <string name="settings_messages_system_app">Powiadomienia aplikacji w systemie</string>

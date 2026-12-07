@@ -169,7 +169,7 @@ private fun EmbedUnavailable(onRetry: () -> Unit, onOpenExternal: () -> Unit, mo
     }
 }
 
-private fun EmbedProvider.labelRes(): Int = when (this) {
+internal fun EmbedProvider.labelRes(): Int = when (this) {
     EmbedProvider.YouTube -> R.string.media_embed_label_youtube
     EmbedProvider.Streamable -> R.string.media_embed_label_streamable
     EmbedProvider.TikTok -> R.string.media_embed_label_tiktok

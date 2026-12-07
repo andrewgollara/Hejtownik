@@ -19,7 +19,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import pl.hejtownik.android.messages.notify.TEST_BUBBLE_CONVERSATION
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.android.ext.android.inject
 import pl.hejtownik.android.messages.BubbleOffer
@@ -46,6 +52,7 @@ import pl.hejtownik.android.ui.messages.SecureMessagesWindow
 import pl.hejtownik.android.ui.toThemeMode
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
+import pl.hejtownik.android.ui.media.LocalEmbedPolicy
 import pl.hejtownik.designsystem.component.LocalLoadPreviewsFromOtherSites
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
@@ -76,7 +83,7 @@ class ConversationActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
-            CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites) {
+            CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites, LocalEmbedPolicy provides settings.embedPolicy) {
                 HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Content(conversation, fromNotification)
@@ -88,6 +95,11 @@ class ConversationActivity : ComponentActivity() {
 
     @Composable
     private fun Content(conversation: String?, fromNotification: Boolean) {
+
+        if (conversation == TEST_BUBBLE_CONVERSATION) {
+            TestBubbleContent()
+            return
+        }
         val session by sessions.state.collectAsStateWithLifecycle()
         val persisted by messagingState.state.collectAsStateWithLifecycle()
 
@@ -115,6 +127,14 @@ class ConversationActivity : ComponentActivity() {
                     NotFoundPanel(message = stringResource(R.string.messages_problem_missing), backLabel = stringResource(R.string.detail_back), onBack = ::finish)
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun TestBubbleContent() {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text(stringResource(R.string.bubble_test_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.bubble_test_body), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
         }
     }
 

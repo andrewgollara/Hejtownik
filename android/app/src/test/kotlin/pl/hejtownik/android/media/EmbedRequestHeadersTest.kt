@@ -8,13 +8,13 @@ class EmbedRequestHeadersTest {
 
     @Test
     fun youtubeIsToldWhichAppAsksForItsPlayer() {
-        assertEquals(mapOf("Referer" to "https://pl.hejtownik.app"), embedRequestHeaders(EmbedProvider.YouTube))
+        assertEquals(mapOf("Referer" to "https://pl.hejtownik.app", "Sec-GPC" to "1", "DNT" to "1"), embedRequestHeaders(EmbedProvider.YouTube))
     }
 
     @Test
-    fun theOtherProvidersGetNoHeaderAtAll() {
+    fun theOtherProvidersGetOnlyThePrivacySignals() {
         for (provider in EmbedProvider.entries.filter { it != EmbedProvider.YouTube }) {
-            assertEquals(emptyMap(), embedRequestHeaders(provider), provider.name)
+            assertEquals(mapOf("Sec-GPC" to "1", "DNT" to "1"), embedRequestHeaders(provider), provider.name)
         }
     }
 }

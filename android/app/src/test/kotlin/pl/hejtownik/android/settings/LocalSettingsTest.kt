@@ -381,6 +381,32 @@ class LocalSettingsTest {
     }
 
     @Test
+    fun theEmbedChoiceSurvivesARestartAndAnUnknownWordAsksAgain() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(embedPolicy = EmbedPolicy.Never) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("embed_policy")] == "never" } }
+        first.close()
+        assertEquals(EmbedPolicy.Never, openOver(disk).store.settings.value.embedPolicy)
+        disk.edit { it[stringPreferencesKey("embed_policy")] = "from-the-future" }
+        assertEquals(EmbedPolicy.Ask, openOver(disk).store.settings.value.embedPolicy)
+    }
+
+    @Test
+    fun theAnimationChoicesSurviveARestartAndAnUnknownWordMovesEverything() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(animatedAvatars = false, animatedImages = AnimatedImages.WifiOnly) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("animated_images")] == "wifi" } }
+        first.close()
+        val reopened = openOver(disk).store.settings.value
+        assertFalse(reopened.animatedAvatars)
+        assertEquals(AnimatedImages.WifiOnly, reopened.animatedImages)
+        disk.edit { it[stringPreferencesKey("animated_images")] = "from-the-future" }
+        assertEquals(AnimatedImages.Always, openOver(disk).store.settings.value.animatedImages)
+    }
+
+    @Test
     fun aFileWrittenByTheOldVersionWithTheOldKeyReadsAsTheHejtoPaletteAndKeepsTheRest() = runBlocking {
 
         val disk = InMemoryPreferences()

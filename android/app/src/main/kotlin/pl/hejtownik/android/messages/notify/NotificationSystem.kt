@@ -8,6 +8,7 @@ data class SystemNotificationStatus(
     val messagesChannelOn: Boolean = true,
     val repliesChannelOn: Boolean = true,
     val bubblesAllowed: Boolean? = null,
+    val bubblesSelectedOnly: Boolean = false,
 )
 
 class NotificationSystem(context: Context, private val ensureChannels: () -> Unit = {}) {
@@ -23,6 +24,7 @@ class NotificationSystem(context: Context, private val ensureChannels: () -> Uni
             messagesChannelOn = channelOn(manager, NotificationIds.CHANNEL_MESSAGES),
             repliesChannelOn = channelOn(manager, NotificationIds.CHANNEL_REPLIES),
             bubblesAllowed = bubbles.allowed(),
+            bubblesSelectedOnly = bubbles.selectedOnly(),
         )
     }
 

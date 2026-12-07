@@ -50,6 +50,8 @@ internal object SettingsGroupIds {
     const val Appearance = "appearance"
     const val Behaviour = "behaviour"
 
+    const val Privacy = "privacy"
+
     const val HejtoAccount = "hejto_account"
     const val Content = "content"
     const val Notifications = "notifications"
@@ -87,6 +89,7 @@ internal class SettingsDialogRequests(
 internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = buildList {
     add(appearanceGroup(scope))
     add(behaviourGroup(scope))
+    add(privacyGroup(scope))
     when (scope.state.account) {
         AccountPanel.Guest, AccountPanel.Loading, is AccountPanel.Failed -> add(hejtoAccountGroup(scope))
         is AccountPanel.Ready -> {

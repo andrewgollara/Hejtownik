@@ -2,6 +2,7 @@ package pl.hejtownik.android.messages.notify
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ShortcutCleanupTest {
@@ -38,6 +39,16 @@ class ShortcutCleanupTest {
     }
 
     private fun ref(id: String, at: Long = 1, pinned: Boolean = false) = ShortcutRef(id, at, pinned)
+
+    @Test
+    fun theTestBubblesShortcutIsRemovedLikeAnyOther() {
+        val spec = assertNotNull(buildTestBubbleSpec(34, TestNotifyStrings)).shortcut
+        val store = FakeShortcutStore()
+        ShortcutPolicy.pushWithPrune(store, assertNotNull(spec))
+        assertEquals(listOf("conv:$TEST_BUBBLE_CONVERSATION"), store.shortcuts.map { it.id })
+        ShortcutCleanup.run(store)
+        assertTrue(store.shortcuts.isEmpty(), "logout and \"Wyczyść\" leave no trace of the test bubble")
+    }
 
     @Test
     fun everyConversationShortcutIsRemovedWhateverItsKindAndNothingButAPinnedOneIsLeft() {

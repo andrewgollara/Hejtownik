@@ -20,6 +20,8 @@ import pl.hejtownik.android.messages.MessagingAccessStore
 import pl.hejtownik.android.messages.MessagingCleanup
 import pl.hejtownik.android.messages.MessagingState
 import pl.hejtownik.android.messages.MessagingStateStore
+import pl.hejtownik.android.messages.notify.BubbleDiagnosis
+import pl.hejtownik.android.messages.notify.BubbleLink
 import pl.hejtownik.android.messages.notify.BubblePolicy
 import pl.hejtownik.android.messages.notify.SystemNotificationStatus
 import pl.hejtownik.android.ui.messages.ConsentInputs
@@ -45,6 +47,10 @@ sealed interface MessagingNotice {
     data object TooSoon : MessagingNotice
 
     data object Cleared : MessagingNotice
+
+    data object TestBubbleSent : MessagingNotice
+
+    data object TestBubbleNotPosted : MessagingNotice
 }
 
 data class MessagingPanel(
@@ -74,6 +80,10 @@ data class MessagingPanel(
 
     val repliesChannelOff: Boolean get() = system.appAllowed && !system.repliesChannelOn
 
+    val bubbleLink: BubbleLink get() = if (!bubblesAvailable) BubbleLink.PlatformTooOld else BubbleDiagnosis.firstMissing(BubblePolicy.MIN_SDK, settings, system)
+
+    val testBubbleLink: BubbleLink get() = if (!bubblesAvailable) BubbleLink.PlatformTooOld else BubbleDiagnosis.firstMissingForTest(BubblePolicy.MIN_SDK, system)
+
     val bubbleSystemNote: BubbleOfferState get() = BubbleOffer.stateFor(settings.bubblesEnabled, system.bubblesAllowed)
 }
 
@@ -87,6 +97,8 @@ class MessagingSettingsViewModel(
 
     private val recheck: () -> Unit,
     private val readSystem: () -> SystemNotificationStatus,
+
+    private val postTestBubble: () -> Boolean = { false },
 
     private val appScope: CoroutineScope,
     private val sdk: Int = Build.VERSION.SDK_INT,
@@ -191,6 +203,13 @@ class MessagingSettingsViewModel(
         val settings = local.settings.value.messaging
         val ask = BubbleOffer.shouldOffer(sdk, settings.bubblesEnabled, stateStore.state.value.bubbleOffered, BubbleOfferTrigger.Settings)
         if (ask) _state.update { it.copy(offer = BubbleOfferState.Asking, notice = MessagingNotice.None, system = readSystem()) }
+    }
+
+    fun sendTestBubble() {
+        val system = readSystem()
+        _state.update { it.copy(system = system) }
+        val posted = _state.value.testBubbleLink == BubbleLink.Ready && postTestBubble()
+        _state.update { it.copy(notice = if (posted) MessagingNotice.TestBubbleSent else MessagingNotice.TestBubbleNotPosted) }
     }
 
     fun answerBubbleOffer(yes: Boolean) {

@@ -14,6 +14,7 @@ class ResourceNotifyStrings(context: Context) : NotifyStrings {
     override val newReplies: String get() = appContext.getString(R.string.notify_new_replies)
 
     override val shortcutLabel: String get() = appContext.getString(R.string.notify_shortcut_label)
+    override val testBubbleLine: String get() = appContext.getString(R.string.notify_test_bubble_line)
     override val replyAction: String get() = appContext.getString(R.string.notify_action_reply)
     override val replyInputLabel: String get() = appContext.getString(R.string.notify_action_reply_hint)
     override val markReadAction: String get() = appContext.getString(R.string.notify_action_mark_read)
