@@ -92,7 +92,7 @@ internal class HejtoEngagedPeopleRepository(
         fun add(name: String) {
             val key = name.lowercase()
 
-            if (USERNAME.matches(name) && key !in excluded) found.putIfAbsent(key, name)
+            if (USERNAME.matches(name) && key !in excluded && key !in found) found[key] = name
         }
 
         fun names(): List<String> = found.values.toList()
