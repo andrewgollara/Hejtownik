@@ -178,7 +178,7 @@ class MainDrawerTest {
     @Test
     fun theLoreLibraryIsNotInTheDrawerAnyMoreItLivesInTheEliteOptions() {
         val names = (allEntries + drawerPinnedSection.entries).map { it.target.toString() }
-        assertEquals(emptyList(), names.filter { "Lore" in it }, "backlog 106: the lore library is behind the elite options")
+        assertEquals(emptyList(), names.filter { "Lore" in it }, "the lore library is behind the elite options")
     }
 
     @Test
