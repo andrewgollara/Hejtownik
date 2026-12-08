@@ -118,6 +118,8 @@ class SettingsViewModel(
 
     fun setAnimatedImages(choice: AnimatedImages) = local.update { it.copy(animatedImages = choice) }
 
+    fun setSheepThrobbers(on: Boolean) = local.update { it.copy(sheepThrobbers = on) }
+
     fun setEmbedPolicy(policy: EmbedPolicy) = local.update { it.copy(embedPolicy = policy) }
 
     fun setHomeView(choice: HomeChoice) = local.update { it.copy(homeView = choice) }

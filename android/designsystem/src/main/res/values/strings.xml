@@ -60,6 +60,8 @@
     <string name="ds_password_hide">Ukryj hasło</string>
     <string name="ds_brand_mark">Hejtownik</string>
 
+    <string name="ds_sheep">Tańcząca owca</string>
+
     <string name="ds_like_state_liked">Piorun dodany, %1$s</string>
     <string name="ds_like_state_not_liked">Bez pioruna, %1$s</string>
 

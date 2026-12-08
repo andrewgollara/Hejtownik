@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import pl.hejtownik.android.R
 import pl.hejtownik.android.comment.CommentComposerUiState
 import pl.hejtownik.android.comment.ComposerMode
+import pl.hejtownik.android.ui.messages.PickedPictures
 import pl.hejtownik.android.ui.owncontent.messageRes
 import pl.hejtownik.designsystem.component.HejtoCommentField
 import pl.hejtownik.designsystem.component.HejtoCommentPrompt
@@ -42,6 +43,11 @@ fun CommentBar(
     onSelectionChange: (Int, Int) -> Unit = { _, _ -> },
     initialPreviewing: Boolean = false,
     onPreviewingChange: (Boolean) -> Unit = {},
+
+    pictures: PickedPictures? = null,
+    onPickImages: () -> Unit = {},
+    onRemoveImage: (Int) -> Unit = {},
+    onRemoveKeptImage: (String) -> Unit = {},
 ) {
     when (state.mode) {
         ComposerMode.LoginRequired -> HejtoCommentPrompt(
@@ -53,7 +59,7 @@ fun CommentBar(
             text = stringResource(R.string.comment_bar_disabled),
             modifier = modifier,
         )
-        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, initialSelection, onSelectionChange, initialPreviewing, onPreviewingChange, modifier)
+        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, initialSelection, onSelectionChange, initialPreviewing, onPreviewingChange, pictures, onPickImages, onRemoveImage, onRemoveKeptImage, modifier)
     }
 }
 
@@ -68,6 +74,10 @@ private fun WritingBar(
     onSelectionChange: (Int, Int) -> Unit,
     initialPreviewing: Boolean,
     onPreviewingChange: (Boolean) -> Unit,
+    pictures: PickedPictures?,
+    onPickImages: () -> Unit,
+    onRemoveImage: (Int) -> Unit,
+    onRemoveKeptImage: (String) -> Unit,
     modifier: Modifier,
 ) {
     val textState = remember {
@@ -125,7 +135,12 @@ private fun WritingBar(
             color = androidx.compose.material3.MaterialTheme.colorScheme.error,
         )
     }
+    state.imageProblem?.let { CommentImageProblemLine(it, onRetry = onSend) }
+    CommentPicturesStrip(state, pictures, onRemoveImage, onRemoveKeptImage)
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+    CommentAttachButton(enabled = state.canAttachMore, onClick = onPickImages)
     HejtoCommentField(
+        modifier = Modifier.weight(1f),
         textState = textState,
         onSend = onSend,
         canSend = state.canSend,
@@ -145,6 +160,7 @@ private fun WritingBar(
         fieldModifier = Modifier.markupShortcuts(editor),
         inputTransformation = editor.inputTransformation,
     )
+    }
     MarkupLinkDialog(editor)
     }
 }

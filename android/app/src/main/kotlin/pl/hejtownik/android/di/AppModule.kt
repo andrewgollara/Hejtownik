@@ -288,6 +288,7 @@ val appModule: Module = module {
             interactions = get(),
             savedState = get(),
             persist = get(),
+            reader = get(),
         )
     }
 

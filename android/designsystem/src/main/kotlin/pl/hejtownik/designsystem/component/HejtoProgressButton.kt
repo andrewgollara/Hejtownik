@@ -3,9 +3,11 @@
 package pl.hejtownik.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,7 +62,14 @@ fun HejtoProgressButton(
         ) {
             if (loading) {
 
-                LoadingIndicator(modifier = Modifier.size(24.dp), color = LocalContentColor.current)
+                if (LocalSheepThrobbers.current) {
+
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        HejtoSheep(Modifier.requiredSize(24.dp * SheepMetrics.ThrobberScale), size = 24.dp * SheepMetrics.ThrobberScale)
+                    }
+                } else {
+                    LoadingIndicator(modifier = Modifier.size(24.dp), color = LocalContentColor.current)
+                }
             }
             Text(text)
         }

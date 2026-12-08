@@ -179,6 +179,14 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         )
     }
     HejtoSwitchRow(
+        label = stringResource(R.string.settings_sheep_throbbers),
+        supportingText = stringResource(R.string.settings_sheep_throbbers_hint),
+        checked = local.sheepThrobbers,
+        onCheckedChange = actions.onSheepThrobbers,
+        icon = HejtoIcons.Star,
+        keywords = stringResource(R.string.settings_sheep_throbbers_keywords),
+    )
+    HejtoSwitchRow(
         label = stringResource(R.string.settings_show_counters),
         supportingText = stringResource(R.string.settings_show_counters_hint),
         checked = local.look.showCounters,

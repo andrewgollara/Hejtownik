@@ -72,7 +72,14 @@ interface PostRepository {
 
     suspend fun editPost(slug: String, post: NewPost): ApiResult<Unit>
 
-    suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String? = null, imageUuids: List<String> = emptyList()): ApiResult<Unit>
+    suspend fun editComment(
+        slug: String,
+        commentUuid: String,
+        content: String,
+        parent: String? = null,
+        imageUuids: List<String> = emptyList(),
+        replaceImages: Boolean = false,
+    ): ApiResult<Unit>
 
     suspend fun deletePost(slug: String): ApiResult<Unit>
 
@@ -197,12 +204,19 @@ internal class HejtoPostRepository(private val api: HejtoApi) : PostRepository {
         return api.callNoContent(HttpMethod.Put, path, jsonBody = post.toJson(), authMode = AuthMode.Required)
     }
 
-    override suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String?, imageUuids: List<String>): ApiResult<Unit> {
+    override suspend fun editComment(
+        slug: String,
+        commentUuid: String,
+        content: String,
+        parent: String?,
+        imageUuids: List<String>,
+        replaceImages: Boolean,
+    ): ApiResult<Unit> {
         val path = apiPath("posts", slug, "comments", commentUuid) ?: return PATH_REJECTED
-        if (content.isBlank()) return ApiResult.Err(ApiError.Validation("the comment text is empty"))
+        if (content.isBlank() && imageUuids.isEmpty()) return ApiResult.Err(ApiError.Validation("the comment text is empty"))
         val body = buildJsonObject {
             put("content", content)
-            if (imageUuids.isNotEmpty()) put("images", imagesJson(imageUuids))
+            if (imageUuids.isNotEmpty() || replaceImages) put("images", imagesJson(imageUuids))
             parent?.takeIf { it.isNotBlank() }?.let { put("parent", it) }
         }
         return api.callNoContent(HttpMethod.Put, path, jsonBody = body, authMode = AuthMode.Required)

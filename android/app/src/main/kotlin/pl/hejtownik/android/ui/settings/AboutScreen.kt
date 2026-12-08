@@ -28,7 +28,7 @@ import pl.hejtownik.android.settings.PRIVACY_POLICY_URL
 import pl.hejtownik.android.settings.REPOSITORY_URL
 import pl.hejtownik.android.settings.appVersionOf
 import pl.hejtownik.android.ui.ShellSnackbarHost
-import pl.hejtownik.designsystem.component.HejtoBrandMark
+import pl.hejtownik.designsystem.component.HejtoSheepHero
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoSettingsChevron
 import pl.hejtownik.designsystem.component.HejtoSettingsExternalMark
@@ -73,7 +73,7 @@ fun AboutContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HejtoBrandMark()
+                HejtoSheepHero()
                 Text(text = stringResource(R.string.about_name), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     text = stringResource(R.string.about_version, version.name, version.code.toString()),

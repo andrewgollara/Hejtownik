@@ -1,6 +1,7 @@
 package pl.hejtownik.android.screenshots
 
 import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onRoot
 import org.junit.Rule
 import org.junit.rules.RuleChain
@@ -36,11 +47,13 @@ import pl.hejtownik.android.ui.LoginContent
 import pl.hejtownik.android.ui.MainDrawerSheet
 import pl.hejtownik.android.ui.detail.CommentBar
 import pl.hejtownik.android.ui.detail.PostDetailContent
+import pl.hejtownik.android.ui.settings.AboutContent
 import pl.hejtownik.android.ui.settings.SettingsActions
 import pl.hejtownik.android.ui.settings.SettingsContent
 import pl.hejtownik.core.model.AccountSettings
 import pl.hejtownik.core.model.DefaultSort
 import pl.hejtownik.designsystem.component.HejtoPostCard
+import pl.hejtownik.designsystem.component.drawStillSheep
 import pl.hejtownik.designsystem.component.PostCardUi
 import pl.hejtownik.designsystem.component.sampleCardPosts
 import pl.hejtownik.designsystem.component.sampleComments
@@ -65,6 +78,8 @@ class KeyScreensScreenshotTest {
     private fun capture(name: String, mode: ThemeMode, content: @Composable () -> Unit) {
         compose.setContent { HejtownikTheme(themeMode = mode, dynamicColor = false) { Surface(content = content) } }
         compose.waitForIdle()
+
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
         compose.onRoot().shoot("$name-${if (mode == ThemeMode.Dark) "dark" else "light"}")
     }
 
@@ -80,11 +95,41 @@ class KeyScreensScreenshotTest {
     @Test
     fun postScreenDark() = capture("post-screen", ThemeMode.Dark) { PostScreen() }
 
-    @Test
-    fun loginLight() = capture("login", ThemeMode.Light) { Login() }
+    private fun removeAnimations() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
 
     @Test
-    fun loginDark() = capture("login", ThemeMode.Dark) { Login() }
+    fun loginLight() { removeAnimations(); capture("login", ThemeMode.Light) { Login() } }
+
+    @Test
+    fun loginDark() { removeAnimations(); capture("login", ThemeMode.Dark) { Login() } }
+
+    @Test
+    fun aboutLight() { removeAnimations(); capture("about", ThemeMode.Light) { About() } }
+
+    @Test
+    fun aboutDark() { removeAnimations(); capture("about", ThemeMode.Dark) { About() } }
+
+    private fun sheepStill(name: String, background: Color) {
+        val side = 600
+        val image = ImageBitmap(side, side)
+        CanvasDrawScope().draw(Density(3f), LayoutDirection.Ltr, Canvas(image), Size(side.toFloat(), side.toFloat())) {
+            drawRect(background)
+            drawStillSheep(side.toFloat())
+        }
+        image.asAndroidBitmap().captureRoboImage(
+            filePath = "$GoldenDir/$name.png",
+            roborazziOptions = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f)),
+        )
+    }
+
+    @Test
+    fun sheepStaticLight() = sheepStill("sheep-static-light", Color(0xFFFFFBFF))
+
+    @Test
+    fun sheepStaticDark() = sheepStill("sheep-static-dark", Color(0xFF1C1B1F))
 
     @Test
     fun settingsLight() = capture("settings", ThemeMode.Light) { Settings() }
@@ -177,4 +222,15 @@ internal fun Settings() {
 @Composable
 internal fun Drawer() {
     MainDrawerSheet(selected = DrawerTarget.Search, counts = DrawerCounts(notifications = 3, messages = 120), onSelect = {})
+}
+
+@Composable
+internal fun About() {
+    AboutContent(
+        version = AppVersion(name = "0.1.0", code = 1),
+        onOpenLicences = {},
+        onOpenPrivacyPolicy = {},
+        onOpenSourceCode = {},
+        onOpenHejto = {},
+    )
 }

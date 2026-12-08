@@ -83,6 +83,7 @@ class DataStoreLocalSettings private constructor(
         private val EmbedPolicyKey = stringPreferencesKey("embed_policy")
         private val AnimatedAvatarsKey = booleanPreferencesKey("animated_avatars")
         private val AnimatedImagesKey = stringPreferencesKey("animated_images")
+        private val SheepThrobbersKey = booleanPreferencesKey("sheep_throbbers")
         private val HomeView = stringPreferencesKey("home_view")
         private val FontSize = stringPreferencesKey("font_size")
         private val InterfaceSize = stringPreferencesKey("interface_size")
@@ -140,6 +141,7 @@ class DataStoreLocalSettings private constructor(
                 embedPolicy = EmbedPolicy.fromStored(this[EmbedPolicyKey]),
                 animatedAvatars = this[AnimatedAvatarsKey] ?: defaults.animatedAvatars,
                 animatedImages = AnimatedImages.fromStored(this[AnimatedImagesKey]),
+                sheepThrobbers = this[SheepThrobbersKey] ?: defaults.sheepThrobbers,
                 homeView = HomeChoice.fromStored(this[HomeView]),
                 fontSize = FontSizeChoice.fromStored(this[FontSize]),
                 interfaceSize = InterfaceSizeChoice.fromStored(this[InterfaceSize]),
@@ -188,6 +190,7 @@ class DataStoreLocalSettings private constructor(
             this[EmbedPolicyKey] = settings.embedPolicy.stored
             this[AnimatedAvatarsKey] = settings.animatedAvatars
             this[AnimatedImagesKey] = settings.animatedImages.stored
+            this[SheepThrobbersKey] = settings.sheepThrobbers
             this[HomeView] = settings.homeView.stored
             this[FontSize] = settings.fontSize.stored
             this[InterfaceSize] = settings.interfaceSize.stored

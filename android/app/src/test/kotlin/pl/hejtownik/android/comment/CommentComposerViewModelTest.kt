@@ -378,7 +378,7 @@ class CommentComposerViewModelTest {
         viewModel.send(requireLogin)
         viewModel.send(requireLogin)
         advanceUntilIdle()
-        assertEquals(listOf(FakeWriteRepository.EditCall("ala-ma-kota", "c9", "poprawiony tekst", "c1", listOf("i-1"))), repo.editCalls, "one request")
+        assertEquals(listOf(FakeWriteRepository.EditCall("ala-ma-kota", "c9", "poprawiony tekst", "c1", emptyList(), replaceImages = false)), repo.editCalls, "one request")
         assertEquals(emptyList(), repo.commentCalls, "an edit is not a new comment")
         assertNull(viewModel.current.editing)
         assertEquals("zaczęty nowy", viewModel.current.draft, "the draft of the new comment comes back")

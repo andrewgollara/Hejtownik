@@ -65,6 +65,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.hejtownik.android.R
 import pl.hejtownik.android.comment.CommentComposerViewModel
+import pl.hejtownik.android.ui.messages.rememberPickedPictures
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.ui.useractions.ReportHost
 import pl.hejtownik.android.summon.SummonRequest
@@ -183,6 +184,8 @@ fun PostDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composerState by composer.state.collectAsStateWithLifecycle()
+    val pickedPictures = rememberPickedPictures()
+    val openPicker = rememberCommentImagePicker(remaining = composerState.imageLimit - composerState.imageCount, onPicked = composer::addImages)
     val similar by similarViewModel.state.collectAsStateWithLifecycle()
     val viewerName by viewer.username.collectAsStateWithLifecycle()
     val loggedIn by sessions.state.collectAsStateWithLifecycle()
@@ -207,7 +210,7 @@ fun PostDetailScreen(
             ownComments = ownCommentIds,
             editableOwnComments = ownCommentIds.filterTo(HashSet()) { it in state.own.editableComments },
             onEditComment = { id ->
-                viewModel.commentForEdit(id)?.let { composer.startEdit(it.commentId, it.text, it.parent, it.imageUuids, onRequireLogin, it.source) }
+                viewModel.commentForEdit(id)?.let { composer.startEdit(it.commentId, it.text, it.parent, it.imageUuids, onRequireLogin, it.source, it.kept, it.imagesUnknown) }
             },
             onDeleteComment = { id -> viewModel.own.askDelete(DeleteTarget.TheComment(id), onRequireLogin) },
             onPost = { reportViewModel.start(ReportTarget.Post(slug), onRequireLogin) },
@@ -236,6 +239,10 @@ fun PostDetailScreen(
                 onSelectionChange = composer::onSelectionChange,
                 initialPreviewing = composer.savedPreviewing(),
                 onPreviewingChange = composer::onPreviewingChange,
+                pictures = pickedPictures,
+                onPickImages = openPicker,
+                onRemoveImage = composer::removeImage,
+                onRemoveKeptImage = composer::removeKeptImage,
             )
         },
         onReply = { commentId, authorName -> composer.reply(commentId, authorName, onRequireLogin) },

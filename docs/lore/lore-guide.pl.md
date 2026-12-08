@@ -1,6 +1,6 @@
 # Lore: przewodnik po polskim internecie, Wykopie i Hejto
 
-Witaj w bibliotece lore! Poniżej opowieść o miejscu, w którym właśnie siedzisz, oparta na publicznych źródłach. Wpisy są pogrupowane w kategorie, a pole wyszukiwania znajdzie je po słowie. Pod każdym wpisem podajemy źródło i status: „potwierdzone” znaczy, że napisała o tym prasa albo serwis, a „historia, którą opowiada społeczność” znaczy, że to internetowa opowieść bez potwierdzenia.
+Witaj w bibliotece lore! Poniżej opowieść o miejscu, w którym właśnie siedzisz, oparta na publicznych źródłach. Wpisy są pogrupowane w kategorie, a pole wyszukiwania znajdzie je po słowie. Pod każdym wpisem podajemy źródło i status: „potwierdzone” znaczy, że napisała o tym prasa albo serwis, a „historia, którą opowiada społeczność” znaczy, że to internetowa opowieść bez potwierdzenia. „Niezweryfikowane” oznacza ogólną wiedzę o kulturze internetu, której nie sprawdziliśmy w konkretnym źródle.
 
 ## Pochodzenie
 
@@ -144,6 +144,66 @@ Wśród polskich memów są stereotypowe typy: Janusz i Grażyna (kojarzeni z �
 
 Źródło: Szerszunowicz, „European Journal of Humour Research”, 2018; Burkacka, „Janusze, halyny, sebixy i karyny”, 2020. Status: potwierdzone w pracach naukowych (pochodzenia pojedynczych typów nie ustaliliśmy).
 
+### Rickroll
+
+Podstępny link, który zamiast obiecanej rzeczy odtwarza teledysk „Never Gonna Give You Up” Ricka Astleya z 1987 roku. Ten żart internauci uprawiają od około 2007 roku i do dziś wpada się w niego z uśmiechem.
+
+Źródło: wiedza ogólna o kulturze internetu (rok 2007 podany orientacyjnie). Status: niezweryfikowane w źródle.
+
+### Doge
+
+Zdjęcie psa rasy shiba inu, które dostało kolorowe podpisy w stylu „such wow, much meme”, pisane Comic Sansem. Stało się jednym z najbardziej rozpoznawalnych memów początku lat 2010.
+
+Źródło: wiedza ogólna o kulturze internetu (okres podany orientacyjnie). Status: niezweryfikowane w źródle.
+
+### Nyan Cat
+
+Animowany kot z korpusem w kształcie ciastka, ciągnący za sobą tęczę i lecący do zapętlonej piosenki. Pojawił się około 2011 roku i długo był synonimem „internetowego dziwactwa”.
+
+Źródło: wiedza ogólna o kulturze internetu (rok podany orientacyjnie). Status: niezweryfikowane w źródle.
+
+### Trollface
+
+Czarno-biała, szeroko uśmiechnięta twarz z komiksów typu rage comic, używana do oznaczania złośliwego żartu albo prowokacji. Z czasem stała się znakiem rozpoznawczym „trollowania”.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Efekt Streisand
+
+Zjawisko, w którym próba ukrycia informacji sprawia, że rozchodzi się ona szerzej niż bez tej próby. Nazwa pochodzi od sporu z 2003 roku wokół zdjęcia domu piosenkarki Barbry Streisand.
+
+Źródło: wiedza ogólna o kulturze internetu (data sporu podana z pamięci). Status: niezweryfikowane w źródle.
+
+### Chuck Norris i jego fakty
+
+Seria przesadzonych żartów, w których aktor Chuck Norris dokonuje rzeczy niemożliwych („Chuck Norris liczył do nieskończoności, dwa razy”). Ten gatunek memów, czyli „fakty o…”, ma w polskim internecie wiele przeróbek.
+
+Źródło: wiedza ogólna o kulturze internetu (opis gatunku, bez dat). Status: niezweryfikowane w źródle.
+
+### Cebulak i cebula
+
+W polskich memach „cebula” to przesadna oszczędność, a „cebulak” to ktoś, kto pilnuje każdej złotówki i uwielbia promocje. Stereotyp bywa żartobliwy i czuły, a bywa krzywdzący, więc używa się go z wyczuciem.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Wujek Dobra Rada
+
+Typ znany z memów i z życia: ktoś, kto zawsze ma pod ręką niechcianą radę, najlepiej w czasie świątecznego obiadu. Dobrze pokazuje, jak mem zamienia rodzinną anegdotę w postać.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### „Hello there”
+
+Kwestia z filmu „Gwiezdne wojny: Zemsta Sithów” (2005), powracająca w memach jako odpowiedź na wszystko. Zwykle kończy się równie rozpoznawalną ripostą, a obie razem stały się internetowym rytuałem.
+
+Źródło: wiedza ogólna o kulturze internetu (rok premiery filmu podany z pamięci). Status: niezweryfikowane w źródle.
+
+### Grumpy Cat
+
+Kotka o wiecznie nadąsanej minie, która około 2012 roku zrobiła karierę dzięki podpisom pełnym niechęci do świata. Jej mina służyła do ilustrowania poniedziałków, pobudek i każdego „nie”.
+
+Źródło: wiedza ogólna o kulturze internetu (rok podany orientacyjnie). Status: niezweryfikowane w źródle.
+
 ## Uniwersa
 
 ### Uniwersum Fanatyka
@@ -217,6 +277,126 @@ Dziś słowo oznacza nienawistne komentarze w sieci (z angielskiego *hate*). Wcz
 
 Źródło: Narodowe Centrum Kultury („Ojczysty - dodaj do ulubionych”); słownik PWN. Status: potwierdzone.
 
+### OP
+
+Skrót od „original poster”, czyli autora wpisu, pod którym toczy się dyskusja. Pisząc „OP ma rację”, komentujący mówi o osobie, która ten wpis założyła.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### TL;DR
+
+Skrót od „too long; didn’t read” („za długie, nie czytałem”). Dopisuje się go na początku lub na końcu długiego wpisu jako krótkie streszczenie.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Troll
+
+Osoba, która celowo prowokuje, żeby wywołać kłótnię albo zdenerwować innych. Najlepszą odpowiedzią bywa jej zignorowanie, o czym przypomina stare przysłowie „nie karm trolla”.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Hejter
+
+Ktoś, kto zostawia złośliwe, nienawistne komentarze. To słowo pochodzi od „hejtu” z osobnego wpisu, a w żartach bywa też zwrotem do kogoś, kto po prostu się nie zgadza.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Flame war
+
+Zacięta, coraz bardziej emocjonalna kłótnia w komentarzach, w której argumenty ustępują miejsca złośliwościom. Zwykle kończy się, gdy ktoś się znudzi albo wkroczy moderacja.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Shitpost
+
+Wpis rzucony dla żartu, celowo niskich lotów albo absurdalny, bez ambicji bycia mądrym. Jedni go kochają jako odskocznię, inni zgłaszają jako spam, a granica bywa subiektywna.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Clickbait
+
+Tytuł albo miniatura, które mają skłonić do kliknięcia obietnicą, której treść nie spełnia. Z polskiego „przynęta na kliknięcia”.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Cringe
+
+Uczucie zażenowania cudzym zachowaniem albo samo takie zachowanie („to jest cringe”). Słowo pochodzi z angielskiego „cringe”, czyli krzywić się, wzdrygać.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Lurker
+
+Ktoś, kto czyta, ale prawie nie pisze: nie komentuje, nie wrzuca wpisów, czasem tylko daje piorun. W każdej społeczności takich osób jest zwykle najwięcej.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Fejk niusy
+
+Polska wymowa „fake news”, czyli fałszywych albo zmanipulowanych wiadomości. Przed udostępnieniem sensacji warto sprawdzić źródło i datę.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Spoiler
+
+Zdradzenie ważnego elementu fabuły filmu, serialu albo gry. Dobry obyczaj to ostrzec przed spoilerem i ukryć treść.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### NSFW
+
+Skrót od „not safe for work”: treść, której lepiej nie otwierać w pracy ani przy ludziach. Serwisy pozwalają ją oznaczać i ukrywać.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Edit
+
+Dopisek „edit:” pod wpisem lub komentarzem oznacza, że autor coś poprawił albo dodał po publikacji. Pozwala zachować wątek czytelnym, zamiast pisać kolejny komentarz.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Repost
+
+Wrzucenie czegoś, co już było. Komentarz „już było” bywa irytujący, ale pilnuje, żeby nie zalewać strony tym samym.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Beka
+
+Potoczne słowo na coś śmiesznego, najczęściej kosztem kogoś: „beka z tego” albo „mieć bekę”. Używane od lat w polskim internecie.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Zaorać
+
+Pokonać kogoś w dyskusji celnymi argumentami albo dowcipem: „zaorał go w komentarzu”. Obrazowe słowo z języka rolników, które trafiło do memów.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Ban
+
+Blokada konta nałożona przez moderację, czasowa albo stała. Z angielskiego „ban”, czyli zakaz.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Bot
+
+Program udający człowieka: komentujący, zbierający punkty albo rozsyłający spam. Moderatorzy serwisów z roku na rok mają więcej pracy w jego wykrywaniu.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Offtop
+
+Wypowiedź nie na temat wątku. Od angielskiego „off-topic”; zwykle ładniej jest ją napisać gdzie indziej.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Spam
+
+Niechciana, powtarzana treść, najczęściej reklamy i linki. Nazwa pochodzi od mielonki Spam i skeczu grupy Monty Python.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
 ## Rangi i oznaczenia
 
 ### Rangi na Hejto
@@ -239,4 +419,226 @@ Według Wikipedii nowe konta na Wykopie są zielone i po 30 dniach stają się p
 
 Źródło: Wikipedia (Wykop.pl). Status: potwierdzone w jednym źródle, możliwe, że nieaktualne.
 
-Źródła: publiczne artykuły, Wikipedia i oficjalne strony Hejto. Pełna lista jest w repozytorium projektu (docs/lore/sources.md).
+## Obyczaje i kultura
+
+### Netykieta
+
+Zbiór niepisanych zasad dobrego zachowania w sieci: nie pisać wielkimi literami, nie obrażać, czytać, zanim się skomentuje. Brzmi banalnie, ale wiele awantur zaczyna się od jej złamania.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### „Źródło?”
+
+Jeden z najczęstszych komentarzy pod sensacyjną informacją. To zaproszenie, żeby autor pokazał, skąd wie to, co twierdzi, i dobry zwyczaj w każdej społeczności.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Piorun zamiast „dziękuję”
+
+Na Hejto piorun to najprostszy sposób, żeby podziękować lub pochwalić bez pisania komentarza. Dzięki temu pod wpisem zostaje miejsce na rozmowę.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Trzymanie się tematu
+
+Pod wpisem o jednym temacie rozmowa często ucieka w bok. Zwyczaj jest taki, że dłuższy offtop przenosi się do osobnego wpisu.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Reposty i „już było”
+
+Wrzucanie czegoś, co już było, wywołuje pod wpisem znajomy komentarz. Najgrzeczniej przed publikacją sprawdzić wyszukiwarkę po tagu.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Spoilery i oznaczanie treści
+
+Wpisy o filmach i grach dostają ostrzeżenie, a treści dla dorosłych oznaczenie NSFW, które można w ustawieniach konta ukryć. To mała uprzejmość wobec innych.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Tag jako adres wpisu
+
+Tag mówi, gdzie wpis ma być znaleziony: jeden dobry tag lepiej służy niż dziesięć przypadkowych. Podpowiedzi tagów pomagają, ale ostatnie słowo należy do autora.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Zgłaszanie zamiast kłótni
+
+Gdy komentarz łamie zasady, najlepiej go zgłosić moderacji, a nie rozpoczynać awantury. W serwisie jest do tego osobna funkcja zgłoszeń.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Zasady moderacji
+
+Hejto ma publiczną stronę z zasadami moderacji, dostępną bez logowania. W aplikacji nie powtarzamy jej treści, bo to serwis jest jej autorem.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Pytania do Admina
+
+W społeczności krążą wpisy z prośbą o wyjaśnienie spraw serwisu, takich jak nazwa czy zasady. Odpowiedzi zespołu bywają rzadkie, więc użytkownicy tłumaczą sobie nawzajem.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Nowy w społeczności
+
+Nowa osoba zaczyna od rangi Statysta i dopiero zbiera pioruny. Przyjęło się, żeby nie traktować jej pytań z góry: każdy kiedyś zaczynał.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+### Ankiety
+
+Wpis może zawierać ankietę, w której społeczność głosuje. To szybki sposób na zapytanie wielu osób o zdanie, od poważnych spraw po dyskusje „kawa czy herbata”.
+
+Źródło: wiedza ogólna o kulturze internetu. Status: niezweryfikowane w źródle (opis ogólny, bez dat i liczb).
+
+## Funkcje serwisu
+
+### Wpisy i komentarze
+
+Podstawą serwisu są wpisy i komentarze pod nimi, z odpowiedziami do konkretnych komentarzy. W tej aplikacji czyta się je jako kartę wpisu i wątek.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Pioruny pod komentarzami
+
+Piorun można dać nie tylko wpisowi, ale i komentarzowi. Pioruny składają się na punkty i rangę autora.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Ulubione
+
+Wpis można dodać do ulubionych i wrócić do niego później. To zakładka na własny użytek.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Obserwowanie wpisów
+
+Można obserwować pojedynczy wpis, żeby dostawać powiadomienia o nowych komentarzach, nawet jeśli samemu się go nie napisało.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Obserwowanie tagów
+
+Tag można obserwować, aby jego wpisy trafiały do własnego kanału. Podobnie obserwuje się ludzi.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Blokowanie tagów
+
+Tag, którego nie chcemy widzieć, można zablokować. Dzięki temu wpisy z nim znikają z kanału.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Blokowanie ludzi i społeczności
+
+Można zablokować użytkownika albo całą społeczność. To ustawienie na własny użytek, które porządkuje kanał.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Notatki o użytkownikach
+
+Serwis pozwala zapisać własną notatkę o danej osobie, widoczną tylko dla autora. Przydaje się do zapamiętania, kto jest kim.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Podobne wpisy
+
+Pod wpisem serwis może pokazać do sześciu wpisów bliskich mu treścią. Można to wyłączyć w ustawieniach konta.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Podpowiedzi tagów
+
+Podczas pisania wpisu serwis proponuje tagi na podstawie tytułu i treści. Zapytanie wysyła się po chwili ciszy, nie przy każdym znaku.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Wiadomości prywatne
+
+Rozmowy między użytkownikami toczą się w osobnej skrzynce. Rozmowy można archiwizować, by nie zaśmiecały listy.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Osiągnięcia
+
+Serwis ma osiągnięcia, czyli odznaki za różne aktywności, zebrane w grupy. Pokazują się na profilu użytkownika.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Zadania
+
+W API konta występują zadania (quests), które serwis może przyznawać użytkownikom. Nie opisujemy ich szczegółów, bo dokumentacja jest lakoniczna.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Ostrzeżenia dla konta
+
+Moderacja może nałożyć na konto ostrzeżenie, które użytkownik zobaczy w swoim koncie. To łagodniejszy krok niż ban.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Logowanie dwuetapowe
+
+Konto można zabezpieczyć drugim składnikiem (2FA). To dodatkowa ochrona konta przed przejęciem.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Zgłoszenia
+
+Wpis lub komentarz można zgłosić z podaniem powodu, a zgłoszenia trafiają do panelu moderacji. Moderatorzy mogą je rozpatrywać.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Kategorie społeczności
+
+Społeczności są pogrupowane w kategorie, dzięki czemu łatwiej znaleźć coś dla siebie. W aplikacji służą do przeglądania listy.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+### Świąteczny prezent
+
+Akcja w stylu „tajemniczego Mikołaja”: użytkownicy zgłaszają się, są losowani w pary i wysyłają sobie paczki. Numer przesyłki wpisuje się w serwisie.
+
+Źródło: publiczna specyfikacja API Hejto (spec/hejto-openapi.json w repozytorium). Status: potwierdzone, że funkcja istnieje w API; jej nazwy i wygląd w serwisie mogą się różnić.
+
+## Hejtownik i jego tajemnice
+
+### Czym jest Hejtownik
+
+Nieoficjalna aplikacja na Androida do czytania i pisania na Hejto, robiona dla frajdy i bez związku z zespołem serwisu. Czytanie nie wymaga konta.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+### Tryb gościa
+
+Na ekranie logowania jest przycisk „Przeglądaj jako gość”, bo hejto jest publiczne. Gość czyta wpisy i komentarze, a konto jest potrzebne do pisania i reakcji.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+### Owca, która tańczy
+
+Na ekranie logowania i w „O aplikacji” tańczy narysowana od zera owca, zastępując dawną literę H. W ustawieniach jest też przełącznik „Taniec owcy”, który zamienia w nią kółka ładowania.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+### Astronauta z banera
+
+Na banerze logowania unosi się mały astronauta z podpisem „Ale fruwam….”. To dekoracja i żart, więc czytniki ekranu ją pomijają.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+### Ruchome awatary i GIF-y
+
+Awatary i obrazki w formacie GIF mogą się ruszać, a w ustawieniach można to wyłączyć, żeby oszczędzać baterię i transfer. Przy wyłączonych animacjach w telefonie zostaje pierwsza klatka.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+### Biblioteka lore
+
+To, co czytasz: ukryta w aplikacji biblioteka krótkich wpisów o historii i zwyczajach. Tekst leży w repozytorium projektu i można go poprawiać jak każdy dokument.
+
+Źródło: kod aplikacji. Status: potwierdzone.
+
+Źródła: publiczne artykuły, Wikipedia i oficjalne strony Hejto.

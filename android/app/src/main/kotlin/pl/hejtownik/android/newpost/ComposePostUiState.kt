@@ -61,7 +61,10 @@ sealed interface AttachmentStatus {
     data class Failed(val reason: UploadFailure) : AttachmentStatus
 }
 
-data class AttachedImage(val id: Int, val uri: String, val status: AttachmentStatus = AttachmentStatus.Idle)
+data class AttachedImage(val id: Int, val uri: String, val status: AttachmentStatus = AttachmentStatus.Idle) {
+
+    override fun toString(): String = "AttachedImage(id=$id, status=${status::class.simpleName})"
+}
 
 sealed interface PublishError {
 

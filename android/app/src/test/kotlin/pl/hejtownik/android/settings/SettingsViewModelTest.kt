@@ -512,6 +512,16 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theSheepDanceIsLocalAndSendsNothingToTheAccount() = runTest(dispatcher) {
+        val vm = viewModel(guestSession(dispatcher))
+        advanceUntilIdle()
+        vm.setSheepThrobbers(true)
+        advanceUntilIdle()
+        assertEquals(LocalSettings(sheepThrobbers = true), local.settings.value)
+        assertEquals(emptyList(), account.updates, "nothing about it reaches the account")
+    }
+
+    @Test
     fun theAnimationChoicesAreLocalAndSendNothingToTheAccount() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
         advanceUntilIdle()

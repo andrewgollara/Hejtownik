@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import pl.hejtownik.designsystem.component.LocalSheepThrobbers
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.motion.rememberReducedMotion
 
@@ -30,6 +31,7 @@ fun HejtownikTheme(
     dynamicColor: Boolean = false,
     displayScale: DisplayScale = DisplayScale.Default,
     look: HejtoLook = HejtoLook.Default,
+    sheepThrobbers: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -57,6 +59,7 @@ fun HejtownikTheme(
         LocalDensity provides density,
         LocalDisplayScale provides displayScale,
         LocalHejtoLook provides look,
+        LocalSheepThrobbers provides sheepThrobbers,
         LocalHejtoAccent provides accent,
 
         LocalMinimumInteractiveComponentSize provides displayScale.minTouchTarget(),

@@ -142,6 +142,21 @@ class PostRepositoryOwnContentTest {
     }
 
     @Test
+    fun editCommentCanClearAllPicturesWhenAskedTo() = runTest {
+        val h = apiOver(loggedIn()) { noContent() }
+        HejtoPostRepository(h.api).editComment("s", "c", "tekst", imageUuids = emptyList(), replaceImages = true)
+        assertEquals(json("""{"content":"tekst","images":[]}"""), h.requests.single().bodyJson())
+    }
+
+    @Test
+    fun editCommentWithPicturesAcceptsBlankText() = runTest {
+        val h = apiOver(loggedIn()) { noContent() }
+        val result = HejtoPostRepository(h.api).editComment("s", "c", "  ", imageUuids = listOf("i-1"), replaceImages = true)
+        assertEquals(ApiResult.Ok(Unit), result)
+        assertEquals(1, h.requests.size)
+    }
+
+    @Test
     fun editCommentRefusesBlankTextBlankIdsAndAGuest() = runTest {
         val h = apiOver(loggedIn()) { noContent() }
         val repo = HejtoPostRepository(h.api)

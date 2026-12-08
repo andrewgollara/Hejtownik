@@ -28,6 +28,17 @@ private val ExtensionByMime = mapOf(
     "image/avif" to "avif",
 )
 
+fun sniffImageMime(bytes: ByteArray): String? {
+    fun at(offset: Int, text: String) = bytes.size >= offset + text.length && text.indices.all { bytes[offset + it] == text[it].code.toByte() }
+    return when {
+        bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte() -> "image/jpeg"
+        bytes.size >= 8 && bytes[0] == 0x89.toByte() && at(1, "PNG") && bytes[4] == 0x0D.toByte() && bytes[5] == 0x0A.toByte() && bytes[6] == 0x1A.toByte() && bytes[7] == 0x0A.toByte() -> "image/png"
+        at(0, "GIF87a") || at(0, "GIF89a") -> "image/gif"
+        at(0, "RIFF") && at(8, "WEBP") -> "image/webp"
+        else -> null
+    }
+}
+
 fun uploadFilename(displayName: String?, mime: String, number: Int): String {
     val extension = ExtensionByMime[mime.trim().lowercase()]
     val base = displayName.orEmpty()
@@ -56,8 +67,8 @@ class ContentResolverImageReader(
         if (!isPickedImageModel(uri)) return@withContext ImageReadResult.Unreadable
         try {
             val parsed = Uri.parse(uri)
-            val mime = resolver.getType(parsed)?.lowercase() ?: DEFAULT_MIME
-            if (!mime.startsWith("image/")) return@withContext ImageReadResult.Unreadable
+            val declared = resolver.getType(parsed)?.lowercase()
+            if (declared != null && !declared.startsWith("image/")) return@withContext ImageReadResult.Unreadable
             val name = displayName(parsed)
             val bytes = resolver.openInputStream(parsed)?.use { input ->
                 val buffer = ByteArrayOutputStream()
@@ -71,6 +82,8 @@ class ContentResolverImageReader(
                 buffer.toByteArray()
             } ?: return@withContext ImageReadResult.Unreadable
             if (bytes.isEmpty()) return@withContext ImageReadResult.Unreadable
+
+            val mime = declared ?: sniffImageMime(bytes) ?: return@withContext ImageReadResult.Unreadable
             ImageReadResult.Ok(PickedImage(bytes = bytes, filename = uploadFilename(name, mime, ++counter), mime = mime))
         } catch (e: IOException) {
             ImageReadResult.Unreadable
@@ -93,7 +106,6 @@ class ContentResolverImageReader(
         }
 
     private companion object {
-        const val DEFAULT_MIME = "image/jpeg"
         const val CHUNK = 64 * 1024
     }
 }

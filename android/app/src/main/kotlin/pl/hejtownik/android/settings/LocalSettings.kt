@@ -37,6 +37,7 @@ data class LocalSettings(
     val interfaceSize: InterfaceSizeChoice = InterfaceSizeChoice.Normal,
     val animatedAvatars: Boolean = true,
     val animatedImages: AnimatedImages = AnimatedImages.Always,
+    val sheepThrobbers: Boolean = false,
     val look: HejtoLook = HejtoLook.Default,
     val bannerSource: BannerSource = BannerSource.Own,
     val defaultCommunity: CommunityPick? = null,

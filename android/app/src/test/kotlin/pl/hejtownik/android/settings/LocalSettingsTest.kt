@@ -393,6 +393,18 @@ class LocalSettingsTest {
     }
 
     @Test
+    fun theSheepThrobbersAreOffByDefaultAndSurviveARestart() = runBlocking {
+        val disk = InMemoryPreferences()
+        assertFalse(LocalSettings().sheepThrobbers)
+        assertFalse(openOver(disk).store.settings.value.sheepThrobbers)
+        val first = openOver(disk)
+        first.store.update { it.copy(sheepThrobbers = true) }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("sheep_throbbers")] == true } }
+        first.close()
+        assertTrue(openOver(disk).store.settings.value.sheepThrobbers)
+    }
+
+    @Test
     fun theAnimationChoicesSurviveARestartAndAnUnknownWordMovesEverything() = runBlocking {
         val disk = InMemoryPreferences()
         val first = openOver(disk)

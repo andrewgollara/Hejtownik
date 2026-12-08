@@ -11,6 +11,8 @@ object HejtoStateMetrics {
 
     val mark: Dp = 96.dp
 
+    val astronaut: Dp = 84.dp
+
     val loginBackdrop: Dp = 280.dp
 
     val bannerHeight: Dp = 120.dp

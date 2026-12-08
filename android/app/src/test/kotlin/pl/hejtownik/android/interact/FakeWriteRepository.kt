@@ -58,7 +58,7 @@ class FakeWriteRepository : PostRepository {
         return write("createPost", "createPost")
     }
 
-    data class EditCall(val slug: String, val commentUuid: String?, val content: String, val parent: String?, val imageUuids: List<String>)
+    data class EditCall(val slug: String, val commentUuid: String?, val content: String, val parent: String?, val imageUuids: List<String>, val replaceImages: Boolean = false)
 
     val editCalls = mutableListOf<EditCall>()
     val editedPosts = mutableListOf<Pair<String, NewPost>>()
@@ -70,8 +70,8 @@ class FakeWriteRepository : PostRepository {
         return write("editPost", "editPost:$slug")
     }
 
-    override suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String?, imageUuids: List<String>): ApiResult<Unit> {
-        editCalls += EditCall(slug, commentUuid, content, parent, imageUuids)
+    override suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String?, imageUuids: List<String>, replaceImages: Boolean): ApiResult<Unit> {
+        editCalls += EditCall(slug, commentUuid, content, parent, imageUuids, replaceImages)
         return write("editComment", "editComment:$slug:$commentUuid")
     }
 

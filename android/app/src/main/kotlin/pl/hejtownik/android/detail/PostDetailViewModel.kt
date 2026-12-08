@@ -24,6 +24,8 @@ import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.interact.toFailureReason
 import pl.hejtownik.android.interact.PostFlags
 import pl.hejtownik.android.comment.CommentEditDraft
+import pl.hejtownik.android.comment.KeptImage
+import pl.hejtownik.android.profile.hejtoImageOrNull
 import pl.hejtownik.android.owncontent.OwnContentActions
 import pl.hejtownik.core.repo.EditableText
 import pl.hejtownik.android.interact.PostInteractions
@@ -165,12 +167,15 @@ class PostDetailViewModel(
         val comment = rawComments[commentId] ?: return null
 
         val source = EditableText.of(comment.content.ifBlank { comment.contentPlain })
+        val pictures = comment.images.sortedBy { it.position ?: Int.MAX_VALUE }.filter { it.uuid != null }
         return CommentEditDraft(
             commentId = commentId,
             text = source.text,
             parent = comment.parent,
-            imageUuids = comment.images.sortedBy { it.position ?: Int.MAX_VALUE }.mapNotNull { it.uuid },
+            imageUuids = pictures.mapNotNull { it.uuid },
             source = source,
+            images = pictures.map { KeptImage(it.uuid.orEmpty(), it.bestFor(THUMBNAIL_MIN_WIDTH)?.hejtoImageOrNull()) },
+            imagesUnknown = comment.images.any { it.uuid.isNullOrBlank() },
         )
     }
 
@@ -703,6 +708,8 @@ class PostDetailViewModel(
     companion object {
 
         const val PAGE_SIZE = 20
+
+        private const val THUMBNAIL_MIN_WIDTH = 200
 
         internal const val KEY_ORDER = "detail_order"
         internal const val KEY_COLLAPSED = "detail_collapsed"

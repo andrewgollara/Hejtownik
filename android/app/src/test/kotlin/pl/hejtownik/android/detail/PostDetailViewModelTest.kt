@@ -1240,6 +1240,21 @@ class PostDetailViewModelTest {
     }
 
     @Test
+    fun aCommentWithAPictureThatHasNoUuidIsEditedWithoutTouchingItsPictures() = runTest(dispatcher) {
+        val withUuid = pl.hejtownik.core.model.ImageRef(urls = mapOf("200x200" to "https://cdn.hejto.pl/a.jpg"), uuid = "u-1", type = "image", position = 2)
+        val withoutUuid = pl.hejtownik.core.model.ImageRef(urls = mapOf("200x200" to "https://cdn.hejto.pl/b.jpg"), uuid = null, type = "image", position = 1)
+        val repo = repoWith { serve(CommentOrder.Oldest, 1, testComment("c1", images = listOf(withUuid, withoutUuid)), testComment("c2", images = listOf(withUuid))) }
+        val viewModel = viewModel(repo, loggedInSession(dispatcher))
+        advanceUntilIdle()
+        val unknown = viewModel.commentForEdit("c1")!!
+        assertTrue(unknown.imagesUnknown)
+        val known = viewModel.commentForEdit("c2")!!
+        assertFalse(known.imagesUnknown)
+        assertEquals(listOf("u-1"), known.imageUuids)
+        assertEquals("https://cdn.hejto.pl/a.jpg", known.images.single().url)
+    }
+
+    @Test
     fun theFavoriteAndFollowMarksAndTheEnabledFlagsComeFromTheServer() = runTest(dispatcher) {
         val repo = repoWith(post(base = testPost(slug = slug, isFavorited = true, isFollowed = true, favoritesEnabled = false)))
         val viewModel = viewModel(repo, loggedInSession(dispatcher))

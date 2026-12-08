@@ -93,7 +93,7 @@ class FakeDetailRepository : PostRepository {
     override suspend fun createPost(post: NewPost): ApiResult<Unit> = unused()
     override suspend fun votePoll(pollUuid: String, option: Int): ApiResult<Unit> = write("votePoll:$pollUuid:$option")
     override suspend fun editPost(slug: String, post: NewPost): ApiResult<Unit> = unused()
-    override suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String?, imageUuids: List<String>): ApiResult<Unit> = unused()
+    override suspend fun editComment(slug: String, commentUuid: String, content: String, parent: String?, imageUuids: List<String>, replaceImages: Boolean): ApiResult<Unit> = unused()
     override suspend fun deletePost(slug: String): ApiResult<Unit> = unused()
     override suspend fun deleteComment(slug: String, commentUuid: String): ApiResult<Unit> = unused()
     override suspend fun uploadImage(bytes: ByteArray, filename: String, mime: String, target: UploadTarget): ApiResult<UploadedImage> = unused()

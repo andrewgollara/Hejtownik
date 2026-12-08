@@ -12,7 +12,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.hejtownik.android.editor.DraftPersistence
 import pl.hejtownik.android.editor.commentDraftKey
+import pl.hejtownik.android.image.isPickedImageModel
 import pl.hejtownik.android.interact.FailureReason
+import pl.hejtownik.android.newpost.AttachedImage
+import pl.hejtownik.android.newpost.AttachmentStatus
+import pl.hejtownik.android.newpost.ImageReadResult
+import pl.hejtownik.android.newpost.PickedImageReader
+import pl.hejtownik.android.newpost.PublishError
+import pl.hejtownik.android.newpost.UploadFailure
+import pl.hejtownik.android.newpost.toUploadFailure
+import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.owncontent.toEditProblem
 import pl.hejtownik.core.api.ApiError
@@ -40,7 +49,10 @@ class CommentComposerViewModel(
     private val savedState: SavedStateHandle,
 
     private val persist: DraftPersistence? = null,
+    private val reader: PickedImageReader = NoImageReader,
 ) : ViewModel() {
+
+    private var nextImageId = 0
 
     private val _state = MutableStateFlow(restoredState())
     val state: StateFlow<CommentComposerUiState> = _state.asStateFlow()
@@ -64,7 +76,30 @@ class CommentComposerViewModel(
             sessionManager.state.map { it is SessionState.LoggedIn }.distinctUntilChanged().collect { showMode() }
         }
         viewModelScope.launch {
+
+            var first = true
+            sessionManager.state.map { (it as? SessionState.LoggedIn)?.username }.distinctUntilChanged().collect {
+                if (first) first = false else dropAccountBound()
+            }
+        }
+        viewModelScope.launch {
             interactions.store.state.map { it[slug]?.commentsEnabled }.distinctUntilChanged().collect { showMode() }
+        }
+    }
+
+    private fun dropAccountBound() {
+        stashed = null
+        _state.update {
+            it.copy(
+                images = emptyList(),
+                keptImages = emptyList(),
+                imageProblem = null,
+                editProblem = null,
+                editing = null,
+                draft = if (it.editing != null) "" else it.draft,
+                draftLoads = if (it.editing != null) it.draftLoads + 1 else it.draftLoads,
+                sending = false,
+            )
         }
     }
 
@@ -122,7 +157,9 @@ class CommentComposerViewModel(
         _state.update { it.copy(replyTo = null) }
     }
 
-    private var stashed: Pair<String, ReplyTarget?>? = null
+    private class Stash(val draft: String, val reply: ReplyTarget?, val images: List<AttachedImage>)
+
+    private var stashed: Stash? = null
 
     fun startEdit(
         commentId: String,
@@ -131,6 +168,8 @@ class CommentComposerViewModel(
         imageUuids: List<String>,
         onRequireLogin: () -> Unit,
         source: EditableText = EditableText.of(text),
+        keptImages: List<KeptImage> = imageUuids.map { KeptImage(it, null) },
+        imagesUnknown: Boolean = false,
     ) {
         if (!isLoggedIn()) {
             onRequireLogin()
@@ -138,13 +177,16 @@ class CommentComposerViewModel(
         }
         val current = _state.value
         if (current.sending) return
-        if (current.editing == null) stashed = current.draft to current.replyTo
+        if (current.editing == null) stashed = Stash(current.draft, current.replyTo, current.images)
         _state.update {
             it.copy(
                 draft = text,
                 replyTo = null,
-                editing = EditTarget(commentId, parent, imageUuids, source),
+                editing = EditTarget(commentId, parent, imageUuids, source, imagesUnknown),
                 editProblem = null,
+                images = emptyList(),
+                keptImages = if (imagesUnknown) emptyList() else keptImages,
+                imageProblem = null,
                 draftLoads = it.draftLoads + 1,
                 focusRequests = it.focusRequests + 1,
             )
@@ -157,17 +199,35 @@ class CommentComposerViewModel(
     }
 
     private fun endEdit() {
-        val (draft, reply) = stashed ?: ("" to null)
+        val kept = stashed
         stashed = null
-        _state.update { it.copy(draft = draft, replyTo = reply, editing = null, editProblem = null, sending = false, draftLoads = it.draftLoads + 1) }
+        _state.update {
+            it.copy(
+                draft = kept?.draft ?: "",
+                replyTo = kept?.reply,
+                images = kept?.images ?: emptyList(),
+                keptImages = emptyList(),
+                imageProblem = null,
+                editing = null,
+                editProblem = null,
+                sending = false,
+                draftLoads = it.draftLoads + 1,
+            )
+        }
     }
 
     private fun saveEdit(target: EditTarget, onRequireLogin: () -> Unit) {
 
         val text = target.source.toStored(MarkupSanitizer.normalise(_state.value.draft)).trim()
-        _state.update { it.copy(sending = true, editProblem = null) }
+        _state.update { it.copy(sending = true, editProblem = null, imageProblem = null) }
         viewModelScope.launch {
-            val result = posts.editComment(slug, target.commentId, text, target.parent, target.imageUuids)
+            val uploaded = uploadPictures(onRequireLogin) ?: return@launch
+            val kept = _state.value.keptImages.map { it.uuid }
+
+            val touched = !target.imagesUnknown && (uploaded.isNotEmpty() || kept != target.imageUuids)
+            val sendPictures = touched || (!target.imagesUnknown && text.isBlank())
+            val uuids = if (sendPictures) kept + uploaded else emptyList()
+            val result = posts.editComment(slug, target.commentId, text, target.parent, uuids, replaceImages = sendPictures)
             val error = (result as? ApiResult.Err)?.error
             when {
                 result is ApiResult.Ok -> {
@@ -178,6 +238,7 @@ class CommentComposerViewModel(
                     _state.update { it.copy(sending = false) }
                     onRequireLogin()
                 }
+                refusedPictureOnly(result, text) -> Unit
                 else -> _state.update { it.copy(sending = false, editProblem = error.toEditProblem()) }
             }
         }
@@ -193,9 +254,11 @@ class CommentComposerViewModel(
         current.editing?.let { return saveEdit(it, onRequireLogin) }
         val text = MarkupSanitizer.normalise(current.draft).trim()
         val parent = current.replyTo?.commentId
-        _state.update { it.copy(sending = true) }
+        _state.update { it.copy(sending = true, imageProblem = null) }
         viewModelScope.launch {
-            when (val outcome = posts.createComment(slug, text, parent).toCreateOutcome()) {
+            val uploaded = uploadPictures(onRequireLogin) ?: return@launch
+            val result = posts.createComment(slug, text, parent, uploaded)
+            when (val outcome = result.toCreateOutcome()) {
                 WriteOutcome.Done -> {
                     clearDraftAndReply()
                     interactions.onCommentPosted(slug)
@@ -205,6 +268,7 @@ class CommentComposerViewModel(
                     onRequireLogin()
                 }
                 is WriteOutcome.Failed -> {
+                    if (refusedPictureOnly(result, text)) return@launch
                     _state.update { it.copy(sending = false) }
 
                     val retry = if (outcome.reason == FailureReason.Network) null else SnackbarAction(SnackbarActionLabel.Retry) { send(onRequireLogin) }
@@ -227,7 +291,70 @@ class CommentComposerViewModel(
         savedState.remove<Int>(KEY_SELECTION_START)
         savedState.remove<Int>(KEY_SELECTION_END)
         persist?.clear(commentDraftKey(slug))
-        _state.update { it.copy(draft = "", replyTo = null, sending = false, draftResets = it.draftResets + 1) }
+        _state.update { it.copy(draft = "", replyTo = null, images = emptyList(), imageProblem = null, sending = false, draftResets = it.draftResets + 1) }
+    }
+
+    fun addImages(uris: List<String>) {
+        _state.update { current ->
+            if (current.sending || current.mode != ComposerMode.Writing || current.editing?.imagesUnknown == true) return@update current
+            val known = current.images.mapTo(HashSet()) { it.uri }
+            val fresh = uris.filter { isPickedImageModel(it) && known.add(it) }.take((current.imageLimit - current.imageCount).coerceAtLeast(0))
+            if (fresh.isEmpty()) current else current.copy(images = current.images + fresh.map { AttachedImage(id = nextImageId++, uri = it) }, imageProblem = null)
+        }
+    }
+
+    fun removeImage(id: Int) {
+        _state.update { current ->
+            if (current.sending || current.images.none { it.id == id }) current else current.copy(images = current.images.filterNot { it.id == id }, imageProblem = null)
+        }
+    }
+
+    fun removeKeptImage(uuid: String) {
+        _state.update { current ->
+            if (current.sending || current.keptImages.none { it.uuid == uuid }) current else current.copy(keptImages = current.keptImages.filterNot { it.uuid == uuid }, imageProblem = null)
+        }
+    }
+
+    private suspend fun uploadPictures(onRequireLogin: () -> Unit): List<String>? {
+        for (picture in _state.value.images) {
+            if (picture.status is AttachmentStatus.Uploaded) continue
+            val image = when (val read = reader.read(picture.uri)) {
+                is ImageReadResult.Ok -> read.image
+                ImageReadResult.Unreadable -> return failPicture(picture.id, CommentImageProblem.Upload(UploadFailure.Unreadable), UploadFailure.Unreadable)
+                ImageReadResult.TooLarge -> return failPicture(picture.id, CommentImageProblem.Upload(UploadFailure.TooLarge), UploadFailure.TooLarge)
+            }
+            if (image.mime.trim().lowercase() !in ACCEPTED_MIMES) return failPicture(picture.id, CommentImageProblem.UnsupportedType, UploadFailure.Rejected)
+            _state.update { st -> st.copy(images = st.images.map { if (it.id == picture.id) it.copy(status = AttachmentStatus.Uploading) else it }) }
+            when (val result = posts.uploadImage(image.bytes, image.filename, image.mime, UploadTarget.Comment)) {
+                is ApiResult.Ok -> {
+                    val uuid = result.value.uuid
+                    if (uuid.isBlank()) return failPicture(picture.id, CommentImageProblem.Upload(UploadFailure.Unconfirmed), UploadFailure.Unconfirmed)
+                    _state.update { st -> st.copy(images = st.images.map { if (it.id == picture.id) it.copy(status = AttachmentStatus.Uploaded(uuid)) else it }) }
+                }
+                is ApiResult.Err -> {
+                    if (result.error == ApiError.Unauthorized || result.error is ApiError.LoginFailed) {
+                        _state.update { st -> st.copy(sending = false, images = st.images.map { if (it.id == picture.id) it.copy(status = AttachmentStatus.Idle) else it }) }
+                        onRequireLogin()
+                        return null
+                    }
+                    val failure = result.error.toUploadFailure()
+                    return failPicture(picture.id, CommentImageProblem.Upload(failure), failure)
+                }
+            }
+        }
+        return _state.value.images.mapNotNull { (it.status as? AttachmentStatus.Uploaded)?.uuid }
+    }
+
+    private fun refusedPictureOnly(result: ApiResult<*>, text: String): Boolean {
+        val error = (result as? ApiResult.Err)?.error as? ApiError.Validation ?: return false
+        if (text.isNotBlank() || _state.value.imageCount == 0) return false
+        _state.update { it.copy(sending = false, imageProblem = CommentImageProblem.TextRequired(PublishError.boundDetail(error.detail))) }
+        return true
+    }
+
+    private fun failPicture(id: Int, problem: CommentImageProblem, failure: UploadFailure): List<String>? {
+        _state.update { st -> st.copy(sending = false, imageProblem = problem, images = st.images.map { if (it.id == id) it.copy(status = AttachmentStatus.Failed(failure)) else it }) }
+        return null
     }
 
     private fun restoredState(): CommentComposerUiState {
@@ -245,6 +372,10 @@ class CommentComposerViewModel(
 
         const val MAX_LENGTH = pl.hejtownik.core.markup.MarkupLimits.COMMENT
 
+        const val MAX_IMAGES = 3
+
+        internal val ACCEPTED_MIMES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif")
+
         const val MAX_SAVED_DRAFT = 20_000
 
         internal const val KEY_DRAFT = "comment_draft"
@@ -254,4 +385,8 @@ class CommentComposerViewModel(
         internal const val KEY_SELECTION_END = "comment_selection_end"
         internal const val KEY_PREVIEWING = "comment_previewing"
     }
+}
+
+private object NoImageReader : PickedImageReader {
+    override suspend fun read(uri: String): ImageReadResult = ImageReadResult.Unreadable
 }

@@ -10,6 +10,8 @@
 
     <string name="login_headline">Hejtownik</string>
     <string name="login_subtitle">Nieoficjalna aplikacja do Hejto. Czytanie nie wymaga konta.</string>
+
+    <string name="login_astronaut_caption">Ale fruwam....</string>
     <string name="login_username_label">Login lub e-mail</string>
     <string name="login_password_label">Hasło</string>
     <string name="login_remember_label">Zapamiętaj hasło</string>
@@ -125,6 +127,17 @@
 
     <string name="comment_bar_login">Zaloguj się, aby komentować</string>
     <string name="comment_bar_disabled">Komentarze są wyłączone dla tego wpisu</string>
+    <string name="comment_attach">Dodaj zdjęcie do komentarza</string>
+    <string name="comment_image_retry">Ponów</string>
+    <string name="comment_image_unsupported">Obsługujemy tylko zdjęcia JPEG, PNG, WebP i GIF. Usuń to zdjęcie albo wybierz inne.</string>
+    <string name="comment_image_text_required">Serwer nie przyjął komentarza ze samymi zdjęciami. Dopisz kilka słów i spróbuj ponownie.</string>
+    <string name="comment_image_text_required_detail">Serwer nie przyjął komentarza ze samymi zdjęciami: %1$s. Dopisz kilka słów i spróbuj ponownie.</string>
+    <string name="comment_image_unreadable">Nie udało się odczytać zdjęcia. Usuń je albo wybierz ponownie.</string>
+    <string name="comment_image_too_large">Zdjęcie jest za duże.</string>
+    <string name="comment_image_network">Nie udało się przesłać zdjęcia, brak połączenia. Komentarz nie został dodany.</string>
+    <string name="comment_image_server">Nie udało się przesłać zdjęcia, serwer ma problem. Komentarz nie został dodany.</string>
+    <string name="comment_image_rejected">Serwer nie przyjął zdjęcia. Usuń je albo wybierz inne.</string>
+    <string name="comment_image_unconfirmed">Nie udało się potwierdzić przesłania zdjęcia. Spróbuj ponownie.</string>
 
     <string name="feed_time_just_now">teraz</string>
     <string name="feed_time_minutes">%1$s min temu</string>
@@ -655,6 +668,9 @@
     <string name="settings_animated_avatars">Ruchome awatary</string>
     <string name="settings_animated_avatars_hint">Awatary GIF się ruszają. Wyłączone: pierwsza klatka, taniej dla baterii i transferu.</string>
     <string name="settings_animated_avatars_keywords">awatary ruchome animowane gif animacja zdjęcie profilowe</string>
+    <string name="settings_sheep_throbbers">Taniec owcy</string>
+    <string name="settings_sheep_throbbers_hint">Zamiast kółek ładowania tańczy owca. Przy wyłączonych animacjach w telefonie stoi w miejscu.</string>
+    <string name="settings_sheep_throbbers_keywords">owca owieczka taniec animacja ładowanie wczytywanie odświeżanie kółko</string>
     <string name="settings_animated_images_label">Ruchome obrazki (GIF)</string>
     <string name="settings_animated_images_hint">GIF-y w wpisach i komentarzach. „Tylko Wi-Fi” działa w sieci bez limitu; poza nią pierwsza klatka.</string>
     <string name="settings_animated_images_keywords">gify gif animacje ruchome obrazki animowane wifi bateria</string>
