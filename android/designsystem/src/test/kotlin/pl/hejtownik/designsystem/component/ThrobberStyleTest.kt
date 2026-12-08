@@ -12,10 +12,10 @@ class ThrobberStyleTest {
     }
 
     @Test
-    fun nothingStoredOrAnUnknownWordIsTheStandardOne() {
-        assertEquals(ThrobberStyle.Standard, ThrobberStyle.fromStored(null, legacySheep = null))
-        assertEquals(ThrobberStyle.Standard, ThrobberStyle.fromStored("from-the-future", legacySheep = true))
-        assertEquals(ThrobberStyle.Standard, ThrobberStyle.fromStored("", legacySheep = null))
+    fun nothingStoredOrAnUnknownWordIsTheSheep() {
+        assertEquals(ThrobberStyle.Sheep, ThrobberStyle.fromStored(null, legacySheep = null))
+        assertEquals(ThrobberStyle.Sheep, ThrobberStyle.fromStored("from-the-future", legacySheep = false))
+        assertEquals(ThrobberStyle.Sheep, ThrobberStyle.fromStored("", legacySheep = null))
     }
 
     @Test

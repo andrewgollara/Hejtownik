@@ -428,17 +428,17 @@ class LocalSettingsTest {
     }
 
     @Test
-    fun theThrobberIsStandardByDefaultAndTheChoiceSurvivesARestart() = runBlocking {
+    fun theThrobberIsTheSheepByDefaultAndTheChoiceSurvivesARestart() = runBlocking {
         val disk = InMemoryPreferences()
-        assertEquals(ThrobberStyle.Standard, LocalSettings().throbber)
-        assertEquals(ThrobberStyle.Standard, openOver(disk).store.settings.value.throbber)
+        assertEquals(ThrobberStyle.Sheep, LocalSettings().throbber)
+        assertEquals(ThrobberStyle.Sheep, openOver(disk).store.settings.value.throbber)
         val first = openOver(disk)
         first.store.update { it.copy(throbber = ThrobberStyle.Astronaut) }
         withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("throbber")] == "astronaut" } }
         first.close()
         assertEquals(ThrobberStyle.Astronaut, openOver(disk).store.settings.value.throbber)
         disk.edit { it[stringPreferencesKey("throbber")] = "from-the-future" }
-        assertEquals(ThrobberStyle.Standard, openOver(disk).store.settings.value.throbber)
+        assertEquals(ThrobberStyle.Sheep, openOver(disk).store.settings.value.throbber)
     }
 
     @Test

@@ -27,7 +27,7 @@ enum class ThrobberStyle(val stored: String) {
     companion object {
 
         fun fromStored(value: String?, legacySheep: Boolean?): ThrobberStyle =
-            entries.firstOrNull { it.stored == value } ?: if (value == null && legacySheep == true) Sheep else Standard
+            entries.firstOrNull { it.stored == value } ?: if (value == null && legacySheep == false) Standard else Sheep
     }
 }
 
