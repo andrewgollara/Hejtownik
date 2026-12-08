@@ -97,6 +97,7 @@ import pl.hejtownik.android.detail.PostDetailViewModel
 import pl.hejtownik.android.detail.PostLoadState
 import pl.hejtownik.android.detail.commentsHeaderIndex
 import pl.hejtownik.android.detail.showsLinkCard
+import pl.hejtownik.android.media.MediaPlayback
 import pl.hejtownik.android.media.playbackId
 import pl.hejtownik.android.ui.media.PlayableMedia
 import pl.hejtownik.android.ui.media.rememberMediaPlayback
@@ -711,6 +712,7 @@ private fun PostDetailList(
         if (post.maskReason == null) {
             commentsSection(
                 state = state,
+                playback = playback,
                 rows = rows,
                 onOrderChange = onOrderChange,
                 onCommentLikeToggle = onCommentLikeToggle,
@@ -743,6 +745,7 @@ private fun LazyListScope.itemsOfBody(blocks: List<String>, onLinkClick: (HejtoL
 
 private fun LazyListScope.commentsSection(
     state: PostDetailUiState,
+    playback: MediaPlayback,
     rows: List<CommentRowUi>,
     onOrderChange: (CommentOrder) -> Unit,
     onCommentLikeToggle: (String, Boolean) -> Unit,
@@ -794,6 +797,10 @@ private fun LazyListScope.commentsSection(
                     onAuthorClick = onAuthorClick,
                     onSummon = reports.onSummon,
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
+                    mediaContent = { media, number ->
+
+                        PlayableMedia(media = media, playbackId = playbackId(state.slug, "comment:${row.comment.id}|${media.key}"), playback = playback, number = number)
+                    },
                 )
             }
             item(key = "#comments-footer", contentType = "footer") {

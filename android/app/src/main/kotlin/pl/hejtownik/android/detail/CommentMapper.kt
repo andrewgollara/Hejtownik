@@ -6,6 +6,7 @@ import pl.hejtownik.android.moderation.deletedBanner
 import pl.hejtownik.android.moderation.moderationBadge
 import pl.hejtownik.android.feed.formatRelativeTime
 import pl.hejtownik.android.feed.httpsOrNull
+import pl.hejtownik.android.media.commentEmbedsOf
 import pl.hejtownik.android.profile.RANK_MAX_CHARS
 import pl.hejtownik.android.profile.parseRgbHex
 import pl.hejtownik.core.model.Comment
@@ -67,6 +68,8 @@ private class CommentTreeBuilder(
     private fun Comment.toUi(depth: Int, replies: List<CommentUi>, replyCount: Int): CommentUi {
 
         val rank = if (showRanks) author.rank?.trim()?.takeIf { it.isNotEmpty() }?.take(RANK_MAX_CHARS) else null
+        val text = cleanExcerpt(content)
+        val deleted = deletedBanner(moderation)
         return CommentUi(
             id = uuid,
             authorName = author.username,
@@ -76,7 +79,7 @@ private class CommentTreeBuilder(
             authorRank = rank,
             authorRankColorRgb = parseRgbHex(author.rankColor).takeIf { rank != null },
             timeLabel = formatRelativeTime(createdAt, now, zone, strings),
-            contentMarkdown = cleanExcerpt(content),
+            contentMarkdown = text,
             likeCount = numLikes,
             liked = isLiked,
             depth = depth,
@@ -85,7 +88,9 @@ private class CommentTreeBuilder(
             imageUrls = images.pictureUrls(),
             likesEnabled = likesEnabled,
             moderationNote = moderationBadge(moderation),
-            deletedNotice = deletedBanner(moderation),
+            deletedNotice = deleted,
+
+            media = if (deleted != null || isDeleted) emptyList() else commentEmbedsOf(text),
         )
     }
 }

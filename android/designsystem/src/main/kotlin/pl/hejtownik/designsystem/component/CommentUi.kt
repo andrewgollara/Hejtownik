@@ -29,6 +29,8 @@ data class CommentUi(
     val moderationNote: String? = null,
 
     val deletedNotice: String? = null,
+
+    val media: List<MediaUi> = emptyList(),
 )
 
 data class CommentRowUi(

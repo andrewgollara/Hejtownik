@@ -48,6 +48,7 @@
     <string name="ds_media_open_video_described">Otwórz film w przeglądarce: %1$s</string>
     <string name="ds_media_play_badge">Film</string>
 
+    <string name="ds_media_numbered">%1$s (film %2$d)</string>
     <string name="ds_spoken_separator">", "</string>
     <string name="ds_offer_open">Przejdź do oferty</string>
     <string name="ds_offer_open_described">Przejdź do oferty w sklepie %1$s</string>

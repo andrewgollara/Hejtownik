@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +106,8 @@ fun HejtoCommentItem(
     onAuthorClick: ((authorName: String) -> Unit)? = null,
 
     onSummon: (() -> Unit)? = null,
+
+    mediaContent: (@Composable (media: MediaUi, number: Int?) -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -211,6 +214,12 @@ fun HejtoCommentItem(
                             },
                         ),
                 )
+            }
+            if (mediaContent != null) {
+                comment.media.forEachIndexed { index, media ->
+
+                    key(media.key) { Box(Modifier.padding(end = HejtoSpacing.s)) { mediaContent(media, if (comment.media.size > 1) index + 1 else null) } }
+                }
             }
             CommentFooter(row = row, onLikeToggle = onLikeToggle, onToggleCollapse = onToggleCollapse, onReply = onReply, likeHaptics = likeHaptics, onShowReactions = showReactions)
         }

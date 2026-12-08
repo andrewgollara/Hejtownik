@@ -51,6 +51,8 @@ fun PlayableMedia(
     playback: MediaPlayback,
     modifier: Modifier = Modifier,
     descriptionMaxLines: Int = 2,
+
+    number: Int? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val activity = LocalActivity.current
@@ -122,6 +124,7 @@ fun PlayableMedia(
                     modifier = modifier,
                     playsInline = spec != null && policy.tapStartsPlayer,
                     descriptionMaxLines = descriptionMaxLines,
+                    number = number,
                 )
             }
         }

@@ -93,8 +93,11 @@ fun HejtoLinkPreviewCard(
     modifier: Modifier = Modifier,
     playsInline: Boolean = false,
     descriptionMaxLines: Int = 2,
+
+    number: Int? = null,
 ) {
-    val name = previewSpokenName(preview.title, preview.host, stringResource(R.string.ds_spoken_separator))
+    val baseName = previewSpokenName(preview.title, preview.host, stringResource(R.string.ds_spoken_separator))
+    val name = if (number != null) stringResource(R.string.ds_media_numbered, baseName, number) else baseName
     val described = when {
         playsInline -> stringResource(R.string.ds_media_play_described, name)
         preview.showPlayBadge -> stringResource(R.string.ds_media_open_video_described, name)

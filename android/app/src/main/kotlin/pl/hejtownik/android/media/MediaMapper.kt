@@ -6,6 +6,7 @@ import pl.hejtownik.android.feed.httpsOrNull
 import pl.hejtownik.core.link.isHejtoHttpsUrl
 import pl.hejtownik.core.link.isPublicHttpsImage
 import pl.hejtownik.core.link.isTrustedPreviewImage
+import pl.hejtownik.core.link.embedSpecOrNull
 import pl.hejtownik.core.link.isVideoLink
 import pl.hejtownik.core.model.ContentLink
 import pl.hejtownik.core.model.Post
@@ -103,3 +104,50 @@ private fun isHejtoHost(host: String): Boolean = host == "hejto.pl" || host.ends
 
 private fun String?.cleanedOrNull(): String? =
     this?.let { cleanExcerpt(it).replace(Whitespaces, " ").trim() }?.takeIf { it.isNotEmpty() }
+
+internal const val COMMENT_EMBED_LIMIT = 2
+
+private const val COMMENT_LINK_SCAN_LIMIT = 40
+
+private val CommentLinkCandidate = Regex("""https://[^\s<>()\[\]"'`]+""")
+
+private const val LINK_TRAILING_PUNCTUATION = ".,;:!?*~"
+
+private val FencedCode = Regex("""(?s)(```|~~~).*?(\1|\z)""")
+private val InlineCode = Regex("""``[^
+]{1,500}?``|`[^`
+]{1,500}`""")
+
+private val SpoilerSpan = Regex("""\|\|(?=\S).{1,500}?(?<=\S)\|\|""")
+
+internal fun withoutHiddenParts(markdown: String): String =
+    markdown.replace(FencedCode, " ").replace(SpoilerSpan, " ").replace(InlineCode, " ")
+
+internal fun commentEmbedsOf(markdown: String, limit: Int = COMMENT_EMBED_LIMIT): List<MediaUi> {
+    if (limit <= 0 || !markdown.contains("https://")) return emptyList()
+    return embedsOfVisible(withoutHiddenParts(markdown), limit)
+}
+
+private fun embedsOfVisible(markdown: String, limit: Int): List<MediaUi> {
+    val media = ArrayList<MediaUi>(limit)
+    val seen = HashSet<String>()
+    for (match in CommentLinkCandidate.findAll(markdown).take(COMMENT_LINK_SCAN_LIMIT)) {
+        val url = safeExternalUrlOrNull(match.value.trimEnd { it in LINK_TRAILING_PUNCTUATION }) ?: continue
+        val spec = embedSpecOrNull(url) ?: continue
+        if (!seen.add(spec.embedUrl)) continue
+        val host = hostOf(url) ?: continue
+        media += MediaUi.LinkPreview(
+            key = "link:$url",
+            url = url,
+            host = host,
+            site = null,
+            title = null,
+            description = null,
+            imageUrl = null,
+            faviconUrl = null,
+            showPlayBadge = true,
+        )
+        if (media.size >= limit) break
+    }
+    return media
+}
