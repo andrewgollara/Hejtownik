@@ -125,6 +125,17 @@ class HejtoMarkdownPrepareTest {
     }
 
     @Test
+    fun theWholeEmojiMartSetResolves() {
+        assertEquals("🔬 BEZPIECZEŃSTWO", prepare(":microscope: BEZPIECZEŃSTWO"))
+        assertEquals("💼 BIZNES", prepare(":briefcase: BIZNES"))
+        assertEquals("🤩", prepare(":star-struck:"))
+        assertEquals("🤩", prepare(":star_struck:"))
+        assertEquals("👍🏽", prepare(":+1::skin-tone-4:"))
+        assertEquals("🇫🇷", prepare(":fr:"))
+        assertEquals(":nie_ma_takiego:", prepare(":nie_ma_takiego:"))
+    }
+
+    @Test
     fun aHiddenSpoilerIsALinkThatRevealsAndCarriesNoneOfItsText() {
         val out = prepare("a ||secret #tag|| b")
         assertEquals("a [Spoiler]($SPOILER_REVEAL_URI) b", out)

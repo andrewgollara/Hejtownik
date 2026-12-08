@@ -4,7 +4,9 @@ import java.util.Locale
 
 internal object EmojiShortcodes {
 
-    fun lookup(name: String): String? = table[name] ?: flag(name.removePrefix("flag-"))
+    fun lookup(name: String): String? =
+        table[name] ?: flag(name.removePrefix("flag-")) ?: EmojiShortcodeData.lookup(name) ?: EmojiShortcodeData.lookup(name.replace('_', '-'))
+            ?: EmojiShortcodeData.lookup(name.replace('-', '_'))
 
     fun resolve(name: String, tone: Int?): String? {
         val base = lookup(name) ?: return null
