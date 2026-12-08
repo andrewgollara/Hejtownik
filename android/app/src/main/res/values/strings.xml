@@ -115,6 +115,10 @@
     <string name="detail_not_found">Wpis nie istnieje lub został usunięty</string>
     <string name="detail_back">Wróć</string>
     <string name="detail_comments_heading">Komentarze</string>
+    <string name="detail_comments_heading_count">Komentarze (%1$d)</string>
+
+    <string name="detail_badge_post_author">Autor wpisu</string>
+    <string name="detail_badge_you">Ty</string>
     <string name="detail_order_label">Kolejność komentarzy</string>
     <string name="detail_order_oldest">Najstarsze</string>
     <string name="detail_order_newest">Najnowsze</string>
@@ -590,7 +594,6 @@
     <string name="drawer_section_my">Moje</string>
     <string name="drawer_section_discover">Odkrywaj</string>
     <string name="drawer_section_app">Aplikacja</string>
-    <string name="drawer_lore">Biblioteka lore</string>
     <string name="drawer_badge_unread">%1$s nieprzeczytanych</string>
     <string name="drawer_badge_unread_over">ponad %1$s nieprzeczytanych</string>
     <string name="drawer_badge_over">%1$s+</string>
@@ -668,9 +671,12 @@
     <string name="settings_animated_avatars">Ruchome awatary</string>
     <string name="settings_animated_avatars_hint">Awatary GIF się ruszają. Wyłączone: pierwsza klatka, taniej dla baterii i transferu.</string>
     <string name="settings_animated_avatars_keywords">awatary ruchome animowane gif animacja zdjęcie profilowe</string>
-    <string name="settings_sheep_throbbers">Taniec owcy</string>
-    <string name="settings_sheep_throbbers_hint">Zamiast kółek ładowania tańczy owca. Przy wyłączonych animacjach w telefonie stoi w miejscu.</string>
-    <string name="settings_sheep_throbbers_keywords">owca owieczka taniec animacja ładowanie wczytywanie odświeżanie kółko</string>
+    <string name="settings_throbber_label">Animacja ładowania</string>
+    <string name="settings_throbber_hint">Kółko, owca albo kosmonauta: przy ładowaniu i na przyciskach.</string>
+    <string name="settings_throbber_keywords">owca owieczka taniec kosmonauta astronauta animacja ładowanie wczytywanie odświeżanie kółko throbber spinner</string>
+    <string name="settings_throbber_standard">Standardowa</string>
+    <string name="settings_throbber_sheep">Owca</string>
+    <string name="settings_throbber_astronaut">Kosmonauta</string>
     <string name="settings_animated_images_label">Ruchome obrazki (GIF)</string>
     <string name="settings_animated_images_hint">GIF-y w wpisach i komentarzach. „Tylko Wi-Fi” działa w sieci bez limitu; poza nią pierwsza klatka.</string>
     <string name="settings_animated_images_keywords">gify gif animacje ruchome obrazki animowane wifi bateria</string>
@@ -820,12 +826,36 @@
     <string name="settings_hejto_site">Hejto.pl</string>
     <string name="settings_hejto_site_hint">Otwiera serwis w przeglądarce.</string>
 
+    <string name="settings_section_elite">Opcje elitarne</string>
+    <string name="settings_elite_memorial_texts">Teksty pamiątkowe</string>
+    <string name="settings_elite_memorial_texts_hint">Napisy, które dryfują nad profilem usuniętego konta.</string>
+    <string name="settings_elite_lock">Zablokuj opcje elitarne</string>
+    <string name="settings_elite_lock_hint">Ukrywa je ponownie; wrócą po siedmiu kliknięciach w wersję.</string>
+
     <string name="settings_about_app">O aplikacji</string>
     <string name="settings_about_app_hint">Wersja, prywatność, licencje, kod źródłowy.</string>
 
     <string name="about_title">O aplikacji</string>
     <string name="about_name">Hejtownik</string>
     <string name="about_version">Wersja %1$s (%2$s)</string>
+    <string name="about_elite_unlocked">Opcje elitarne odblokowane. Znajdziesz je w ustawieniach.</string>
+    <string name="about_elite_already_unlocked">Opcje elitarne są już odblokowane.</string>
+
+    <string name="memorial_title">Teksty pamiątkowe</string>
+    <string name="memorial_intro">Te napisy dryfują nad profilem usuniętego konta. Lista jest tylko na tym telefonie.</string>
+    <string name="memorial_add_label">Nowy tekst</string>
+    <string name="memorial_add">Dodaj</string>
+    <string name="memorial_count">%1$s z %2$s</string>
+    <string name="memorial_empty">Lista jest pusta: nad profilem unosi się tylko duszek.</string>
+    <string name="memorial_edit_title">Zmień tekst</string>
+    <string name="memorial_edit_cd">Zmień tekst: %1$s</string>
+    <string name="memorial_delete_cd">Usuń tekst: %1$s</string>
+    <string name="memorial_save">Zapisz</string>
+    <string name="memorial_cancel">Anuluj</string>
+    <string name="memorial_reset">Przywróć domyślne</string>
+    <string name="memorial_refused_empty">Wpisz jakiś tekst.</string>
+    <string name="memorial_refused_duplicate">Taki tekst już jest na liście.</string>
+    <string name="memorial_refused_too_many">Lista może mieć najwyżej %1$s tekstów.</string>
     <string name="about_unofficial_title">Nieoficjalny klient</string>
     <string name="about_unofficial_body">Hejtownik jest nieoficjalnym klientem serwisu Hejto.pl. Nie jest powiązany z Hejto ani przez nie wspierany. Nazwa i znaki Hejto należą do ich właścicieli; konto, treści i regulamin są serwisu, a zgłoszenia treści rozpatrują jego moderatorzy.</string>
     <string name="about_privacy_title">Prywatność</string>

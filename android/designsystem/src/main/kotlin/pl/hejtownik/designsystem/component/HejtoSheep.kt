@@ -1,5 +1,6 @@
 package pl.hejtownik.designsystem.component
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -13,10 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -43,19 +44,19 @@ import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtoStateMetrics
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
-val LocalSheepThrobbers = compositionLocalOf { false }
-
 object SheepMetrics {
 
     val indicator: Dp = 48.dp
 
-    const val ThrobberScale: Float = 1.5f
+    const val ThrobberScale: Float = ThrobberMetrics.Scale
 
     val throbber: Dp = indicator * ThrobberScale
 
     val hero: Dp = HejtoStateMetrics.loginMark
 
     const val PeriodMillis: Int = 900
+
+    const val CalmPeriodMillis: Int = 4500
 }
 
 internal data class SheepPose(
@@ -69,6 +70,8 @@ internal data class SheepPose(
 
     val leftFoot: Float,
     val rightFoot: Float,
+
+    val elbow: Float = 0f,
 ) {
     companion object {
 
@@ -88,6 +91,18 @@ internal data class SheepPose(
         }
 
         val Still: SheepPose = at(StillPhase)
+
+        fun calm(phase: Float): SheepPose = SheepPose(
+            hop = 0f,
+            tiltDegrees = 0f,
+            leftArm = 0f,
+            rightArm = 0f,
+            leftFoot = 0f,
+            rightFoot = 0f,
+            elbow = 0.35f + 0.65f * phase.coerceIn(0f, 1f),
+        )
+
+        val CalmStill: SheepPose = calm(1f)
     }
 }
 
@@ -96,6 +111,8 @@ private fun abs(value: Float): Float = if (value < 0f) -value else value
 private val Ink = Color(0xFF2B2A33)
 private val Wool = Color(0xFFF7F2E8)
 private val Eye = Color(0xFFFFFFFF)
+private val Lens = Color(0xFF000000)
+private val Frame = Color(0xFFB9BCC8)
 private val Cheek = Color(0xFFF2A9A0)
 
 private val Fleece = listOf(
@@ -119,6 +136,10 @@ internal fun DrawScope.drawSheep(pose: SheepPose, box: Float) {
             }
 
             for ((side, raise) in listOf(-1f to pose.leftArm, 1f to pose.rightArm)) {
+                if (side > 0f && pose.elbow > 0f) {
+                    drawElbowOutArm(pose.elbow, box, limb)
+                    continue
+                }
                 val angle = Math.toRadians((35.0 + 115.0 * raise))
                 val from = p(0.5f + side * 0.2f, 0.6f)
                 val to = Offset(
@@ -136,10 +157,7 @@ internal fun DrawScope.drawSheep(pose: SheepPose, box: Float) {
             drawOval(Ink, topLeft = p(0.36f, 0.27f), size = Size(box * 0.28f, box * 0.29f))
             drawCircle(Ink, radius = box * 0.085f + outline, center = p(0.5f, 0.25f))
             drawCircle(Wool, radius = box * 0.085f, center = p(0.5f, 0.25f))
-            for (x in listOf(0.44f, 0.56f)) {
-                drawCircle(Eye, radius = box * 0.04f, center = p(x, 0.38f))
-                drawCircle(Ink, radius = box * 0.02f, center = p(x, 0.385f))
-            }
+            drawSunglasses(box)
             drawCircle(Cheek, radius = box * 0.025f, center = p(0.40f, 0.46f))
             drawCircle(Cheek, radius = box * 0.025f, center = p(0.60f, 0.46f))
             drawPath(
@@ -154,9 +172,57 @@ internal fun DrawScope.drawSheep(pose: SheepPose, box: Float) {
     }
 }
 
+private fun DrawScope.drawElbowOutArm(elbow: Float, box: Float, limb: Stroke) {
+    val shoulder = Offset(0.7f * box, 0.6f * box)
+    val upper = Math.toRadians(35.0 + 55.0 * elbow)
+    val joint = Offset(shoulder.x + sin(upper).toFloat() * box * 0.2f, shoulder.y + cos(upper).toFloat() * box * 0.2f)
+    val fore = Math.toRadians(35.0 + 115.0 * elbow)
+    val hand = Offset(joint.x + sin(fore).toFloat() * box * 0.14f, joint.y + cos(fore).toFloat() * box * 0.14f)
+    drawLine(Ink, shoulder, joint, strokeWidth = limb.width, cap = limb.cap)
+    drawLine(Ink, joint, hand, strokeWidth = limb.width, cap = limb.cap)
+}
+
+private fun DrawScope.drawSunglasses(box: Float) {
+    val width = 0.105f
+    val height = 0.08f
+    val centreY = 0.385f
+    val rim = 0.008f
+    for (centreX in listOf(0.435f, 0.565f)) {
+        drawRoundRect(
+            Frame,
+            topLeft = Offset((centreX - width / 2 - rim) * box, (centreY - height / 2 - rim) * box),
+            size = Size((width + 2 * rim) * box, (height + 2 * rim) * box),
+            cornerRadius = CornerRadius(box * 0.03f),
+        )
+        drawRoundRect(
+            Lens,
+            topLeft = Offset((centreX - width / 2) * box, (centreY - height / 2) * box),
+            size = Size(width * box, height * box),
+            cornerRadius = CornerRadius(box * 0.025f),
+        )
+        drawLine(
+            Color(0x88FFFFFF),
+            Offset((centreX - 0.03f) * box, (centreY + 0.018f) * box),
+            Offset((centreX - 0.006f) * box, (centreY - 0.018f) * box),
+            strokeWidth = box * 0.012f,
+            cap = StrokeCap.Round,
+        )
+    }
+    drawLine(Frame, Offset(0.4875f * box, 0.372f * box), Offset(0.5125f * box, 0.372f * box), strokeWidth = box * 0.012f)
+}
+
 @Composable
-private fun rememberSheepPhase(animated: Boolean): State<Float> {
-    if (!animated) return remember { mutableFloatStateOf(SheepPose.StillPhase) }
+private fun rememberSheepPhase(animated: Boolean, calm: Boolean): State<Float> {
+    if (!animated) return remember(calm) { mutableFloatStateOf(if (calm) 1f else SheepPose.StillPhase) }
+    if (calm) {
+        val slow = rememberInfiniteTransition(label = "sheep-calm")
+        return slow.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(SheepMetrics.CalmPeriodMillis, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "sheep-calm-phase",
+        )
+    }
     val transition = rememberInfiniteTransition(label = "sheep")
     return transition.animateFloat(
         initialValue = 0f,
@@ -172,8 +238,9 @@ fun HejtoSheep(
     size: Dp = SheepMetrics.hero,
     animated: Boolean = true,
     description: String? = null,
+    calm: Boolean = false,
 ) {
-    val phase = rememberSheepPhase(animated && !LocalReducedMotion.current)
+    val phase = rememberSheepPhase(animated && !LocalReducedMotion.current, calm)
     Canvas(
         modifier = modifier
             .size(size)
@@ -184,13 +251,13 @@ fun HejtoSheep(
                 }
             },
     ) {
-        drawSheep(SheepPose.at(phase.value), this.size.minDimension)
+        drawSheep(if (calm) SheepPose.calm(phase.value) else SheepPose.at(phase.value), this.size.minDimension)
     }
 }
 
 @Composable
-fun HejtoSheepHero(modifier: Modifier = Modifier, size: Dp = SheepMetrics.hero, decorative: Boolean = false) {
-    HejtoSheep(modifier, size, description = if (decorative) null else stringResource(R.string.ds_sheep))
+fun HejtoSheepHero(modifier: Modifier = Modifier, size: Dp = SheepMetrics.hero, decorative: Boolean = false, calm: Boolean = false) {
+    HejtoSheep(modifier, size, description = if (decorative) null else stringResource(R.string.ds_sheep), calm = calm)
 }
 
 @PreviewLightDark
@@ -203,4 +270,4 @@ private fun HejtoSheepPreview() {
     }
 }
 
-fun DrawScope.drawStillSheep(box: Float) = drawSheep(SheepPose.Still, box)
+fun DrawScope.drawStillSheep(box: Float, calm: Boolean = false) = drawSheep(if (calm) SheepPose.CalmStill else SheepPose.Still, box)

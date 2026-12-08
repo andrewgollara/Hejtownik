@@ -114,6 +114,8 @@ import pl.hejtownik.android.search.SearchViewModel
 import pl.hejtownik.android.users.UsersDirectoryViewModel
 import pl.hejtownik.android.settings.AccountPreferences
 import pl.hejtownik.android.settings.DataStoreLocalSettings
+import pl.hejtownik.android.memorial.MemorialTextsViewModel
+import pl.hejtownik.android.settings.AboutViewModel
 import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.settings.MessagingSettingsViewModel
 import pl.hejtownik.android.settings.SettingsViewModel
@@ -475,6 +477,9 @@ val appModule: Module = module {
             reportAccount = get<AccountPreferences>()::report,
         )
     }
+
+    viewModel { AboutViewModel(local = get()) }
+    viewModel { MemorialTextsViewModel(local = get()) }
 
     viewModel { params -> ReactionsViewModel(target = params.get(), reactions = get()) }
 

@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.community.withRecent
+import pl.hejtownik.android.memorial.MemorialTexts
 import pl.hejtownik.core.repo.CommunitySort
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.HejtoLook
 
 enum class ThemeChoice(val stored: String) {
@@ -37,7 +39,7 @@ data class LocalSettings(
     val interfaceSize: InterfaceSizeChoice = InterfaceSizeChoice.Normal,
     val animatedAvatars: Boolean = true,
     val animatedImages: AnimatedImages = AnimatedImages.Always,
-    val sheepThrobbers: Boolean = false,
+    val throbber: ThrobberStyle = ThrobberStyle.Standard,
     val look: HejtoLook = HejtoLook.Default,
     val bannerSource: BannerSource = BannerSource.Own,
     val defaultCommunity: CommunityPick? = null,
@@ -45,6 +47,7 @@ data class LocalSettings(
     val messaging: MessagingSettings = MessagingSettings(),
     val amoled: Boolean = false,
     val communitySort: CommunitySort = CommunitySort.MostPosts,
+    val elite: EliteSettings = EliteSettings(),
 ) {
 
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()
@@ -53,6 +56,14 @@ data class LocalSettings(
         listOfNotNull(defaultCommunity) + recentCommunities.filter { it.slug != defaultCommunity?.slug }
 
     fun afterPostingIn(pick: CommunityPick): LocalSettings = copy(recentCommunities = recentCommunities.withRecent(pick))
+}
+
+data class EliteSettings(
+    val unlocked: Boolean = false,
+    val memorialTexts: List<String>? = null,
+) {
+
+    val texts: List<String> get() = memorialTexts ?: MemorialTexts.Defaults
 }
 
 interface LocalSettingsStore {

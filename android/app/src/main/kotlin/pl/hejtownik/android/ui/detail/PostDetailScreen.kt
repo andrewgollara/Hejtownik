@@ -622,6 +622,17 @@ private fun PostDetailList(
     val showsComments = post.maskReason == null && state.commentsSection == CommentsSection.Content
     val highlighted = rememberCommentHighlight(listState, state.anchor, rows, showsComments, onAnchorHandled)
 
+    val scope = rememberCoroutineScope()
+    val jumpToParent: (String) -> Unit = { parentId ->
+
+        val rowIndex = rows.indexOfFirst { it.comment.id == parentId }
+        if (rowIndex >= 0) {
+            val total = listState.layoutInfo.totalItemsCount
+            val index = (total - 1 - rows.size + rowIndex).coerceIn(0, (total - 1).coerceAtLeast(0))
+            scope.launch { listState.animateScrollToItem(index) }
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -728,6 +739,9 @@ private fun PostDetailList(
                 signedIn = signedIn,
                 onShowReactions = { commentId -> navigation.openReactions(ReactionTarget.Comment(state.slug, commentId)) },
                 onAuthorClick = navigation.openProfile,
+                postAuthorName = post.authorName,
+                commentCount = post.commentCount,
+                onJumpToParent = jumpToParent,
             )
         }
     }
@@ -760,9 +774,12 @@ private fun LazyListScope.commentsSection(
     signedIn: Boolean,
     onShowReactions: (commentId: String) -> Unit,
     onAuthorClick: (authorName: String) -> Unit,
+    postAuthorName: String,
+    commentCount: Int,
+    onJumpToParent: (parentId: String) -> Unit,
 ) {
     item(key = "#comments-header", contentType = "comments-header") {
-        CommentsHeader(order = state.order, onOrderChange = onOrderChange)
+        CommentsHeader(order = state.order, onOrderChange = onOrderChange, count = commentCount)
     }
     when (val section = state.commentsSection) {
         CommentsSection.Loading -> item(key = "#comments-loading", contentType = "comments-loading") {
@@ -796,6 +813,12 @@ private fun LazyListScope.commentsSection(
                     onShowReactions = onShowReactions,
                     onAuthorClick = onAuthorClick,
                     onSummon = reports.onSummon,
+                    authorBadge = when {
+                        row.comment.id in reports.ownComments -> stringResource(R.string.detail_badge_you)
+                        row.comment.authorName.equals(postAuthorName, ignoreCase = true) -> stringResource(R.string.detail_badge_post_author)
+                        else -> null
+                    },
+                    onJumpToParent = onJumpToParent,
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
                     mediaContent = { media, number ->
 
@@ -816,7 +839,7 @@ private fun LazyListScope.commentsSection(
 }
 
 @Composable
-private fun CommentsHeader(order: CommentOrder, onOrderChange: (CommentOrder) -> Unit) {
+private fun CommentsHeader(order: CommentOrder, onOrderChange: (CommentOrder) -> Unit, count: Int) {
     val options = listOf(
         stringResource(R.string.detail_order_oldest),
         stringResource(R.string.detail_order_newest),
@@ -827,7 +850,7 @@ private fun CommentsHeader(order: CommentOrder, onOrderChange: (CommentOrder) ->
         verticalArrangement = Arrangement.spacedBy(HejtoSpacing.m),
     ) {
         Text(
-            text = stringResource(R.string.detail_comments_heading),
+            text = if (count > 0) stringResource(R.string.detail_comments_heading_count, count) else stringResource(R.string.detail_comments_heading),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = SideMargin).semantics { heading() },
         )

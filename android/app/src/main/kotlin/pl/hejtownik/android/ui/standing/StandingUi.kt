@@ -168,7 +168,11 @@ fun WarningSheet(state: WarningSheetState, onDismiss: () -> Unit, onRetry: () ->
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 200.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             when (state) {
                 WarningSheetState.Hidden -> Unit
                 WarningSheetState.Loading -> LoadingPanel(stringResource(R.string.warning_loading), Modifier.heightIn(min = 120.dp))

@@ -1,6 +1,7 @@
 package pl.hejtownik.android.profile
 
 import pl.hejtownik.core.model.ImageRef
+import pl.hejtownik.core.model.accountStatus
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +20,37 @@ class ProfileMapperTest {
         val statuses = mapOf("banned" to pl.hejtownik.core.model.UserStatus.Banned, "locked" to pl.hejtownik.core.model.UserStatus.Locked, "deleted" to pl.hejtownik.core.model.UserStatus.Deleted, "new" to pl.hejtownik.core.model.UserStatus.Normal)
         for ((wire, status) in statuses) assertEquals(status, testUserProfile().copy(status = wire).toHeaderUi(warsaw).status, wire)
         assertEquals(pl.hejtownik.core.model.UserStatus.Normal, testUserProfile().copy(status = null).toHeaderUi(warsaw).status)
+    }
+
+    private val deletedProfileJson = """{"username":"konto_1234","status":"deleted","description":null,"city":null,"current_rank":"Lider","current_color":"#B266FF",
+        "verified":false,"sponsor":false,"ex_sponsor":false,"num_posts":120,"num_comments":3100,"created_at":"2022-03-01T12:00:00+01:00"}"""
+
+    @Test
+    fun aDeletedAccountIsRecognisedFromTheStatusOfItsProfile() {
+        val profile = pl.hejtownik.core.api.HejtoJson.default.decodeFromString(pl.hejtownik.core.model.UserProfile.serializer(), deletedProfileJson)
+        val ui = profile.toHeaderUi(warsaw)
+        assertTrue(ui.isDeleted)
+        assertEquals("konto_1234", ui.username)
+        assertEquals("Lider", ui.rank, "the rest of the profile is still drawn, in grey")
+    }
+
+    @Test
+    fun onlyDeletedIsDeletedBannedLockedNewActiveAndMissingAreNot() {
+        for (status in listOf("banned", "locked", "new", "active", "", "removed", null)) {
+            assertFalse(testUserProfile().copy(status = status).toHeaderUi(warsaw).isDeleted, "status=$status")
+        }
+        for (status in listOf("deleted", " Deleted ", "DELETED")) {
+            assertTrue(testUserProfile().copy(status = status).toHeaderUi(warsaw).isDeleted, "status=$status")
+        }
+    }
+
+    @Test
+    fun anAuthorOfAPostOrACommentIsRecognisedFromTheSameStatus() {
+        val author = pl.hejtownik.core.api.HejtoJson.default.decodeFromString(
+            pl.hejtownik.core.model.UserSummary.serializer(),
+            """{"username":"konto_1234","status":"deleted","current_rank":"Lider","current_color":"#B266FF"}""",
+        )
+        assertEquals(pl.hejtownik.core.model.UserStatus.Deleted, author.accountStatus)
     }
 
     @Test

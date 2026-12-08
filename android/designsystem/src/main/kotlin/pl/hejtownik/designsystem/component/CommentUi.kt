@@ -39,15 +39,17 @@ data class CommentRowUi(
     val hasReplies: Boolean,
     val collapsed: Boolean,
     val hiddenReplyCount: Int,
+    val parentId: String? = null,
+    val parentAuthor: String? = null,
 )
 
 fun flattenComments(roots: List<CommentUi>, collapsed: Set<String>): List<CommentRowUi> {
     val rows = ArrayList<CommentRowUi>()
 
-    val pending = ArrayList<Pair<CommentUi, List<String>>>()
-    for (index in roots.indices.reversed()) pending += roots[index] to emptyList()
+    val pending = ArrayList<Triple<CommentUi, List<String>, CommentUi?>>()
+    for (index in roots.indices.reversed()) pending += Triple(roots[index], emptyList(), null)
     while (pending.isNotEmpty()) {
-        val (comment, rails) = pending.removeAt(pending.lastIndex)
+        val (comment, rails, parent) = pending.removeAt(pending.lastIndex)
         val hasReplies = comment.replies.isNotEmpty()
         val isCollapsed = hasReplies && comment.id in collapsed
         rows += CommentRowUi(
@@ -56,11 +58,13 @@ fun flattenComments(roots: List<CommentUi>, collapsed: Set<String>): List<Commen
             hasReplies = hasReplies,
             collapsed = isCollapsed,
             hiddenReplyCount = if (isCollapsed) comment.replyCount else 0,
+            parentId = parent?.id,
+            parentAuthor = parent?.authorName,
         )
         if (hasReplies && !isCollapsed) {
 
             val childRails = if (rails.size < MaxVisualIndent) rails + comment.id else rails
-            for (index in comment.replies.indices.reversed()) pending += comment.replies[index] to childRails
+            for (index in comment.replies.indices.reversed()) pending += Triple(comment.replies[index], childRails, comment)
         }
     }
     return rows

@@ -27,6 +27,7 @@ import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.profile.ViewerAccount
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -75,7 +76,6 @@ class SettingsViewModelTest {
     private val viewer = ViewerStore()
     private val messages = SnackbarController()
     private var logins = 0
-    private var now = 0L
     private val reported = mutableListOf<AccountSettings>()
 
     private fun viewModel(session: SessionManager) = SettingsViewModel(
@@ -84,7 +84,6 @@ class SettingsViewModelTest {
         local = local,
         viewer = viewer,
         runner = InteractionRunner({ session.state.value is SessionState.LoggedIn }, appScope, messages),
-        nowMillis = { now },
         reportAccount = { reported += it },
     )
 
@@ -470,33 +469,16 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun sevenTapsOnTheVersionOpenTheGuideAndTheCountdownShowsFromTheThird() = runTest(dispatcher) {
+    fun lockingTheEliteOptionsKeepsTheTextsAndTheRestOfTheLocalSettings() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
         advanceUntilIdle()
-        val outcomes = mutableListOf<SecretTap>()
-        val hints = mutableListOf<Int?>()
-        repeat(7) {
-            now += 300
-            outcomes += vm.onVersionTap()
-            hints += vm.current.versionHint
-        }
-        assertEquals(SecretTap.Open, outcomes.last())
-        assertEquals(listOf(null, null, 4, 3, 2, 1, null), hints)
-    }
-
-    @Test
-    fun theCountdownDisappearsWhenThePersonStopsTapping() = runTest(dispatcher) {
-        val vm = viewModel(guestSession(dispatcher))
+        local.update { it.copy(theme = ThemeChoice.Dark, elite = EliteSettings(unlocked = true, memorialTexts = listOf("a"))) }
         advanceUntilIdle()
-        repeat(4) { now += 300; vm.onVersionTap() }
-        assertEquals(3, vm.current.versionHint)
-
-        val gap = SecretTapCounter().maxGapMillis
-        advanceTimeBy(gap - 1)
-        assertEquals(3, vm.current.versionHint, "still counting")
-        advanceTimeBy(2)
-        runCurrent()
-        assertNull(vm.current.versionHint, "the count would start over now, so the hint is gone")
+        assertTrue(vm.current.local.elite.unlocked)
+        vm.lockElite()
+        advanceUntilIdle()
+        assertEquals(EliteSettings(unlocked = false, memorialTexts = listOf("a")), vm.current.local.elite)
+        assertEquals(ThemeChoice.Dark, vm.current.local.theme)
     }
 
     @Test
@@ -512,12 +494,12 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun theSheepDanceIsLocalAndSendsNothingToTheAccount() = runTest(dispatcher) {
+    fun theThrobberChoiceIsLocalAndSendsNothingToTheAccount() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
         advanceUntilIdle()
-        vm.setSheepThrobbers(true)
+        vm.setThrobber(ThrobberStyle.Astronaut)
         advanceUntilIdle()
-        assertEquals(LocalSettings(sheepThrobbers = true), local.settings.value)
+        assertEquals(LocalSettings(throbber = ThrobberStyle.Astronaut), local.settings.value)
         assertEquals(emptyList(), account.updates, "nothing about it reaches the account")
     }
 

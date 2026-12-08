@@ -77,6 +77,7 @@ import pl.hejtownik.android.nav.DrawerTarget
 import pl.hejtownik.android.nav.About
 import pl.hejtownik.android.nav.Licenses
 import pl.hejtownik.android.nav.LoreGuide
+import pl.hejtownik.android.nav.MemorialTextsEditor
 import pl.hejtownik.android.nav.MainBackStack
 import pl.hejtownik.android.nav.MainDrawer
 import pl.hejtownik.android.nav.NavMotions
@@ -136,6 +137,7 @@ import pl.hejtownik.android.ui.search.SearchScreen
 import pl.hejtownik.android.ui.settings.AboutScreen
 import pl.hejtownik.android.ui.settings.LicencesScreen
 import pl.hejtownik.android.ui.settings.LoreGuideScreen
+import pl.hejtownik.android.ui.settings.MemorialTextsScreen
 import pl.hejtownik.android.ui.settings.SettingsScreen
 import pl.hejtownik.android.ui.useractions.BlockedUsersScreen
 import pl.hejtownik.android.ui.tag.TagPageScreen
@@ -533,7 +535,7 @@ fun MainScreen(
                                     onOpenTagLists = { pushing { MainBackStack.openTagLists(backStack) } },
                                     onOpenWarnings = { pushing { MainBackStack.openWarnings(backStack) } },
                                     onOpenBans = { pushing { MainBackStack.openBans(backStack) } },
-                                    onOpenLoreGuide = { pushing { MainBackStack.openLoreGuide(backStack, celebrate = true) } },
+                                    onOpenMemorialTexts = { pushing { MainBackStack.openMemorialTexts(backStack) } },
                                     onOpenLoreLibrary = { pushing { MainBackStack.openLoreGuide(backStack) } },
                                 )
                             }
@@ -561,7 +563,16 @@ fun MainScreen(
                                 LicencesScreen(onBack = { backStack.removeLastOrNull() })
                             }
                             entry<LoreGuide>(metadata = ::motionMetadata) { key ->
-                                LoreGuideScreen(onBack = { backStack.removeLastOrNull() }, celebrate = key.celebrate)
+
+                                val unlocked = localSettings.settings.collectAsStateWithLifecycle().value.elite.unlocked
+                                if (unlocked) {
+                                    LoreGuideScreen(onBack = { backStack.removeLastOrNull() }, celebrate = key.celebrate)
+                                } else {
+                                    LaunchedEffect(Unit) { backStack.removeLastOrNull() }
+                                }
+                            }
+                            entry<MemorialTextsEditor>(metadata = ::motionMetadata) {
+                                MemorialTextsScreen(onBack = { backStack.removeLastOrNull() })
                             }
                             entry<ComposePost>(metadata = ::motionMetadata) {
                                 ComposePostScreen(

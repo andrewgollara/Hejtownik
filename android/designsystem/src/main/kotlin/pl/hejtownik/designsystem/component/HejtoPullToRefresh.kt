@@ -29,7 +29,7 @@ fun HejtoPullToRefresh(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val state = rememberPullToRefreshState()
-    val sheep = LocalSheepThrobbers.current
+    val style = LocalThrobberStyle.current
     val refreshLabel = stringResource(R.string.ds_refresh)
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -39,8 +39,8 @@ fun HejtoPullToRefresh(
         },
         state = state,
         indicator = {
-            if (sheep) {
-                SheepRefreshIndicator(state = state, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter))
+            if (style != ThrobberStyle.Standard) {
+                ThrobberRefreshIndicator(state = state, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter))
             } else {
                 PullToRefreshDefaults.LoadingIndicator(
                     state = state,
@@ -54,7 +54,7 @@ fun HejtoPullToRefresh(
 }
 
 @Composable
-private fun SheepRefreshIndicator(state: PullToRefreshState, isRefreshing: Boolean, modifier: Modifier = Modifier) {
+private fun ThrobberRefreshIndicator(state: PullToRefreshState, isRefreshing: Boolean, modifier: Modifier = Modifier) {
     val sheepSize = SheepMetrics.throbber
     val label = stringResource(R.string.ds_loading)
     Box(
@@ -66,6 +66,6 @@ private fun SheepRefreshIndicator(state: PullToRefreshState, isRefreshing: Boole
             }
             .semantics { if (isRefreshing) contentDescription = label },
     ) {
-        HejtoSheep(size = sheepSize, animated = isRefreshing)
+        HejtoThrobber(animated = isRefreshing)
     }
 }

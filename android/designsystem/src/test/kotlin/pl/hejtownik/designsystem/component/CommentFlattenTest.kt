@@ -98,6 +98,14 @@ class CommentFlattenTest {
     }
 
     @Test
+    fun everyReplyKnowsWhomItAnswersAndATopLevelCommentNobody() {
+        val tree = comment("a", comment("b", comment("c", depth = 2), depth = 1), depth = 0)
+        val rows = flattenComments(listOf(tree), collapsed = emptySet())
+        assertEquals(listOf(null, "a", "b"), rows.map { it.parentId })
+        assertEquals(listOf(null, tree.authorName, tree.replies.single().authorName), rows.map { it.parentAuthor })
+    }
+
+    @Test
     fun theCapsAreTheDocumentedOnes() {
         assertEquals(12, MaxCommentDepth)
         assertEquals(4, MaxVisualIndent)

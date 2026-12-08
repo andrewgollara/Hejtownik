@@ -57,6 +57,7 @@ import pl.hejtownik.core.repo.EngagedPartial
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoSheetDefaults
 import pl.hejtownik.designsystem.component.HejtoState
+import pl.hejtownik.designsystem.component.rememberHejtoSheetState
 import pl.hejtownik.designsystem.markdown.shareText
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
@@ -73,6 +74,7 @@ fun SummonSheet(request: SummonRequest, onDismiss: () -> Unit) {
     val shareTitle = stringResource(R.string.summon_share_title)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberHejtoSheetState(),
         containerColor = HejtoSheetDefaults.containerColor,
         tonalElevation = HejtoSheetDefaults.tonalElevation,
         scrimColor = HejtoSheetDefaults.scrimColor,

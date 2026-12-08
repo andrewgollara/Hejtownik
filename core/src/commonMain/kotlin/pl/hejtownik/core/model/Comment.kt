@@ -70,3 +70,15 @@ internal object CommentParentSerializer : KSerializer<String?> {
         if (value == null) encoder.encodeNull() else encoder.encodeString(value)
     }
 }
+
+fun Comment.threadSize(): Int {
+    var count = 0
+    val pending = ArrayList<Comment>()
+    pending += this
+    while (pending.isNotEmpty()) {
+        val comment = pending.removeAt(pending.lastIndex)
+        count++
+        pending.addAll(comment.replies)
+    }
+    return count
+}

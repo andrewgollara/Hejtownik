@@ -373,14 +373,26 @@ class MainBackStackTest {
     }
 
     @Test
-    fun theLicencesAndTheHiddenGuideStackOnSettingsAndUnwindOneByOne() {
+    fun theMemorialTextsEditorStacksOnSettingsOnceAndHasItsOwnBar() {
+        val s = stack(MainDestination.Feed, MainDestination.Profile)
+        MainBackStack.openSettings(s)
+        assertTrue(MainBackStack.openMemorialTexts(s))
+        assertFalse(MainBackStack.openMemorialTexts(s), "a double tap opens one editor")
+        assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Profile, Settings, MemorialTextsEditor), s)
+        assertFalse(MainBackStack.showsShellChrome(s))
+        s.removeLastOrNull()
+        assertEquals(Settings, s.last())
+    }
+
+    @Test
+    fun theLicencesAndTheLoreGuideStackOnSettingsAndUnwindOneByOne() {
         val s = stack(MainDestination.Feed, MainDestination.Profile)
         MainBackStack.openSettings(s)
         assertTrue(MainBackStack.openLicenses(s))
         assertFalse(MainBackStack.openLicenses(s))
         s.removeLastOrNull()
         assertTrue(MainBackStack.openLoreGuide(s, celebrate = true))
-        assertFalse(MainBackStack.openLoreGuide(s, celebrate = true), "the seventh tap and the one after it open one guide")
+        assertFalse(MainBackStack.openLoreGuide(s, celebrate = true), "a double tap opens one guide")
         assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Profile, Settings, LoreGuide(celebrate = true)), s)
         assertFalse(MainBackStack.showsShellChrome(s))
         s.removeLastOrNull()

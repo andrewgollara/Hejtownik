@@ -30,6 +30,9 @@ class FakeDetailRepository : PostRepository {
 
     var totalPages: Int? = null
     var commentsGate: CompletableDeferred<Unit>? = null
+
+    var totalRows: Int? = null
+    var pageFor: ((order: CommentOrder, limit: Int) -> List<Comment>)? = null
     val commentCalls = mutableListOf<CommentsCall>()
 
     var ignoreCancellation: Boolean = false
@@ -60,11 +63,13 @@ class FakeDetailRepository : PostRepository {
     override suspend fun comments(slug: String, page: Int, order: CommentOrder, pageSize: Int): ApiResult<Page<Comment>> {
         commentCalls += CommentsCall(slug, page, order, pageSize)
         val failure = commentsFailure
-        val items = commentPages[order to page] ?: emptyList()
-        val pages = totalPages ?: page
+        val rows = totalRows
+        val items = if (rows != null && page == 1) pageFor?.invoke(order, pageSize).orEmpty() else commentPages[order to page] ?: emptyList()
+        val pages = if (rows != null) (rows + pageSize - 1) / pageSize else totalPages ?: page
+        val total = rows ?: pages
         awaitGate(commentsGate)
         failure?.let { return ApiResult.Err(it) }
-        return ApiResult.Ok(Page(page = page, limit = pageSize, pages = pages, total = pages * pageSize, embedded = Embedded(items)))
+        return ApiResult.Ok(Page(page = page, limit = pageSize, pages = pages, total = total, embedded = Embedded(items)))
     }
 
     override suspend fun like(slug: String) = write("like:$slug")

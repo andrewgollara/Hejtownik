@@ -1,6 +1,7 @@
 package pl.hejtownik.designsystem.component
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -23,11 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
@@ -73,6 +77,11 @@ internal fun DrawScope.drawAstronaut(phase: Float, box: Float) {
     }
 }
 
+internal fun astronautSpin(phase: Float): Pair<Float, Float> =
+    -0.04f * sin(2.0 * PI * phase).toFloat() to 360f * phase
+
+internal const val AstronautStillSpin: Float = 0f
+
 @Composable
 private fun rememberAstronautPhase(animated: Boolean): State<Float> {
     if (!animated) return remember { mutableFloatStateOf(0.5f) }
@@ -86,6 +95,33 @@ private fun rememberAstronautPhase(animated: Boolean): State<Float> {
 }
 
 private const val AstronautPeriodMillis = 2600
+
+private const val AstronautSpinMillis = 2400
+
+@Composable
+fun HejtoAstronautThrobber(modifier: Modifier = Modifier, size: Dp = SheepMetrics.throbber, animated: Boolean = true) {
+    val moving = animated && !LocalReducedMotion.current
+    val phase: State<Float> = if (moving) {
+        rememberInfiniteTransition(label = "astronaut-throbber").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(AstronautSpinMillis, easing = LinearEasing), RepeatMode.Restart),
+            label = "astronaut-throbber-phase",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+    Canvas(modifier = modifier.size(size).clearAndSetSemantics { }) {
+        val box = this.size.minDimension
+        val (rise, turn) = if (moving) astronautSpin(phase.value) else 0f to AstronautStillSpin
+        translate(top = rise * box) {
+            rotate(turn, pivot = Offset(box * 0.5f, box * 0.55f)) {
+
+                scale(0.78f, pivot = Offset(box * 0.5f, box * 0.5f)) { drawAstronaut(0.5f, box) }
+            }
+        }
+    }
+}
 
 @Composable
 fun HejtoAstronaut(modifier: Modifier = Modifier, size: Dp = 96.dp, animated: Boolean = true) {

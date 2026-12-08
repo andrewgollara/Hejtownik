@@ -53,6 +53,7 @@ import pl.hejtownik.android.community.CommunityPickerViewModel
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.ui.feed.messageRes
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
+import pl.hejtownik.designsystem.component.hejtoSheetMinHeight
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import pl.hejtownik.designsystem.theme.MinTouchTarget
@@ -89,6 +90,7 @@ fun CommunityPickerSheet(
             onClear = onClear?.let { clear -> { finish { clear(); onDismiss() } } },
             onLoadMore = viewModel::loadMore,
             onRetry = viewModel::retry,
+            modifier = Modifier.hejtoSheetMinHeight(),
         )
     }
 }

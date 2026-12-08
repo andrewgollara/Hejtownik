@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -74,10 +75,15 @@ private fun fnv1a(text: String): Long {
 
 @Composable
 fun HejtoGeneratedBanner(seed: String, modifier: Modifier = Modifier) {
+    BannerField(seed, MaterialTheme.colorScheme.primaryContainer, cookieAlpha = 1f, modifier)
+}
+
+@Composable
+internal fun BannerField(seed: String, base: Color, cookieAlpha: Float, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val accent = HejtoTheme.accent
-    val base = scheme.primaryContainer
     val tones = listOf(accent.accent.copy(alpha = 0.9f), scheme.primary.copy(alpha = 0.35f), scheme.surface.copy(alpha = 0.55f))
+        .map { it.copy(alpha = it.alpha * cookieAlpha) }
     val shapes = listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie6Sided, MaterialShapes.Cookie12Sided, MaterialShapes.Sunny).map { it.toShape() }
     val cookies = bannerCookies(seed)
     Box(
@@ -110,7 +116,7 @@ private fun HejtoGeneratedBannerPreview() {
     HejtownikTheme(dynamicColor = false) {
         Surface {
             Column(Modifier.padding(HejtoSpacing.l), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.m)) {
-                for (seed in listOf("kasia", "alaMAkota", "user_10", "")) {
+                for (seed in listOf("kasia", "alaMAkota", "boogie", "")) {
                     HejtoGeneratedBanner(seed, Modifier.fillMaxWidth().height(HejtoStateMetrics.bannerHeight))
                 }
             }

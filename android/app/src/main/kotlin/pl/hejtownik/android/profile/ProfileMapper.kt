@@ -55,6 +55,8 @@ data class ProfileHeaderUi(
     val status: pl.hejtownik.core.model.UserStatus = pl.hejtownik.core.model.UserStatus.Normal,
 ) {
 
+    val isDeleted: Boolean get() = status == pl.hejtownik.core.model.UserStatus.Deleted
+
     override fun toString(): String = "ProfileHeaderUi(username=$username, noteLength=${note?.length})"
 }
 

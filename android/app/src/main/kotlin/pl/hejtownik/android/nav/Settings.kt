@@ -26,3 +26,6 @@ data object Licenses : NavKey
 
 @Serializable
 data class LoreGuide(val celebrate: Boolean = false) : NavKey
+
+@Serializable
+data object MemorialTextsEditor : NavKey

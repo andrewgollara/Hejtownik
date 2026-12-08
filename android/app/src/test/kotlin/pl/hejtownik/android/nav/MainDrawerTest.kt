@@ -33,7 +33,7 @@ class MainDrawerTest {
         assertEquals(
             listOf(DrawerTarget.Communities, DrawerTarget.Search, DrawerTarget.UsersDirectory, DrawerLinks, DrawerTarget.Videos),
             drawerSections[1].entries.map { it.target },
-            "Odkrywaj: Społeczności (above Znaleziska and its neighbours), Szukaj, Użytkownicy, Znaleziska and Filmy; the lore library is pinned at the bottom",
+            "Odkrywaj: Społeczności (above Znaleziska and its neighbours), Szukaj, Użytkownicy, Znaleziska and Filmy",
         )
     }
 
@@ -47,10 +47,10 @@ class MainDrawerTest {
     }
 
     @Test
-    fun theBottomOfTheDrawerIsPinnedAndHoldsTheLoreLibrarySettingsAndAbout() {
+    fun theBottomOfTheDrawerIsPinnedAndHoldsSettingsAndAbout() {
         assertEquals(R.string.drawer_section_app, drawerPinnedSection.title)
         assertEquals(
-            listOf(DrawerTarget.LoreLibrary, DrawerTarget.Settings, DrawerTarget.About),
+            listOf(DrawerTarget.Settings, DrawerTarget.About),
             drawerPinnedSection.entries.map { it.target },
         )
     }
@@ -176,11 +176,9 @@ class MainDrawerTest {
     }
 
     @Test
-    fun theLoreLibraryOpensTheGuideWithoutTheConfettiOfTheSecretPath() {
-        val s = stack(MainDestination.Feed)
-        assertNull(MainDrawer.select(s, DrawerTarget.LoreLibrary))
-        assertEquals(listOf<NavKey>(MainDestination.Feed, LoreGuide(celebrate = false)), s)
-        assertFalse(MainBackStack.showsShellChrome(s), "the guide draws its own bar with a back arrow")
+    fun theLoreLibraryIsNotInTheDrawerAnyMoreItLivesInTheEliteOptions() {
+        val names = (allEntries + drawerPinnedSection.entries).map { it.target.toString() }
+        assertEquals(emptyList(), names.filter { "Lore" in it }, "backlog 106: the lore library is behind the elite options")
     }
 
     @Test

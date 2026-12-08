@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.core.repo.CommunitySort
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -393,15 +394,77 @@ class LocalSettingsTest {
     }
 
     @Test
-    fun theSheepThrobbersAreOffByDefaultAndSurviveARestart() = runBlocking {
+    fun theEliteOptionsAreLockedAndTheTextsAreTheDefaultsUntilTheyAreChanged() {
+        val elite = LocalSettings().elite
+        assertFalse(elite.unlocked)
+        assertEquals(null, elite.memorialTexts)
+        assertEquals(pl.hejtownik.android.memorial.MemorialTexts.Defaults, elite.texts)
+    }
+
+    @Test
+    fun theEliteUnlockAndTheEditedTextsSurviveARestartAndResettingGoesBackToTheDefaults() = runBlocking {
         val disk = InMemoryPreferences()
-        assertFalse(LocalSettings().sheepThrobbers)
-        assertFalse(openOver(disk).store.settings.value.sheepThrobbers)
         val first = openOver(disk)
-        first.store.update { it.copy(sheepThrobbers = true) }
-        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("sheep_throbbers")] == true } }
+        first.store.update { it.copy(elite = EliteSettings(unlocked = true, memorialTexts = listOf("jedno", "[*]"))) }
+        withTimeout(5_000) { disk.data.first { it[booleanPreferencesKey("elite_unlocked")] == true && it[stringPreferencesKey("memorial_texts")] == "jedno\n[*]" } }
         first.close()
-        assertTrue(openOver(disk).store.settings.value.sheepThrobbers)
+        val second = openOver(disk)
+        assertEquals(EliteSettings(unlocked = true, memorialTexts = listOf("jedno", "[*]")), second.store.settings.value.elite)
+
+        second.store.update { it.copy(elite = it.elite.copy(memorialTexts = null)) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("memorial_texts")] == null } }
+        second.close()
+        assertEquals(EliteSettings(unlocked = true), openOver(disk).store.settings.value.elite, "defaults again, still unlocked")
+    }
+
+    @Test
+    fun anEmptiedListStaysEmptyAndRelockingKeepsTheTexts() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(elite = EliteSettings(unlocked = false, memorialTexts = emptyList())) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("memorial_texts")] == "" } }
+        first.close()
+        assertEquals(EliteSettings(unlocked = false, memorialTexts = emptyList()), openOver(disk).store.settings.value.elite)
+    }
+
+    @Test
+    fun theThrobberIsStandardByDefaultAndTheChoiceSurvivesARestart() = runBlocking {
+        val disk = InMemoryPreferences()
+        assertEquals(ThrobberStyle.Standard, LocalSettings().throbber)
+        assertEquals(ThrobberStyle.Standard, openOver(disk).store.settings.value.throbber)
+        val first = openOver(disk)
+        first.store.update { it.copy(throbber = ThrobberStyle.Astronaut) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("throbber")] == "astronaut" } }
+        first.close()
+        assertEquals(ThrobberStyle.Astronaut, openOver(disk).store.settings.value.throbber)
+        disk.edit { it[stringPreferencesKey("throbber")] = "from-the-future" }
+        assertEquals(ThrobberStyle.Standard, openOver(disk).store.settings.value.throbber)
+    }
+
+    @Test
+    fun theOldSheepSwitchMigratesToTheSheepAndTheNextSaveDropsIt() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.edit { it[booleanPreferencesKey("sheep_throbbers")] = true }
+        val first = openOver(disk)
+        assertEquals(ThrobberStyle.Sheep, first.store.settings.value.throbber)
+        first.store.update { it.copy(homeView = HomeChoice.New) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("throbber")] == "sheep" } }
+        assertEquals(null, disk.data.first()[booleanPreferencesKey("sheep_throbbers")], "the old key is gone after the save")
+        first.close()
+        assertEquals(ThrobberStyle.Sheep, openOver(disk).store.settings.value.throbber)
+    }
+
+    @Test
+    fun anOldSwitchThatWasOffStaysStandardAndANewChoiceBeatsTheOldSwitch() = runBlocking {
+        val off = InMemoryPreferences()
+        off.edit { it[booleanPreferencesKey("sheep_throbbers")] = false }
+        assertEquals(ThrobberStyle.Standard, openOver(off).store.settings.value.throbber)
+        val both = InMemoryPreferences()
+        both.edit {
+            it[booleanPreferencesKey("sheep_throbbers")] = true
+            it[stringPreferencesKey("throbber")] = "standard"
+        }
+        assertEquals(ThrobberStyle.Standard, openOver(both).store.settings.value.throbber)
     }
 
     @Test

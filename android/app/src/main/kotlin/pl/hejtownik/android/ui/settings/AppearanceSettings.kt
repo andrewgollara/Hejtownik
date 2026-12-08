@@ -40,6 +40,7 @@ import pl.hejtownik.designsystem.component.HejtoSettingsControlRow
 import pl.hejtownik.designsystem.component.HejtoSettingsNote
 import pl.hejtownik.designsystem.component.HejtoSettingsSubheading
 import pl.hejtownik.designsystem.component.HejtoStepSlider
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.component.HejtoSwatchChoice
 import pl.hejtownik.designsystem.component.HejtoSwatchPicker
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
@@ -178,14 +179,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
             groupLabel = stringResource(R.string.settings_animated_images_label),
         )
     }
-    HejtoSwitchRow(
-        label = stringResource(R.string.settings_sheep_throbbers),
-        supportingText = stringResource(R.string.settings_sheep_throbbers_hint),
-        checked = local.sheepThrobbers,
-        onCheckedChange = actions.onSheepThrobbers,
-        icon = HejtoIcons.Star,
-        keywords = stringResource(R.string.settings_sheep_throbbers_keywords),
-    )
+    ThrobberRow(local, actions)
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_counters),
         supportingText = stringResource(R.string.settings_show_counters_hint),
@@ -347,5 +341,23 @@ private fun AppearanceRowsPreview() {
                 AppearanceRows(local = LocalSettings(fontSize = FontSizeChoice.Large), viewer = null, actions = SettingsActions())
             }
         }
+    }
+}
+
+@Composable
+internal fun ThrobberRow(local: LocalSettings, actions: SettingsActions) {
+    HejtoSettingsControlRow(
+        title = stringResource(R.string.settings_throbber_label),
+        icon = HejtoIcons.Star,
+        supportingText = stringResource(R.string.settings_throbber_hint),
+        keywords = stringResource(R.string.settings_throbber_keywords),
+    ) {
+        SegmentedSetting(
+            choices = ThrobberStyle.entries,
+            selected = local.throbber,
+            labels = ThrobberStyle.entries.map { stringResource(it.labelRes) },
+            onSelect = actions.onThrobber,
+            groupLabel = stringResource(R.string.settings_throbber_label),
+        )
     }
 }

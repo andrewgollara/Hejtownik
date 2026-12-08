@@ -45,7 +45,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
@@ -53,9 +52,8 @@ import pl.hejtownik.android.R
 import pl.hejtownik.android.login.LoginUiState
 import pl.hejtownik.android.login.LoginViewModel
 import pl.hejtownik.core.auth.LoginError
-import pl.hejtownik.designsystem.component.HejtoAstronaut
 import pl.hejtownik.designsystem.component.HejtoSheepHero
-import pl.hejtownik.designsystem.component.HejtoGeneratedBanner
+import pl.hejtownik.designsystem.component.HejtoSpaceBanner
 import pl.hejtownik.designsystem.component.HejtoPasswordField
 import pl.hejtownik.designsystem.component.HejtoProgressButton
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
@@ -208,7 +206,9 @@ private fun LoginBrandMoment() {
     val mark = HejtoStateMetrics.loginMark
     val ring = HejtoSpacing.s
     Box(Modifier.fillMaxWidth().height(HejtoStateMetrics.loginBackdrop + mark / 2 + ring), contentAlignment = Alignment.TopCenter) {
-        HejtoGeneratedBanner(seed = BackdropSeed, modifier = Modifier.fillMaxWidth().height(HejtoStateMetrics.loginBackdrop))
+        HejtoSpaceBanner(seed = BackdropSeed, modifier = Modifier.fillMaxWidth().height(HejtoStateMetrics.loginBackdrop)) {
+            AstronautCaption()
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -217,9 +217,8 @@ private fun LoginBrandMoment() {
             contentAlignment = Alignment.Center,
         ) {
 
-            HejtoSheepHero(size = mark, decorative = true)
+            HejtoSheepHero(size = mark, decorative = true, calm = true)
         }
-        LoginAstronaut(Modifier.align(Alignment.TopStart).padding(start = HejtoSpacing.l, top = HejtoSpacing.xxl))
     }
     Column(
         modifier = Modifier.padding(horizontal = HejtoSpacing.xl).padding(top = HejtoSpacing.s),
@@ -241,21 +240,18 @@ private fun LoginBrandMoment() {
 }
 
 @Composable
-private fun LoginAstronaut(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.Start) {
-        HejtoAstronaut(size = HejtoStateMetrics.astronaut)
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shape = CircleShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Text(
-                text = stringResource(R.string.login_astronaut_caption),
-                style = MaterialTheme.typography.titleSmall.copy(fontFamily = HejtoDisplayFontFamily),
-                modifier = Modifier.padding(horizontal = HejtoSpacing.m, vertical = HejtoSpacing.xs),
-            )
-        }
+private fun AstronautCaption() {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            text = stringResource(R.string.login_astronaut_caption),
+            style = MaterialTheme.typography.titleSmall.copy(fontFamily = HejtoDisplayFontFamily),
+            modifier = Modifier.padding(horizontal = HejtoSpacing.m, vertical = HejtoSpacing.xs),
+        )
     }
 }
 

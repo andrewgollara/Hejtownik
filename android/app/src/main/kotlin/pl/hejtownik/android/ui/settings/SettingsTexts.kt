@@ -15,6 +15,7 @@ import pl.hejtownik.core.model.DefaultPostType
 import pl.hejtownik.core.model.DefaultSort
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.android.settings.AnimatedImages
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -185,6 +186,13 @@ internal val AnimatedImages.labelRes: Int
         AnimatedImages.Always -> R.string.settings_animated_images_always
         AnimatedImages.WifiOnly -> R.string.settings_animated_images_wifi
         AnimatedImages.Never -> R.string.settings_animated_images_never
+    }
+
+internal val ThrobberStyle.labelRes: Int
+    @StringRes get() = when (this) {
+        ThrobberStyle.Standard -> R.string.settings_throbber_standard
+        ThrobberStyle.Sheep -> R.string.settings_throbber_sheep
+        ThrobberStyle.Astronaut -> R.string.settings_throbber_astronaut
     }
 
 internal val BannerSource.labelRes: Int

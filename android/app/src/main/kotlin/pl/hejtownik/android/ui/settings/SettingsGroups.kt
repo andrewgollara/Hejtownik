@@ -42,7 +42,6 @@ import pl.hejtownik.designsystem.component.LocalSettingsQuery
 import pl.hejtownik.designsystem.component.HejtoSettingsSubheading
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.icon.HejtoIcons
-import pl.hejtownik.designsystem.text.polishPluralString
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
@@ -59,6 +58,8 @@ internal object SettingsGroupIds {
     const val Messages = "messages"
     const val Account = "account"
     const val About = "about"
+
+    const val Elite = "elite"
 }
 
 internal class SettingsGroup(
@@ -103,6 +104,7 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
         add(accountGroup(scope))
     }
     add(aboutGroup(scope))
+    if (scope.state.local.elite.unlocked) add(eliteGroup(scope))
 }
 
 internal const val SegmentedMaxOptions = 3
@@ -334,18 +336,33 @@ private fun aboutGroup(scope: SettingsGroupScope) = SettingsGroup(
     titleRes = R.string.settings_section_about,
     collapsible = true,
     content = {
-        val versionHint = scope.state.versionHint
         HejtoSettingsRow(
             title = stringResource(R.string.settings_version),
-
-            supportingText = if (versionHint != null) {
-                polishPluralString(versionHint, R.string.settings_hidden_countdown_one, R.string.settings_hidden_countdown_few, R.string.settings_hidden_countdown_many)
-            } else {
-                stringResource(R.string.settings_version_value, scope.version.name, scope.version.code.toString())
-            },
-            announceSupportingChanges = true,
-            onClick = scope.actions.onVersionTap,
+            supportingText = stringResource(R.string.settings_version_value, scope.version.name, scope.version.code.toString()),
             icon = HejtoIcons.Tag,
+        )
+        HejtoSettingsRow(
+            title = stringResource(R.string.settings_about_app),
+            supportingText = stringResource(R.string.settings_about_app_hint),
+            onClick = scope.actions.onOpenAbout,
+            trailing = { HejtoSettingsChevron() },
+            icon = HejtoIcons.Info,
+        )
+    },
+)
+
+private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
+    id = SettingsGroupIds.Elite,
+    titleRes = R.string.settings_section_elite,
+    collapsible = true,
+    openByDefault = true,
+    content = {
+        HejtoSettingsRow(
+            title = stringResource(R.string.settings_elite_memorial_texts),
+            supportingText = stringResource(R.string.settings_elite_memorial_texts_hint),
+            onClick = scope.actions.onOpenMemorialTexts,
+            trailing = { HejtoSettingsChevron() },
+            icon = HejtoIcons.Edit,
         )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_lore_library),
@@ -355,11 +372,10 @@ private fun aboutGroup(scope: SettingsGroupScope) = SettingsGroup(
             icon = HejtoIcons.MenuBook,
         )
         HejtoSettingsRow(
-            title = stringResource(R.string.settings_about_app),
-            supportingText = stringResource(R.string.settings_about_app_hint),
-            onClick = scope.actions.onOpenAbout,
-            trailing = { HejtoSettingsChevron() },
-            icon = HejtoIcons.Info,
+            title = stringResource(R.string.settings_elite_lock),
+            supportingText = stringResource(R.string.settings_elite_lock_hint),
+            onClick = scope.actions.onLockElite,
+            icon = HejtoIcons.Lock,
         )
     },
 )

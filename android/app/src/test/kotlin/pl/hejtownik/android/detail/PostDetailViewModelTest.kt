@@ -41,6 +41,7 @@ import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.model.Comment
+import pl.hejtownik.core.model.threadSize
 import pl.hejtownik.core.model.Post
 import pl.hejtownik.core.repo.CommentOrder
 import pl.hejtownik.designsystem.component.CommentUi
@@ -157,7 +158,7 @@ class PostDetailViewModelTest {
         runCurrent()
 
         assertEquals(listOf(slug), repo.postCalls)
-        assertEquals(listOf(CommentsCall(slug, page = 1, order = CommentOrder.Oldest, pageSize = 20)), repo.commentCalls)
+        assertEquals(listOf(CommentsCall(slug, page = 1, order = CommentOrder.Oldest, pageSize = 100)), repo.commentCalls)
     }
 
     @Test
@@ -521,7 +522,7 @@ class PostDetailViewModelTest {
         assertEquals(CommentsSection.Loading, viewModel.current.commentsSection)
         advanceUntilIdle()
         assertEquals(listOf("n1", "n2"), viewModel.commentIds())
-        assertEquals(CommentsCall(slug, 1, CommentOrder.Newest, 20), repo.commentCalls.last())
+        assertEquals(CommentsCall(slug, 1, CommentOrder.Newest, 100), repo.commentCalls.last())
         assertEquals(1, repo.postCalls.size, "the post itself is not asked for again")
     }
 
@@ -1376,6 +1377,133 @@ class PostDetailViewModelTest {
         val shown = harness.messages.current.value!!
         assertEquals(SnackbarText.CommentPosted(slug), shown.text)
         assertEquals(SnackbarActionLabel.Show, shown.action!!.label)
+    }
+
+    @Test
+    fun aThreadWhoseRepliesAreMissingFromTheSmallPageIsFetchedAgainWholeAndShowsEveryReply() = runTest(dispatcher) {
+
+        val repo = repoWith {
+            totalRows = 150
+            pageFor = { _, limit ->
+                if (limit >= 150) listOf(testComment("c1", testComment("r1"), testComment("r2")), testComment("c2", testComment("r3")))
+                else listOf(testComment("c1"), testComment("c2"))
+            }
+        }
+        val viewModel = viewModel(repo, guestSession(dispatcher))
+        advanceUntilIdle()
+
+        assertEquals(listOf(100, 150), repo.commentCalls.map { it.pageSize })
+        assertEquals(listOf("c1", "r1", "r2", "c2", "r3"), viewModel.current.comments.items.everyId())
+        assertEquals(2, viewModel.current.comments.items.first().replyCount)
+        assertTrue(viewModel.current.comments.endReached, "everything is loaded: 'To już wszystko'")
+    }
+
+    private fun threadWith(vararg tops: Comment): FakeDetailRepository.() -> Unit = {
+        totalRows = tops.map { it.threadSize() }.sum()
+        pageFor = { _, _ -> tops.toList() }
+    }
+
+    @Test
+    fun aReplyTheViewerJustWroteShowsUnderItsParentAndIsAnchoredForScrollAndHighlight() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1"), testComment("c2")))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+        assertNull(viewModel.current.anchor)
+
+        repo.apply(threadWith(testComment("c1", testComment("mine", createdAt = Instant.parse("2026-10-04T12:00:00+02:00"))), testComment("c2")))
+        harness.interactions.onCommentPosted(slug)
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1", "mine", "c2"), viewModel.current.comments.items.everyId())
+        assertEquals("mine", viewModel.current.comments.items.first().replies.single().id)
+        assertEquals("mine", viewModel.current.anchor?.commentId)
+    }
+
+    @Test
+    fun theViewersOwnCommentIsPickedOverANewerOneBySomeoneElse() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1")))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+
+        repo.apply(
+            threadWith(
+                testComment("c1"),
+                testComment("mine", author = "kasia", createdAt = Instant.parse("2026-10-04T12:00:00+02:00")),
+                testComment("other", author = "ktos", createdAt = Instant.parse("2026-10-04T12:01:00+02:00")),
+            ),
+        )
+        harness.interactions.onCommentPosted(slug)
+        advanceUntilIdle()
+        assertEquals("mine", viewModel.current.anchor?.commentId)
+    }
+
+    @Test
+    fun aCommentTheServerShowsOnlyOnTheSecondLookIsStillFoundAndAnchored() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1")))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+
+        harness.interactions.onCommentPosted(slug)
+        runCurrent()
+        assertNull(viewModel.current.anchor, "not in the thread yet")
+        repo.apply(threadWith(testComment("c1"), testComment("mine")))
+        advanceUntilIdle()
+        assertEquals("mine", viewModel.current.anchor?.commentId)
+    }
+
+    @Test
+    fun aCommentThatNeverShowsUpEndsTheSearchAfterTheRetriesAndAnchorsNothing() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1")))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+        val before = repo.commentCalls.size
+        harness.interactions.onCommentPosted(slug)
+        advanceUntilIdle()
+        assertEquals(before + 1 + PostDetailViewModel.POSTED_RETRIES, repo.commentCalls.size)
+        assertNull(viewModel.current.anchor)
+    }
+
+    @Test
+    fun aNewReplyInsideACollapsedThreadOpensItFirst() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1", testComment("r1"))))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+        viewModel.toggleCollapsed("c1")
+        assertTrue("c1" in viewModel.current.collapsed)
+
+        repo.apply(threadWith(testComment("c1", testComment("r1"), testComment("mine"))))
+        harness.interactions.onCommentPosted(slug)
+        advanceUntilIdle()
+        assertTrue("c1" !in viewModel.current.collapsed, "the thread that holds the new reply is opened")
+        assertEquals("mine", viewModel.current.anchor?.commentId)
+    }
+
+    @Test
+    fun theShowActionOfTheSnackbarAnchorsTheNewCommentAgain() = runTest(dispatcher) {
+        val repo = repoWith(configure = threadWith(testComment("c1")))
+        val session = loggedInSession(dispatcher)
+        val harness = InteractionHarness(dispatcher, repo, session)
+        val viewModel = viewModel(repo, session, harness = harness)
+        advanceUntilIdle()
+        repo.apply(threadWith(testComment("c1"), testComment("mine")))
+        harness.interactions.onCommentPosted(slug)
+        advanceUntilIdle()
+        val first = viewModel.current.anchor!!
+        viewModel.anchorHandled(first.id)
+        assertNull(viewModel.current.anchor)
+
+        harness.messages.current.value!!.action!!.perform()
+        assertEquals("mine", viewModel.current.anchor?.commentId)
     }
 
     @Test

@@ -28,11 +28,14 @@ import pl.hejtownik.android.community.decodePick
 import pl.hejtownik.android.community.decodePicks
 import pl.hejtownik.android.community.encode
 import pl.hejtownik.android.community.encodePicks
+import pl.hejtownik.android.memorial.decodeMemorialTexts
+import pl.hejtownik.android.memorial.encodeMemorialTexts
 import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
 import pl.hejtownik.designsystem.theme.HejtoLook
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.HejtoPalette
 import java.io.File
 
@@ -83,7 +86,9 @@ class DataStoreLocalSettings private constructor(
         private val EmbedPolicyKey = stringPreferencesKey("embed_policy")
         private val AnimatedAvatarsKey = booleanPreferencesKey("animated_avatars")
         private val AnimatedImagesKey = stringPreferencesKey("animated_images")
-        private val SheepThrobbersKey = booleanPreferencesKey("sheep_throbbers")
+        private val ThrobberKey = stringPreferencesKey("throbber")
+
+        private val LegacySheepThrobbersKey = booleanPreferencesKey("sheep_throbbers")
         private val HomeView = stringPreferencesKey("home_view")
         private val FontSize = stringPreferencesKey("font_size")
         private val InterfaceSize = stringPreferencesKey("interface_size")
@@ -102,6 +107,9 @@ class DataStoreLocalSettings private constructor(
         private val DefaultCommunityKey = stringPreferencesKey("default_community")
         private val RecentCommunitiesKey = stringPreferencesKey("recent_communities")
         private val CommunitySortKey = stringPreferencesKey("community_sort")
+
+        private val EliteUnlockedKey = booleanPreferencesKey("elite_unlocked")
+        private val MemorialTextsKey = stringPreferencesKey("memorial_texts")
 
         private val MsgEnabled = booleanPreferencesKey("msg_enabled")
         private val MsgReplies = booleanPreferencesKey("msg_replies")
@@ -141,7 +149,7 @@ class DataStoreLocalSettings private constructor(
                 embedPolicy = EmbedPolicy.fromStored(this[EmbedPolicyKey]),
                 animatedAvatars = this[AnimatedAvatarsKey] ?: defaults.animatedAvatars,
                 animatedImages = AnimatedImages.fromStored(this[AnimatedImagesKey]),
-                sheepThrobbers = this[SheepThrobbersKey] ?: defaults.sheepThrobbers,
+                throbber = ThrobberStyle.fromStored(this[ThrobberKey], legacySheep = this[LegacySheepThrobbersKey]),
                 homeView = HomeChoice.fromStored(this[HomeView]),
                 fontSize = FontSizeChoice.fromStored(this[FontSize]),
                 interfaceSize = InterfaceSizeChoice.fromStored(this[InterfaceSize]),
@@ -162,6 +170,10 @@ class DataStoreLocalSettings private constructor(
                 recentCommunities = decodePicks(this[RecentCommunitiesKey]),
                 messaging = readMessaging(),
                 communitySort = CommunitySort.entries.firstOrNull { it.name == this[CommunitySortKey] } ?: defaults.communitySort,
+                elite = EliteSettings(
+                    unlocked = this[EliteUnlockedKey] ?: false,
+                    memorialTexts = decodeMemorialTexts(this[MemorialTextsKey]),
+                ),
             )
         }
 
@@ -190,7 +202,8 @@ class DataStoreLocalSettings private constructor(
             this[EmbedPolicyKey] = settings.embedPolicy.stored
             this[AnimatedAvatarsKey] = settings.animatedAvatars
             this[AnimatedImagesKey] = settings.animatedImages.stored
-            this[SheepThrobbersKey] = settings.sheepThrobbers
+            this[ThrobberKey] = settings.throbber.stored
+            remove(LegacySheepThrobbersKey)
             this[HomeView] = settings.homeView.stored
             this[FontSize] = settings.fontSize.stored
             this[InterfaceSize] = settings.interfaceSize.stored
@@ -209,6 +222,9 @@ class DataStoreLocalSettings private constructor(
             if (defaultCommunity == null) remove(DefaultCommunityKey) else this[DefaultCommunityKey] = defaultCommunity.encode()
             this[RecentCommunitiesKey] = settings.recentCommunities.encodePicks()
             this[CommunitySortKey] = settings.communitySort.name
+            this[EliteUnlockedKey] = settings.elite.unlocked
+            val memorialTexts = settings.elite.memorialTexts
+            if (memorialTexts == null) remove(MemorialTextsKey) else this[MemorialTextsKey] = encodeMemorialTexts(memorialTexts)
             val messaging = settings.messaging
             this[MsgEnabled] = messaging.messagingEnabledByUser
             this[MsgReplies] = messaging.repliesEnabled

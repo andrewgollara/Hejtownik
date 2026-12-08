@@ -22,15 +22,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.hejtownik.android.R
 import pl.hejtownik.android.feed.PostListState
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.memorial.MemorialTexts
 import pl.hejtownik.android.profile.ProfileHeaderState
 import pl.hejtownik.android.profile.ProfileTarget
 import pl.hejtownik.android.profile.ProfileUiState
 import pl.hejtownik.android.profile.ProfileViewModel
+import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.ui.ShellSnackbarHost
 import pl.hejtownik.android.ui.common.LoadingPanel
 import pl.hejtownik.android.ui.common.NotFoundPanel
@@ -56,8 +59,10 @@ fun UserProfileScreen(
     viewModel: ProfileViewModel = koinViewModel(parameters = { parametersOf(ProfileTarget.User(username)) }),
     reportViewModel: ReportViewModel = koinViewModel(),
     onWriteMessage: ((username: String) -> Unit)? = null,
+    localSettings: LocalSettingsStore = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val memorialTexts = localSettings.settings.collectAsStateWithLifecycle().value.elite.texts
 
     val userActions = remember(viewModel, reportViewModel, username, onRequireLogin, onWriteMessage) {
         ProfileUserActions(
@@ -81,6 +86,7 @@ fun UserProfileScreen(
                 onBack = onBack,
                 bottomPadding = HejtoSpacing.screenMargin,
                 userActions = userActions,
+                memorialTexts = memorialTexts,
             )
         }
     }
@@ -117,8 +123,10 @@ fun OwnProfileContent(
     onOpenSavedPosts: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel(parameters = { parametersOf(ProfileTarget.Own) }),
+    localSettings: LocalSettingsStore = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val memorialTexts = localSettings.settings.collectAsStateWithLifecycle().value.elite.texts
     var askingToLogOut by rememberSaveable { mutableStateOf(false) }
     ProfileContent(
         state = state,
@@ -130,6 +138,7 @@ fun OwnProfileContent(
         onLogoutClick = { askingToLogOut = true },
         onOpenSavedPosts = onOpenSavedPosts,
         modifier = modifier,
+        memorialTexts = memorialTexts,
     )
     if (askingToLogOut) {
         LogoutDialog(
@@ -166,6 +175,7 @@ fun ProfileContent(
     onOpenSavedPosts: (() -> Unit)? = null,
     bottomPadding: Dp = HejtoNavBarDefaults.ContentBottomPadding,
     userActions: ProfileUserActions = ProfileUserActions.None,
+    memorialTexts: List<String> = MemorialTexts.Defaults,
 ) {
     when (val header = state.header) {
         ProfileHeaderState.Loading -> LoadingPanel(stringResource(R.string.profile_loading), modifier)
@@ -178,42 +188,57 @@ fun ProfileContent(
         is ProfileHeaderState.Error -> Box(modifier.fillMaxSize()) {
             FeedErrorState(kind = header.kind, onRetry = actions.onRetry, modifier = Modifier.align(Alignment.TopCenter))
         }
-        is ProfileHeaderState.Content -> PostListSection(
-            list = state.list,
-            navigation = navigation,
-            actions = actions,
-            modifier = modifier,
-            bottomPadding = bottomPadding,
-            header = {
-                item(key = "#profile", contentType = "profile") {
-                    ProfileHeader(
-                        profile = header.profile,
-                        relation = state.relation,
-                        isOwn = state.isOwn,
-                        onFollowToggle = onFollowToggle,
-                        onBlockToggle = onBlockToggle,
-                        onLogoutClick = onLogoutClick,
-                        onOpenSavedPosts = onOpenSavedPosts,
-                        userActions = userActions,
-                    )
-                }
-                item(key = "#posts-heading", contentType = "heading") {
-                    Text(
-                        text = stringResource(R.string.profile_posts_heading),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(horizontal = HejtoSpacing.screenMargin, vertical = HejtoSpacing.m).semantics { heading() },
-                    )
-                }
-            },
-            empty = {
-                Text(
-                    text = stringResource(if (state.isOwn) R.string.profile_own_posts_empty else R.string.profile_posts_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.xxl, vertical = HejtoSpacing.xl),
+        is ProfileHeaderState.Content -> {
+            val deleted = header.profile.isDeleted
+            val list: @Composable (Modifier) -> Unit = { listModifier ->
+                PostListSection(
+                    list = state.list,
+                    navigation = navigation,
+                    actions = actions,
+                    modifier = listModifier,
+                    bottomPadding = bottomPadding,
+                    header = {
+                        item(key = "#profile", contentType = "profile") {
+                            ProfileHeader(
+                                profile = header.profile,
+                                relation = state.relation,
+                                isOwn = state.isOwn,
+                                onFollowToggle = onFollowToggle,
+                                onBlockToggle = onBlockToggle,
+                                onLogoutClick = onLogoutClick,
+                                onOpenSavedPosts = onOpenSavedPosts,
+                                userActions = userActions,
+                                modifier = if (deleted) Modifier.obituaryLook() else Modifier,
+                            )
+                        }
+                        item(key = "#posts-heading", contentType = "heading") {
+                            Text(
+                                text = stringResource(R.string.profile_posts_heading),
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.padding(horizontal = HejtoSpacing.screenMargin, vertical = HejtoSpacing.m).semantics { heading() },
+                            )
+                        }
+                    },
+                    empty = {
+                        Text(
+                            text = stringResource(if (state.isOwn) R.string.profile_own_posts_empty else R.string.profile_posts_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.xxl, vertical = HejtoSpacing.xl),
+                        )
+                    },
                 )
-            },
-        )
+            }
+
+            if (deleted) {
+                Box(modifier) {
+                    list(Modifier.fillMaxSize())
+                    MemorialOverlay(texts = memorialTexts)
+                }
+            } else {
+                list(modifier)
+            }
+        }
     }
 }
 

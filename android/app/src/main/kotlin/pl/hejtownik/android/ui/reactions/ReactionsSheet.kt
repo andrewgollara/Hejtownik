@@ -3,7 +3,10 @@
 package pl.hejtownik.android.ui.reactions
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -44,6 +47,7 @@ import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoSheetDefaults
 import pl.hejtownik.designsystem.component.HejtoState
 import pl.hejtownik.designsystem.component.HejtoStateKind
+import pl.hejtownik.designsystem.component.rememberHejtoSheetState
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
@@ -60,12 +64,15 @@ fun ReactionsSheet(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberHejtoSheetState(),
         containerColor = HejtoSheetDefaults.containerColor,
         tonalElevation = HejtoSheetDefaults.tonalElevation,
         scrimColor = HejtoSheetDefaults.scrimColor,
     ) {
+
         ReactionsContent(
             state = state,
+            modifier = Modifier.fillMaxHeight(HejtoSheetDefaults.ListHeightFraction),
             onOpenUser = { username ->
                 onDismiss()
                 onOpenProfile(username)
@@ -106,20 +113,22 @@ fun ReactionsContent(
                 Text(text = total.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        when {
-            state.loading -> HejtoLoadingIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp))
-            state.error != null -> ReactionsError(state.error, onRetry)
-            state.empty -> HejtoState(
-                kind = HejtoStateKind.Empty,
-                title = stringResource(R.string.reactions_empty_title),
-                body = stringResource(R.string.reactions_empty_body),
-            )
-            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
-                items(items = state.users, key = { it.username }, contentType = { "user" }) { user ->
-                    UserResultRow(user = user, onClick = { onOpenUser(user.username) })
-                }
-                item(key = "#footer", contentType = "footer") {
-                    FeedFooter(appending = state.appending, appendError = state.appendError, endReached = state.endReached, onRetry = onRetry)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            when {
+                state.loading -> HejtoLoadingIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp))
+                state.error != null -> ReactionsError(state.error, onRetry)
+                state.empty -> HejtoState(
+                    kind = HejtoStateKind.Empty,
+                    title = stringResource(R.string.reactions_empty_title),
+                    body = stringResource(R.string.reactions_empty_body),
+                )
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(items = state.users, key = { it.username }, contentType = { "user" }) { user ->
+                        UserResultRow(user = user, onClick = { onOpenUser(user.username) })
+                    }
+                    item(key = "#footer", contentType = "footer") {
+                        FeedFooter(appending = state.appending, appendError = state.appendError, endReached = state.endReached, onRetry = onRetry)
+                    }
                 }
             }
         }

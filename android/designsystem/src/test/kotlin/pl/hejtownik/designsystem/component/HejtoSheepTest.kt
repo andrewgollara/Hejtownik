@@ -45,4 +45,31 @@ class HejtoSheepTest {
         assertTrue(still.leftArm > 0.9f, "the still sheep has an arm up")
         assertTrue(still.tiltDegrees != 0f)
     }
+
+    @Test
+    fun theDanceKeepsBothElbowsDown() {
+        for (i in 0..50) assertEquals(0f, SheepPose.at(i / 50f).elbow, "the dance has no elbow out at $i")
+    }
+
+    @Test
+    fun theCalmPoseDoesNotHopOrLeanAndOnlyTheElbowSlidesOut() {
+        for (i in 0..100) {
+            val pose = SheepPose.calm(i / 100f)
+            assertEquals(0f, pose.hop)
+            assertEquals(0f, pose.tiltDegrees)
+            assertEquals(0f, pose.leftArm)
+            assertEquals(0f, pose.rightArm)
+            assertEquals(0f, pose.leftFoot)
+            assertEquals(0f, pose.rightFoot)
+            assertTrue(pose.elbow in 0.3f..1f, "elbow ${pose.elbow}")
+        }
+    }
+
+    @Test
+    fun theCalmElbowSlidesOutAsThePhaseGrowsAndTheStillFrameIsFullyOut() {
+        assertTrue(SheepPose.calm(0f).elbow < SheepPose.calm(0.5f).elbow)
+        assertTrue(SheepPose.calm(0.5f).elbow < SheepPose.calm(1f).elbow)
+        assertEquals(1f, SheepPose.CalmStill.elbow)
+        assertEquals(SheepPose.calm(1f), SheepPose.CalmStill)
+    }
 }

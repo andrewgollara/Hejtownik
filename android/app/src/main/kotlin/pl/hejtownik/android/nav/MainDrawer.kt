@@ -33,8 +33,6 @@ sealed interface DrawerTarget {
     data object Settings : DrawerTarget
 
     data object About : DrawerTarget
-
-    data object LoreLibrary : DrawerTarget
 }
 
 sealed interface TypeRequest {
@@ -51,7 +49,7 @@ data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.U
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, LoreBook, Settings, Info, Users, Reports, Gift, Communities }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities }
 
 enum class DrawerBadge { Notifications, Messages }
 
@@ -113,7 +111,6 @@ val giftDrawerSection: DrawerSection = DrawerSection(
 val drawerPinnedSection: DrawerSection = DrawerSection(
     R.string.drawer_section_app,
     listOf(
-        DrawerEntry(DrawerTarget.LoreLibrary, R.string.drawer_lore, DrawerIcon.LoreBook),
         DrawerEntry(DrawerTarget.Settings, R.string.settings_open, DrawerIcon.Settings),
         DrawerEntry(DrawerTarget.About, R.string.settings_about_app, DrawerIcon.Info),
     ),
@@ -164,10 +161,6 @@ object MainDrawer {
         }
         DrawerTarget.Messages -> {
             MainBackStack.openMessages(backStack)
-            null
-        }
-        DrawerTarget.LoreLibrary -> {
-            MainBackStack.openLoreGuide(backStack)
             null
         }
         DrawerTarget.About -> {

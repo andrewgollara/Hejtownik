@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +74,7 @@ fun HejtoAttachmentThumbnail(
             image()
             when (status) {
                 AttachmentStatusUi.Idle -> Unit
-                AttachmentStatusUi.Uploading -> Scrim { CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(32.dp)) }
+                AttachmentStatusUi.Uploading -> Scrim { HejtoThrobber(slot = 32.dp, overflow = true) }
                 AttachmentStatusUi.Uploaded -> Badge(HejtoIcons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 AttachmentStatusUi.Failed -> Scrim {
                     Icon(

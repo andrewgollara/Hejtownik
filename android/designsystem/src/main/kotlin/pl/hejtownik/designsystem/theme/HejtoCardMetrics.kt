@@ -9,6 +9,8 @@ object HejtoCardMetrics {
 
     val commentAvatar: Dp = 32.dp
 
+    val replyAvatar: Dp = 24.dp
+
     val rankRing: Dp = 2.dp
     val rankRingGap: Dp = 2.dp
 

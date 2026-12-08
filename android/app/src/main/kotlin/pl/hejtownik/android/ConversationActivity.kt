@@ -84,7 +84,7 @@ class ConversationActivity : ComponentActivity() {
                 onDispose { }
             }
             CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites, LocalEmbedPolicy provides settings.embedPolicy) {
-                HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look, sheepThrobbers = settings.sheepThrobbers) {
+                HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look, throbber = settings.throbber) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Content(conversation, fromNotification)
                     }

@@ -233,7 +233,7 @@ class LoreGuideTest {
     }
 
     @Test
-    fun theRealGuideHasTheNineCategoriesAndEveryEntryHasTextAndASourceWithAStatus() {
+    fun theRealGuideHasTheFourteenCategoriesAndEveryEntryHasTextAndASourceWithAStatus() {
         val blocks = parseLoreGuide(File(requiredProperty("lore.doc")).readText(Charsets.UTF_8))
 
         assertIs<LoreBlock.Title>(blocks.first())
@@ -247,14 +247,15 @@ class LoreGuideTest {
         val library = buildLoreLibrary(blocks)
         assertEquals(
             listOf(
-                "Pochodzenie", "Postacie", "Pasty i memy", "Uniwersa", "Słownik", "Rangi i oznaczenia",
+                "Pochodzenie", "Historia polskiego internetu", "Wykop: historia i zasady", "Postacie", "Pasty i memy", "Uniwersa",
+                "Słownik", "Rangi i oznaczenia", "Tagi i oznaczenia treści", "Społeczności Hejto", "Wydarzenia i akcje",
                 "Obyczaje i kultura", "Funkcje serwisu", "Hejtownik i jego tajemnice",
             ),
             library.categories.map { it.name },
         )
         assertTrue(library.intro.isNotEmpty(), "the guide opens with an intro")
         assertEquals(blocks.count { it is LoreBlock.Entry }, library.categories.sumOf { it.entries.size })
-        assertTrue(library.categories.sumOf { it.entries.size } >= 90, "the library is meant to be large")
+        assertTrue(library.categories.sumOf { it.entries.size } >= 250, "the library is meant to be large")
 
         val titles = library.categories.flatMap { it.entries }.map { it.title }
         assertEquals(titles.size, titles.toSet().size, "an entry title appears twice (it is a list key)")
@@ -297,20 +298,53 @@ class LoreGuideTest {
     }
 
     @Test
-    fun theShortEntriesOfTheNewCategoriesAreOneToThreeSentencesAndTheMemesAndGlossaryGrew() {
+    fun everyCategoryHasItsMinimumNumberOfEntries() {
         val library = buildLoreLibrary(parseLoreGuide(File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)))
-        val byName = library.categories.associateBy { it.name }
-        for (name in listOf("Obyczaje i kultura", "Funkcje serwisu", "Hejtownik i jego tajemnice")) {
-            val entries = checkNotNull(byName[name]) { "no category $name" }.entries
-            assertTrue(entries.size >= 6, "$name is too small")
-            entries.forEach { entry ->
+        val sizes = library.categories.associate { it.name to it.entries.size }
+        val minimums = mapOf(
+            "Pochodzenie" to 7, "Historia polskiego internetu" to 30, "Wykop: historia i zasady" to 25, "Postacie" to 8,
+            "Pasty i memy" to 40, "Uniwersa" to 8, "Słownik" to 60, "Rangi i oznaczenia" to 20, "Tagi i oznaczenia treści" to 12,
+            "Społeczności Hejto" to 20, "Wydarzenia i akcje" to 10, "Obyczaje i kultura" to 18, "Funkcje serwisu" to 25,
+            "Hejtownik i jego tajemnice" to 6,
+        )
+        assertEquals(minimums.keys, sizes.keys, "a category was added or removed: update the minimums")
+        minimums.forEach { (name, minimum) -> assertTrue(sizes.getValue(name) >= minimum, "$name has ${sizes[name]} entries, expected at least $minimum") }
+        assertTrue(sizes.values.sum() >= 250)
+    }
+
+    @Test
+    fun theShortEntriesAreOneToThreeSentences() {
+        val library = buildLoreLibrary(parseLoreGuide(File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)))
+
+        val longForm = setOf("Pochodzenie", "Postacie", "Pasty i memy", "Uniwersa", "Słownik", "Rangi i oznaczenia")
+        for (category in library.categories.filter { it.name !in longForm }) {
+            category.entries.forEach { entry ->
                 val body = entry.blocks.filterIsInstance<LoreBlock.Body>().joinToString(" ") { it.markdown }
-                val sentences = body.split(Regex("""(?<=[.!?…])s+""")).count { it.isNotBlank() }
-                assertTrue(sentences in 1..3, "${entry.title} has $sentences sentences")
+                val sentences = body.split(Regex("""(?<=[.!?…])\s+""")).count { it.isNotBlank() }
+                assertTrue(sentences in 1..3, "${entry.title} (${category.name}) has $sentences sentences")
             }
         }
-        assertTrue(byName.getValue("Słownik").entries.size >= 25)
-        assertTrue(byName.getValue("Pasty i memy").entries.size >= 14)
+    }
+
+    @Test
+    fun noEntryNamesAPrivateUserAndTheTextHasNoEmailsOrPhoneNumbers() {
+        val text = File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)
+        assertFalse(Regex("""@\p{L}""").containsMatchIn(text), "a @username pattern appears in the guide")
+        assertFalse(Regex("""[\w.]+@[\w.]+\.[a-z]{2,}""").containsMatchIn(text), "an e-mail address appears in the guide")
+        assertFalse(Regex("""(?<!\d)\d{3}[ -]\d{3}[ -]\d{3}(?!\d)""").containsMatchIn(text), "a phone number appears in the guide")
+    }
+
+    @Test
+    fun theBigLibraryStaysFastToParseAndToSearch() {
+        val text = File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)
+        val start = System.nanoTime()
+        val library = buildLoreLibrary(parseLoreGuide(text))
+
+        library.search("wykop")
+        repeat(50) { listOf("walesa", "pioruny", "nk", "kerfus", "ranga", "ban", "jak zalozyc", "nieistniejace slowo").forEach(library::search) }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        assertTrue(text.length < 400_000, "the asset is ${text.length} characters: keep it small enough to load on the main path")
+        assertTrue(millis < 5_000, "parsing and 400 searches took $millis ms")
     }
 
     @Test

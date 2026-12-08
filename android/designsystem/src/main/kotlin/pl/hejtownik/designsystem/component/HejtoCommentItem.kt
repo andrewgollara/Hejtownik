@@ -78,6 +78,8 @@ private val RailWidth = 2.dp
 
 private const val HighlightFadeMillis = 400
 
+const val JumpToParentMinDepth = 2
+
 private const val RailAlpha = 0.55f
 
 private const val CommentImageAspectRatio = 4f / 3f
@@ -108,6 +110,10 @@ fun HejtoCommentItem(
     onSummon: (() -> Unit)? = null,
 
     mediaContent: (@Composable (media: MediaUi, number: Int?) -> Unit)? = null,
+
+    authorBadge: String? = null,
+
+    onJumpToParent: ((parentId: String) -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -178,7 +184,10 @@ fun HejtoCommentItem(
             modifier = Modifier.padding(start = railStep * railCount + HejtoSpacing.xs, end = HejtoSpacing.xs, top = HejtoSpacing.s, bottom = HejtoSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(HejtoSpacing.xs),
         ) {
-            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete, onSummon = onSummon, onAuthorClick = onAuthorClick)
+            CommentHeader(row = row, onToggleCollapse = onToggleCollapse, highlighted = highlighted, authorBadge = authorBadge, onReport = onReport, onModerate = onModerate, onEdit = onEdit, onDelete = onDelete, onSummon = onSummon, onAuthorClick = onAuthorClick)
+            if (onJumpToParent != null && row.parentId != null && comment.depth >= JumpToParentMinDepth) {
+                JumpToParent(parentId = row.parentId, parentAuthor = row.parentAuthor.orEmpty(), onJump = onJumpToParent)
+            }
             HejtoModerationMarks(note = comment.moderationNote, deleted = comment.deletedNotice)
             if (comment.contentMarkdown.isNotBlank()) {
                 HejtoMarkdown(
@@ -228,12 +237,14 @@ fun HejtoCommentItem(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?, onSummon: (() -> Unit)?, onAuthorClick: ((String) -> Unit)?) {
+private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit, highlighted: Boolean, authorBadge: String?, onReport: ((String) -> Unit)?, onModerate: ((String) -> Unit)?, onEdit: ((String) -> Unit)?, onDelete: ((String) -> Unit)?, onSummon: (() -> Unit)?, onAuthorClick: ((String) -> Unit)?) {
     val comment = row.comment
     val openProfile = stringResource(R.string.ds_open_author_profile)
 
     val toProfile = if (onAuthorClick != null) Modifier.clickable(onClickLabel = openProfile, role = Role.Button) { onAuthorClick(comment.authorName) } else Modifier
     val fromNotification = stringResource(R.string.ds_comment_from_notification)
+
+    val depthDescription = if (comment.depth > 0) stringResource(R.string.ds_reply_depth, comment.depth) else null
     val floor = MaterialTheme.colorScheme.background
     val rank = comment.authorRank?.takeIf { LocalHejtoLook.current.showRankBadges }
     val rgb = comment.authorRankColorRgb.takeIf { rank != null }
@@ -247,7 +258,7 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
             imageUrl = comment.authorAvatarUrl,
             name = comment.authorName,
             ringColor = rgb?.let { rankColorOn(it, floor, RankRingMinContrast) },
-            size = HejtoCardMetrics.commentAvatar,
+            size = if (comment.depth > 0) HejtoCardMetrics.replyAvatar else HejtoCardMetrics.commentAvatar,
             modifier = if (onAuthorClick != null) toProfile.semantics { contentDescription = "$openProfile: ${comment.authorName}" } else toProfile,
         )
 
@@ -264,6 +275,7 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
                 maxLines = 1,
                 modifier = toProfile,
             )
+            if (authorBadge != null) AuthorBadge(authorBadge)
             if (rank != null) {
                 val spoken = stringResource(R.string.ds_rank_description, rank)
                 Text(
@@ -281,11 +293,15 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
-                modifier = if (highlighted) Modifier.semantics { stateDescription = fromNotification } else Modifier,
+                modifier = if (highlighted || depthDescription != null) {
+                    Modifier.semantics { stateDescription = listOfNotNull(depthDescription, fromNotification.takeIf { highlighted }).joinToString(", ") }
+                } else {
+                    Modifier
+                },
             )
         }
         if (row.hasReplies) {
-            val label = stringResource(if (row.collapsed) R.string.ds_expand_replies else R.string.ds_collapse_replies)
+            val label = stringResource(if (row.collapsed) R.string.ds_expand_replies_count else R.string.ds_collapse_replies_count, comment.replyCount)
             IconButton(onClick = { onToggleCollapse(comment.id) }, modifier = Modifier.semantics { contentDescription = label }) {
                 Icon(
                     imageVector = if (row.collapsed) HejtoIcons.ExpandMore else HejtoIcons.ExpandLess,
@@ -303,6 +319,32 @@ private fun CommentHeader(row: CommentRowUi, onToggleCollapse: (String) -> Unit,
                 onSummon = onSummon,
             )
         }
+    }
+}
+
+@Composable
+private fun AuthorBadge(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = HejtoSpacing.s, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun JumpToParent(parentId: String, parentAuthor: String, onJump: (String) -> Unit) {
+    val label = stringResource(R.string.ds_jump_to_parent, parentAuthor)
+    TextButton(
+        onClick = { onJump(parentId) },
+        modifier = Modifier.heightIn(min = MinTouchTarget),
+    ) {
+        Icon(imageVector = HejtoIcons.ExpandLess, contentDescription = null, modifier = Modifier.size(HejtoCardMetrics.linkIcon))
+        Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = HejtoSpacing.xs))
     }
 }
 

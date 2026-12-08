@@ -53,10 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -81,7 +79,6 @@ import pl.hejtownik.android.settings.InterfaceSizeChoice
 import pl.hejtownik.android.messages.notify.SystemSettingsLinks
 import pl.hejtownik.android.settings.LocalSettings
 import pl.hejtownik.android.settings.MessagingSettingsViewModel
-import pl.hejtownik.android.settings.SecretTap
 import pl.hejtownik.android.settings.SettingsUiState
 import pl.hejtownik.android.settings.SettingsViewModel
 import pl.hejtownik.android.settings.ThemeChoice
@@ -98,6 +95,7 @@ import pl.hejtownik.designsystem.component.HejtoChoiceDialog
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoSettingsGroupSurface
 import pl.hejtownik.designsystem.component.HejtoSettingsHeader
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
@@ -111,8 +109,8 @@ fun SettingsScreen(
     onRequireLogin: () -> Unit,
     onLogout: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenLoreGuide: () -> Unit,
     onOpenLoreLibrary: () -> Unit,
+    onOpenMemorialTexts: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
     onOpenBlockedUsers: () -> Unit = {},
@@ -135,8 +133,7 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val version = remember(context) { appVersionOf(context) }
-    val haptics = LocalHapticFeedback.current
-    val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, haptics, onRequireLogin, onLogout, onOpenAbout, onOpenLoreGuide, onOpenLoreLibrary, onOpenBlockedUsers, onOpenTagLists, onOpenWarnings, onOpenBans) {
+    val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenBlockedUsers, onOpenTagLists, onOpenWarnings, onOpenBans) {
         SettingsActions(
             messaging = MessagingActions(
                 onMessages = { on -> if (messagingViewModel.setMessagesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
@@ -164,7 +161,7 @@ fun SettingsScreen(
             onEmbedPolicy = viewModel::setEmbedPolicy,
             onAnimatedAvatars = viewModel::setAnimatedAvatars,
             onAnimatedImages = viewModel::setAnimatedImages,
-            onSheepThrobbers = viewModel::setSheepThrobbers,
+            onThrobber = viewModel::setThrobber,
             onHomeView = viewModel::setHomeView,
             onFontSize = viewModel::setFontSize,
             onInterfaceSize = viewModel::setInterfaceSize,
@@ -188,19 +185,10 @@ fun SettingsScreen(
             onLogin = onRequireLogin,
             onLogout = onLogout,
             onForgetPassword = viewModel::forgetPassword,
-            onVersionTap = {
-                when (viewModel.onVersionTap()) {
-
-                    is SecretTap.Countdown -> haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    SecretTap.Open -> {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onOpenLoreGuide()
-                    }
-                    SecretTap.Quiet -> Unit
-                }
-            },
+            onLockElite = viewModel::lockElite,
             onOpenAbout = onOpenAbout,
             onOpenLoreLibrary = onOpenLoreLibrary,
+            onOpenMemorialTexts = onOpenMemorialTexts,
             onOpenBlockedUsers = onOpenBlockedUsers,
             onOpenTagLists = onOpenTagLists,
             onOpenWarnings = onOpenWarnings,
@@ -224,7 +212,7 @@ class SettingsActions(
     val onEmbedPolicy: (EmbedPolicy) -> Unit = {},
     val onAnimatedAvatars: (Boolean) -> Unit = {},
     val onAnimatedImages: (AnimatedImages) -> Unit = {},
-    val onSheepThrobbers: (Boolean) -> Unit = {},
+    val onThrobber: (ThrobberStyle) -> Unit = {},
     val onHomeView: (HomeChoice) -> Unit = {},
     val onFontSize: (FontSizeChoice) -> Unit = {},
     val onInterfaceSize: (InterfaceSizeChoice) -> Unit = {},
@@ -248,9 +236,10 @@ class SettingsActions(
     val onLogin: () -> Unit = {},
     val onLogout: () -> Unit = {},
     val onForgetPassword: () -> Unit = {},
-    val onVersionTap: () -> Unit = {},
+    val onLockElite: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
     val onOpenLoreLibrary: () -> Unit = {},
+    val onOpenMemorialTexts: () -> Unit = {},
     val onOpenBlockedUsers: () -> Unit = {},
     val onOpenTagLists: () -> Unit = {},
     val onOpenWarnings: () -> Unit = {},
@@ -531,7 +520,6 @@ private fun SettingsMemberPreview() {
                     accountName = "kasia",
                     account = AccountPanel.Ready(AccountSettings(showNsfw = true, defaultSort = DefaultSort.Top7d)),
                     passwordStored = true,
-                    versionHint = 3,
                 ),
                 version = PreviewVersion,
                 actions = SettingsActions(),

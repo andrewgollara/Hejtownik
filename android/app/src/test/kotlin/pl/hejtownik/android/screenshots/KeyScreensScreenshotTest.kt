@@ -50,6 +50,8 @@ import pl.hejtownik.android.ui.detail.PostDetailContent
 import pl.hejtownik.android.ui.settings.AboutContent
 import pl.hejtownik.android.ui.settings.SettingsActions
 import pl.hejtownik.android.ui.settings.SettingsContent
+import pl.hejtownik.android.ui.settings.ThrobberRow
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.core.model.AccountSettings
 import pl.hejtownik.core.model.DefaultSort
 import pl.hejtownik.designsystem.component.HejtoPostCard
@@ -138,6 +140,12 @@ class KeyScreensScreenshotTest {
     fun settingsDark() = capture("settings", ThemeMode.Dark) { Settings() }
 
     @Test
+    fun throbberChoiceLight() = capture("settings-throbber", ThemeMode.Light) { ThrobberChoice() }
+
+    @Test
+    fun throbberChoiceDark() = capture("settings-throbber", ThemeMode.Dark) { ThrobberChoice() }
+
+    @Test
     fun drawerLight() = capture("drawer", ThemeMode.Light) { Drawer() }
 
     @Test
@@ -217,6 +225,13 @@ internal fun Settings() {
         version = AppVersion(name = "0.1.0", code = 1),
         actions = SettingsActions(),
     )
+}
+
+@Composable
+internal fun ThrobberChoice() {
+    Column(Modifier.padding(HejtoSpacing.l)) {
+        ThrobberRow(local = LocalSettings(throbber = ThrobberStyle.Sheep), actions = SettingsActions())
+    }
 }
 
 @Composable

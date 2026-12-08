@@ -1,9 +1,9 @@
 package pl.hejtownik.android.settings
 
+import pl.hejtownik.designsystem.component.ThrobberStyle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +50,6 @@ data class SettingsUiState(
     val accountName: String? = null,
     val account: AccountPanel = AccountPanel.Guest,
     val passwordStored: Boolean = false,
-    val versionHint: Int? = null,
     val viewer: ViewerAccount? = null,
     val messaging: MessagingPanel = MessagingPanel(),
 )
@@ -61,8 +60,6 @@ class SettingsViewModel(
     private val local: LocalSettingsStore,
     private val viewer: ViewerStore,
     private val runner: InteractionRunner,
-    private val tapCounter: SecretTapCounter = SecretTapCounter(),
-    private val nowMillis: () -> Long = { pl.hejtownik.android.clock.uptimeMillis() },
     private val reportAccount: (AccountSettings) -> Unit = {},
 ) : ViewModel() {
 
@@ -79,7 +76,6 @@ class SettingsViewModel(
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
-    private var hintJob: Job? = null
 
     init {
         viewModelScope.launch { local.settings.collect { settings -> _state.update { it.copy(local = settings) } } }
@@ -118,7 +114,7 @@ class SettingsViewModel(
 
     fun setAnimatedImages(choice: AnimatedImages) = local.update { it.copy(animatedImages = choice) }
 
-    fun setSheepThrobbers(on: Boolean) = local.update { it.copy(sheepThrobbers = on) }
+    fun setThrobber(style: ThrobberStyle) = local.update { it.copy(throbber = style) }
 
     fun setEmbedPolicy(policy: EmbedPolicy) = local.update { it.copy(embedPolicy = policy) }
 
@@ -196,19 +192,7 @@ class SettingsViewModel(
         }
     }
 
-    fun onVersionTap(): SecretTap {
-        val tap = tapCounter.tap(nowMillis())
-        hintJob?.cancel()
-        val hint = (tap as? SecretTap.Countdown)?.remaining
-        _state.update { it.copy(versionHint = hint) }
-        if (hint != null) {
-            hintJob = viewModelScope.launch {
-                delay(tapCounter.maxGapMillis)
-                _state.update { it.copy(versionHint = null) }
-            }
-        }
-        return tap
-    }
+    fun lockElite() = local.update { it.withEliteLocked() }
 
     private fun load() {
         loadJob?.cancel()

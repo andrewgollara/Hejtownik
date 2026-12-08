@@ -140,7 +140,6 @@ private fun DrawerIcon.vector(): ImageVector = when (this) {
     DrawerIcon.Followed -> HejtoIcons.People
     DrawerIcon.Search -> HejtoIcons.Search
     DrawerIcon.Link -> HejtoIcons.Link
-    DrawerIcon.LoreBook -> HejtoIcons.MenuBook
     DrawerIcon.Settings -> HejtoIcons.Settings
     DrawerIcon.Video -> HejtoIcons.Play
     DrawerIcon.Info -> HejtoIcons.Info

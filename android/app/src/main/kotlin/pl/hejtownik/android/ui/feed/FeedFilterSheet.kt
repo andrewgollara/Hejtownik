@@ -69,6 +69,7 @@ import pl.hejtownik.designsystem.component.HejtoChoiceChip
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoRemovableTagChip
 import pl.hejtownik.designsystem.component.HejtoSheetDefaults
+import pl.hejtownik.designsystem.component.hejtoSheetMinHeight
 import pl.hejtownik.designsystem.component.TagChip
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.HejtoSpacing
@@ -127,6 +128,7 @@ fun FeedFilterSheet(
             },
             onLoadMore = viewModel::loadMore,
             onRetry = viewModel::retry,
+            modifier = Modifier.hejtoSheetMinHeight(),
         )
     }
     if (showCommunityPicker) {

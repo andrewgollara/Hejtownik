@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,8 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Comment
 import pl.hejtownik.core.model.Post
 import pl.hejtownik.core.repo.CommentOrder
+import pl.hejtownik.core.repo.MAX_COMMENTS_LIMIT
+import pl.hejtownik.core.repo.commentThread
 import pl.hejtownik.core.repo.NotificationRepository
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.designsystem.component.CommentUi
@@ -79,6 +82,8 @@ class PostDetailViewModel(
 
     private val createdAt = HashMap<String, Instant>()
     private var nextPage = 1
+
+    private var pageLimit = MAX_COMMENTS_LIMIT
 
     private var postGeneration = 0
     private var commentsGeneration = 0
@@ -292,7 +297,7 @@ class PostDetailViewModel(
             current.copy(comments = comments, refreshing = postRefreshing || commentsRefreshing)
         }
         firstCommentsJob = viewModelScope.launch {
-            when (val result = posts.comments(slug, page = 1, order = order, pageSize = PAGE_SIZE)) {
+            when (val result = posts.commentThread(slug, order)) {
                 is ApiResult.Ok -> if (generation == commentsGeneration) showFirstComments(result.value)
                 is ApiResult.Err -> if (generation == commentsGeneration) showFirstCommentsError(result.error)
             }
@@ -305,6 +310,7 @@ class PostDetailViewModel(
         rawComments.clear()
         val items = mapComments(page.items)
         nextPage = 2
+        pageLimit = page.limit
         commentsRefreshing = false
         _state.update {
             it.copy(
@@ -411,12 +417,7 @@ class PostDetailViewModel(
                 }
                 StepLoad.Found -> {
 
-                    val hidden = ancestorsOf(_state.value.comments.items, target).orEmpty().filter { it in _state.value.collapsed }
-                    if (hidden.isNotEmpty()) {
-                        val collapsed = _state.value.collapsed - hidden.toSet()
-                        savedState[KEY_COLLAPSED] = ArrayList(collapsed)
-                        _state.update { it.copy(collapsed = collapsed) }
-                    }
+                    openAncestorsOf(target)
                     walk.visit(target)
                     stepNotFound = false
                     _state.update { it.copy(anchor = CommentAnchor(id = ++scrollRequests, commentId = target)) }
@@ -483,7 +484,7 @@ class PostDetailViewModel(
         val page = nextPage
         val order = _state.value.order
         _state.update { it.copy(comments = it.comments.copy(appending = true)) }
-        return when (val result = posts.comments(slug, page = page, order = order, pageSize = PAGE_SIZE)) {
+        return when (val result = posts.comments(slug, page = page, order = order, pageSize = pageLimit)) {
             is ApiResult.Ok -> if (generation == commentsGeneration) {
                 showNextComments(result.value, page)
                 !_state.value.comments.endReached
@@ -609,18 +610,52 @@ class PostDetailViewModel(
         viewModelScope.launch {
             interactions.commentPosted.filter { it == slug }.collect {
                 if (_state.value.loadState != PostLoadState.Content) return@collect
-                loadFirstComments(refreshing = true)
+                postedCommentId = null
                 interactions.announce(
                     SnackbarMessage(
                         text = SnackbarText.CommentPosted(slug),
                         action = SnackbarAction(SnackbarActionLabel.Show) { showNewComment() },
                     ),
                 )
+                revealPostedComment()
             }
         }
     }
 
+    private var postedCommentId: String? = null
+
+    private suspend fun revealPostedComment() {
+        val before = HashSet(seen)
+        for (attempt in 0..POSTED_RETRIES) {
+            if (attempt > 0) delay(POSTED_RETRY_DELAY_MS)
+            loadFirstComments(refreshing = true)
+            firstCommentsJob?.join()
+            val added = seen.filter { it !in before }
+            if (added.isEmpty()) continue
+            val viewer = (sessionManager.state.value as? SessionState.LoggedIn)?.username
+            val mine = added.filter { id -> viewer != null && rawComments[id]?.author?.username.equals(viewer, ignoreCase = true) }
+            val id = (mine.ifEmpty { added }).maxByOrNull { createdAt[it] ?: Instant.DISTANT_PAST } ?: continue
+            postedCommentId = id
+            anchorPosted(id)
+            return
+        }
+    }
+
+    private fun anchorPosted(commentId: String) {
+        openAncestorsOf(commentId)
+        _state.update { it.copy(anchor = CommentAnchor(id = ++scrollRequests, commentId = commentId)) }
+    }
+
+    private fun openAncestorsOf(commentId: String) {
+        val hidden = ancestorsOf(_state.value.comments.items, commentId).orEmpty().filter { it in _state.value.collapsed }
+        if (hidden.isEmpty()) return
+        val collapsed = _state.value.collapsed - hidden.toSet()
+        savedState[KEY_COLLAPSED] = ArrayList(collapsed)
+        _state.update { it.copy(collapsed = collapsed) }
+    }
+
     fun showNewComment() {
+        postedCommentId?.takeIf { findComment(_state.value.comments.items, it) != null }?.let { return anchorPosted(it) }
         val order = _state.value.order
         appendJob?.cancel()
         appendJob = viewModelScope.launch {
@@ -707,8 +742,6 @@ class PostDetailViewModel(
 
     companion object {
 
-        const val PAGE_SIZE = 20
-
         private const val THUMBNAIL_MIN_WIDTH = 200
 
         internal const val KEY_ORDER = "detail_order"
@@ -718,6 +751,9 @@ class PostDetailViewModel(
         const val MAX_STEP_PAGES = 5
 
         const val MAX_JUMP_PAGES = 15
+
+        const val POSTED_RETRIES = 2
+        const val POSTED_RETRY_DELAY_MS = 1_500L
     }
 }
 

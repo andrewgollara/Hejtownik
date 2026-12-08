@@ -165,6 +165,12 @@ object MainBackStack {
         return true
     }
 
+    fun openMemorialTexts(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == MemorialTextsEditor) return false
+        backStack.add(MemorialTextsEditor)
+        return true
+    }
+
     fun openLoreGuide(backStack: MutableList<NavKey>, celebrate: Boolean = false): Boolean {
         if (backStack.lastOrNull() is LoreGuide) return false
         backStack.add(LoreGuide(celebrate))
