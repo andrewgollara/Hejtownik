@@ -1,0 +1,1434 @@
+{
+ "page": 1,
+ "limit": 100,
+ "pages": 1,
+ "total": 32,
+ "_links": {
+  "self": {
+   "href": "/posts/przykladowy-wpis/comments?orderBy=c.createdAt&orderDir=asc&page=1&limit=100"
+  }
+ },
+ "_embedded": {
+  "items": [
+   {
+    "content": "Komentarz testowy 1",
+    "content_plain": "Komentarz testowy 1",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor1",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor1"
+      }
+     }
+    },
+    "num_likes": 3,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor1](/uzytkownik/Autor1) Komentarz testowy 2",
+      "content_plain": "@Autor1 Komentarz testowy 2",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor1",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor1"
+        }
+       }
+      },
+      "num_likes": 0,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T19:58:58+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000002",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000002"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000002/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor1](/uzytkownik/Autor1) Komentarz testowy 3",
+      "content_plain": "@Autor1 Komentarz testowy 3",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [
+       {
+        "content": "[@Autor2](/uzytkownik/Autor2) Komentarz testowy 4",
+        "content_plain": "@Autor2 Komentarz testowy 4",
+        "images": [],
+        "content_links": [],
+        "post_slug": "przykladowy-wpis",
+        "status": "published",
+        "explicit_language": false,
+        "author": {
+         "username": "Autor3",
+         "status": "active",
+         "roles": [
+          "ROLE_USER"
+         ],
+         "controversial": false,
+         "current_rank": "Lider",
+         "current_color": "#B266FF",
+         "verified": false,
+         "sponsor": false,
+         "ex_sponsor": false,
+         "created_at": "2023-01-01T10:00:00+01:00",
+         "_links": {
+          "self": {
+           "href": "/users/Autor3"
+          }
+         }
+        },
+        "num_likes": 1,
+        "num_reports": 0,
+        "is_liked": false,
+        "is_reported": false,
+        "replies": [],
+        "likes_enabled": true,
+        "created_at": "2026-12-08T18:48:17+01:00",
+        "uuid": "00000000-0000-4000-8000-000000000004",
+        "_links": {
+         "self": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000004"
+         },
+         "likes": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000004/likes"
+         }
+        }
+       }
+      ],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T14:51:47+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000003",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000003"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000003/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T12:05:00+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000001"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000001/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 5",
+    "content_plain": "Komentarz testowy 5",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor4",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor4"
+      }
+     }
+    },
+    "num_likes": 0,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor4](/uzytkownik/Autor4) Komentarz testowy 6",
+      "content_plain": "@Autor4 Komentarz testowy 6",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor3",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor3"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T12:59:14+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000006",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000006"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000006/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor4](/uzytkownik/Autor4) Komentarz testowy 7",
+      "content_plain": "@Autor4 Komentarz testowy 7",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor3",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor3"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T12:56:52+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000007",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000007"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000007/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T10:51:26+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000005",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000005"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000005/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 8",
+    "content_plain": "Komentarz testowy 8",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor5",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor5"
+      }
+     }
+    },
+    "num_likes": 6,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor5](/uzytkownik/Autor5) Komentarz testowy 9",
+      "content_plain": "@Autor5 Komentarz testowy 9",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T12:11:57+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000009",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000009"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000009/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor5](/uzytkownik/Autor5) Komentarz testowy 10",
+      "content_plain": "@Autor5 Komentarz testowy 10",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor6",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor6"
+        }
+       }
+      },
+      "num_likes": 7,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [
+       {
+        "content": "[@Autor6](/uzytkownik/Autor6) Komentarz testowy 11",
+        "content_plain": "@Autor6 Komentarz testowy 11",
+        "images": [],
+        "content_links": [],
+        "post_slug": "przykladowy-wpis",
+        "status": "published",
+        "explicit_language": false,
+        "author": {
+         "username": "Autor6",
+         "status": "active",
+         "roles": [
+          "ROLE_USER"
+         ],
+         "controversial": false,
+         "current_rank": "Lider",
+         "current_color": "#B266FF",
+         "verified": false,
+         "sponsor": false,
+         "ex_sponsor": false,
+         "created_at": "2023-01-01T10:00:00+01:00",
+         "_links": {
+          "self": {
+           "href": "/users/Autor6"
+          }
+         }
+        },
+        "num_likes": 1,
+        "num_reports": 0,
+        "is_liked": false,
+        "is_reported": false,
+        "replies": [],
+        "likes_enabled": true,
+        "created_at": "2026-12-08T14:00:07+01:00",
+        "uuid": "00000000-0000-4000-8000-000000000011",
+        "_links": {
+         "self": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000011"
+         },
+         "likes": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000011/likes"
+         }
+        }
+       },
+       {
+        "content": "[@Autor6](/uzytkownik/Autor6) Komentarz testowy 12",
+        "content_plain": "@Autor6 Komentarz testowy 12",
+        "images": [],
+        "content_links": [],
+        "post_slug": "przykladowy-wpis",
+        "status": "published",
+        "explicit_language": false,
+        "author": {
+         "username": "Autor3",
+         "status": "active",
+         "roles": [
+          "ROLE_USER"
+         ],
+         "controversial": false,
+         "current_rank": "Lider",
+         "current_color": "#B266FF",
+         "verified": false,
+         "sponsor": false,
+         "ex_sponsor": false,
+         "created_at": "2023-01-01T10:00:00+01:00",
+         "_links": {
+          "self": {
+           "href": "/users/Autor3"
+          }
+         }
+        },
+        "num_likes": 0,
+        "num_reports": 0,
+        "is_liked": false,
+        "is_reported": false,
+        "replies": [],
+        "likes_enabled": true,
+        "created_at": "2026-12-08T10:44:18+01:00",
+        "uuid": "00000000-0000-4000-8000-000000000012",
+        "_links": {
+         "self": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000012"
+         },
+         "likes": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000012/likes"
+         }
+        }
+       }
+      ],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T10:40:03+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000010",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000010"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000010/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor5](/uzytkownik/Autor5) Komentarz testowy 13",
+      "content_plain": "@Autor5 Komentarz testowy 13",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor3",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor3"
+        }
+       }
+      },
+      "num_likes": 2,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T10:25:51+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000013",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000013"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000013/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T10:05:44+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000008",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000008"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000008/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 14",
+    "content_plain": "Komentarz testowy 14",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor7",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor7"
+      }
+     }
+    },
+    "num_likes": 3,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor7](/uzytkownik/Autor7) Komentarz testowy 15",
+      "content_plain": "@Autor7 Komentarz testowy 15",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 0,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T12:10:53+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000015",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000015"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000015/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T09:42:17+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000014",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000014"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000014/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 16",
+    "content_plain": "Komentarz testowy 16",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor8",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor8"
+      }
+     }
+    },
+    "num_likes": 2,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T09:19:39+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000016",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000016"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000016/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 17",
+    "content_plain": "Komentarz testowy 17",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor9",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor9"
+      }
+     }
+    },
+    "num_likes": 2,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor9](/uzytkownik/Autor9) Komentarz testowy 18",
+      "content_plain": "@Autor9 Komentarz testowy 18",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor10",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor10"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T13:13:41+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000018",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000018"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000018/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T09:08:52+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000017",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000017"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000017/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 19",
+    "content_plain": "Komentarz testowy 19",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor11",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor11"
+      }
+     }
+    },
+    "num_likes": 3,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T09:03:33+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000019",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000019"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000019/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 20",
+    "content_plain": "Komentarz testowy 20",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor11",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor11"
+      }
+     }
+    },
+    "num_likes": 2,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T09:01:45+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000020",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000020"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000020/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 21",
+    "content_plain": "Komentarz testowy 21",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor12",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor12"
+      }
+     }
+    },
+    "num_likes": 3,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor12](/uzytkownik/Autor12) Komentarz testowy 22",
+      "content_plain": "@Autor12 Komentarz testowy 22",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 4,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [
+       {
+        "content": "[@Autor2](/uzytkownik/Autor2) Komentarz testowy 23",
+        "content_plain": "@Autor2 Komentarz testowy 23",
+        "images": [],
+        "content_links": [],
+        "post_slug": "przykladowy-wpis",
+        "status": "published",
+        "explicit_language": false,
+        "author": {
+         "username": "Autor3",
+         "status": "active",
+         "roles": [
+          "ROLE_USER"
+         ],
+         "controversial": false,
+         "current_rank": "Lider",
+         "current_color": "#B266FF",
+         "verified": false,
+         "sponsor": false,
+         "ex_sponsor": false,
+         "created_at": "2023-01-01T10:00:00+01:00",
+         "_links": {
+          "self": {
+           "href": "/users/Autor3"
+          }
+         }
+        },
+        "num_likes": 1,
+        "num_reports": 0,
+        "is_liked": false,
+        "is_reported": false,
+        "replies": [],
+        "likes_enabled": true,
+        "created_at": "2026-12-08T10:26:54+01:00",
+        "uuid": "00000000-0000-4000-8000-000000000023",
+        "_links": {
+         "self": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000023"
+         },
+         "likes": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000023/likes"
+         }
+        }
+       }
+      ],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T08:57:12+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000022",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000022"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000022/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T08:38:20+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000021",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000021"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000021/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 24",
+    "content_plain": "Komentarz testowy 24",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor13",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor13"
+      }
+     }
+    },
+    "num_likes": 3,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [
+     {
+      "content": "[@Autor13](/uzytkownik/Autor13) Komentarz testowy 25",
+      "content_plain": "@Autor13 Komentarz testowy 25",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T12:13:49+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000025",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000025"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000025/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor13](/uzytkownik/Autor13) Komentarz testowy 26",
+      "content_plain": "@Autor13 Komentarz testowy 26",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor8",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor8"
+        }
+       }
+      },
+      "num_likes": 3,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T09:21:07+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000026",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000026"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000026/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor13](/uzytkownik/Autor13) Komentarz testowy 27",
+      "content_plain": "@Autor13 Komentarz testowy 27",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor13",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor13"
+        }
+       }
+      },
+      "num_likes": 2,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T09:01:18+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000027",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000027"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000027/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor13](/uzytkownik/Autor13) Komentarz testowy 28",
+      "content_plain": "@Autor13 Komentarz testowy 28",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor10",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor10"
+        }
+       }
+      },
+      "num_likes": 1,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T08:59:51+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000028",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000028"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000028/likes"
+       }
+      }
+     },
+     {
+      "content": "[@Autor13](/uzytkownik/Autor13) Komentarz testowy 29",
+      "content_plain": "@Autor13 Komentarz testowy 29",
+      "images": [],
+      "content_links": [],
+      "post_slug": "przykladowy-wpis",
+      "status": "published",
+      "explicit_language": false,
+      "author": {
+       "username": "Autor2",
+       "status": "active",
+       "roles": [
+        "ROLE_USER"
+       ],
+       "controversial": false,
+       "current_rank": "Lider",
+       "current_color": "#B266FF",
+       "verified": false,
+       "sponsor": false,
+       "ex_sponsor": false,
+       "created_at": "2023-01-01T10:00:00+01:00",
+       "_links": {
+        "self": {
+         "href": "/users/Autor2"
+        }
+       }
+      },
+      "num_likes": 8,
+      "num_reports": 0,
+      "is_liked": false,
+      "is_reported": false,
+      "replies": [
+       {
+        "content": "[@Autor2](/uzytkownik/Autor2) Komentarz testowy 30",
+        "content_plain": "@Autor2 Komentarz testowy 30",
+        "images": [],
+        "content_links": [],
+        "post_slug": "przykladowy-wpis",
+        "status": "published",
+        "explicit_language": false,
+        "author": {
+         "username": "Autor3",
+         "status": "active",
+         "roles": [
+          "ROLE_USER"
+         ],
+         "controversial": false,
+         "current_rank": "Lider",
+         "current_color": "#B266FF",
+         "verified": false,
+         "sponsor": false,
+         "ex_sponsor": false,
+         "created_at": "2023-01-01T10:00:00+01:00",
+         "_links": {
+          "self": {
+           "href": "/users/Autor3"
+          }
+         }
+        },
+        "num_likes": 1,
+        "num_reports": 0,
+        "is_liked": false,
+        "is_reported": false,
+        "replies": [],
+        "likes_enabled": true,
+        "created_at": "2026-12-08T10:27:24+01:00",
+        "uuid": "00000000-0000-4000-8000-000000000030",
+        "_links": {
+         "self": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000030"
+         },
+         "likes": {
+          "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000030/likes"
+         }
+        }
+       }
+      ],
+      "likes_enabled": true,
+      "created_at": "2026-12-08T08:56:16+01:00",
+      "uuid": "00000000-0000-4000-8000-000000000029",
+      "_links": {
+       "self": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000029"
+       },
+       "likes": {
+        "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000029/likes"
+       }
+      }
+     }
+    ],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T08:36:57+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000024",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000024"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000024/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 31",
+    "content_plain": "Komentarz testowy 31",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor14",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor14"
+      }
+     }
+    },
+    "num_likes": 9,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T08:26:30+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000031",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000031"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000031/likes"
+     }
+    }
+   },
+   {
+    "content": "Komentarz testowy 32",
+    "content_plain": "Komentarz testowy 32",
+    "images": [],
+    "content_links": [],
+    "post_slug": "przykladowy-wpis",
+    "status": "published",
+    "explicit_language": false,
+    "author": {
+     "username": "Autor15",
+     "status": "active",
+     "roles": [
+      "ROLE_USER"
+     ],
+     "controversial": false,
+     "current_rank": "Lider",
+     "current_color": "#B266FF",
+     "verified": false,
+     "sponsor": false,
+     "ex_sponsor": false,
+     "created_at": "2023-01-01T10:00:00+01:00",
+     "_links": {
+      "self": {
+       "href": "/users/Autor15"
+      }
+     }
+    },
+    "num_likes": 1,
+    "num_reports": 0,
+    "is_liked": false,
+    "is_reported": false,
+    "replies": [],
+    "likes_enabled": true,
+    "created_at": "2026-12-08T08:24:06+01:00",
+    "uuid": "00000000-0000-4000-8000-000000000032",
+    "_links": {
+     "self": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000032"
+     },
+     "likes": {
+      "href": "/posts/przykladowy-wpis/comments/00000000-0000-4000-8000-000000000032/likes"
+     }
+    }
+   }
+  ]
+ }
+}

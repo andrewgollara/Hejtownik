@@ -21,6 +21,8 @@ import pl.hejtownik.android.newpost.PickedImageReader
 import pl.hejtownik.android.newpost.PublishError
 import pl.hejtownik.android.newpost.UploadFailure
 import pl.hejtownik.android.newpost.toUploadFailure
+import pl.hejtownik.core.model.ReplyPlan
+import pl.hejtownik.core.model.replyPlan
 import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.owncontent.toEditProblem
@@ -140,20 +142,25 @@ class CommentComposerViewModel(
 
     fun savedPreviewing(): Boolean = savedState.get<Any?>(KEY_PREVIEWING) as? Boolean ?: false
 
-    fun reply(commentId: String, authorName: String, onRequireLogin: () -> Unit) {
+    fun reply(commentId: String, authorName: String, onRequireLogin: () -> Unit, depth: Int = 0, threadRootId: String = commentId) {
         if (!isLoggedIn()) {
             onRequireLogin()
             return
         }
         if (!commentsEnabled() || _state.value.editing != null) return
+        val plan = replyPlan(commentId, authorName, depth, threadRootId)
+        val mention = plan.mentionOf != null
         savedState[KEY_REPLY_ID] = commentId
         savedState[KEY_REPLY_AUTHOR] = authorName
-        _state.update { it.copy(replyTo = ReplyTarget(commentId, authorName), focusRequests = it.focusRequests + 1) }
+        savedState[KEY_REPLY_PARENT] = plan.parent
+        savedState[KEY_REPLY_MENTION] = mention
+        _state.update {
+            it.copy(replyTo = ReplyTarget(commentId, authorName, parentId = plan.parent, mention = mention), focusRequests = it.focusRequests + 1)
+        }
     }
 
     fun clearReply() {
-        savedState.remove<String>(KEY_REPLY_ID)
-        savedState.remove<String>(KEY_REPLY_AUTHOR)
+        clearSavedReply()
         _state.update { it.copy(replyTo = null) }
     }
 
@@ -252,8 +259,10 @@ class CommentComposerViewModel(
         val current = _state.value
         if (!current.canSend) return
         current.editing?.let { return saveEdit(it, onRequireLogin) }
-        val text = MarkupSanitizer.normalise(current.draft).trim()
-        val parent = current.replyTo?.commentId
+        val reply = current.replyTo
+        val typed = MarkupSanitizer.normalise(current.draft).trim()
+        val text = if (reply != null && reply.mention) ReplyPlan(reply.parentId, reply.authorName).textFor(typed) else typed
+        val parent = reply?.parentId
         _state.update { it.copy(sending = true, imageProblem = null) }
         viewModelScope.launch {
             val uploaded = uploadPictures(onRequireLogin) ?: return@launch
@@ -268,7 +277,7 @@ class CommentComposerViewModel(
                     onRequireLogin()
                 }
                 is WriteOutcome.Failed -> {
-                    if (refusedPictureOnly(result, text)) return@launch
+                    if (refusedPictureOnly(result, typed)) return@launch
                     _state.update { it.copy(sending = false) }
 
                     val retry = if (outcome.reason == FailureReason.Network) null else SnackbarAction(SnackbarActionLabel.Retry) { send(onRequireLogin) }
@@ -284,10 +293,16 @@ class CommentComposerViewModel(
         }
     }
 
-    private fun clearDraftAndReply() {
-        savedState.remove<String>(KEY_DRAFT)
+    private fun clearSavedReply() {
         savedState.remove<String>(KEY_REPLY_ID)
         savedState.remove<String>(KEY_REPLY_AUTHOR)
+        savedState.remove<String>(KEY_REPLY_PARENT)
+        savedState.remove<Boolean>(KEY_REPLY_MENTION)
+    }
+
+    private fun clearDraftAndReply() {
+        savedState.remove<String>(KEY_DRAFT)
+        clearSavedReply()
         savedState.remove<Int>(KEY_SELECTION_START)
         savedState.remove<Int>(KEY_SELECTION_END)
         persist?.clear(commentDraftKey(slug))
@@ -361,10 +376,12 @@ class CommentComposerViewModel(
         val draft = savedState.get<Any?>(KEY_DRAFT) as? String ?: persist?.load(commentDraftKey(slug)) ?: ""
         val replyId = savedState.get<Any?>(KEY_REPLY_ID) as? String
         val replyAuthor = savedState.get<Any?>(KEY_REPLY_AUTHOR) as? String
+        val replyParent = savedState.get<Any?>(KEY_REPLY_PARENT) as? String ?: replyId
+        val replyMention = savedState.get<Any?>(KEY_REPLY_MENTION) as? Boolean ?: false
         return CommentComposerUiState(
             mode = currentMode(),
             draft = draft,
-            replyTo = if (replyId != null && replyAuthor != null) ReplyTarget(replyId, replyAuthor) else null,
+            replyTo = if (replyId != null && replyAuthor != null) ReplyTarget(replyId, replyAuthor, parentId = replyParent ?: replyId, mention = replyMention) else null,
         )
     }
 
@@ -381,6 +398,8 @@ class CommentComposerViewModel(
         internal const val KEY_DRAFT = "comment_draft"
         internal const val KEY_REPLY_ID = "comment_reply_id"
         internal const val KEY_REPLY_AUTHOR = "comment_reply_author"
+        internal const val KEY_REPLY_PARENT = "comment_reply_parent"
+        internal const val KEY_REPLY_MENTION = "comment_reply_mention"
         internal const val KEY_SELECTION_START = "comment_selection_start"
         internal const val KEY_SELECTION_END = "comment_selection_end"
         internal const val KEY_PREVIEWING = "comment_previewing"

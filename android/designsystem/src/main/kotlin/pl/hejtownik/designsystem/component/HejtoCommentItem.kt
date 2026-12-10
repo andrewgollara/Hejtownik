@@ -473,6 +473,14 @@ private fun CommentFooter(
                 modifier = Modifier.padding(horizontal = HejtoSpacing.s),
             )
         }
+        if (comment.onlyInApp) {
+            Text(
+                text = stringResource(R.string.ds_only_in_app),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = HejtoSpacing.s),
+            )
+        }
     }
 }
 

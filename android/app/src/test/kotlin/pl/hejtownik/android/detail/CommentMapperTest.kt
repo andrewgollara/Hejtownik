@@ -145,6 +145,23 @@ class CommentMapperTest {
     }
 
     @Test
+    fun onlyTheCommentsBelowTheSecondLevelAreMarkedAsSeenOnlyInTheApp() {
+        val tree = map(testComment("a", testComment("b", testComment("c", testComment("d"))), testComment("e")), testComment("f"))
+        val marked = tree.everyComment().associate { it.id to it.onlyInApp }
+        assertEquals(mapOf("a" to false, "b" to false, "c" to true, "d" to true, "e" to false, "f" to false), marked)
+    }
+
+    @Test
+    fun theTopLevelCommentAndTheDepthOfACommentAreFoundInTheTree() {
+        val tree = map(testComment("a", testComment("b", testComment("c"))), testComment("d"))
+        assertEquals(CommentPlaceUi(depth = 0, rootId = "a"), commentPlaceIn(tree, "a"))
+        assertEquals(CommentPlaceUi(depth = 1, rootId = "a"), commentPlaceIn(tree, "b"))
+        assertEquals(CommentPlaceUi(depth = 2, rootId = "a"), commentPlaceIn(tree, "c"))
+        assertEquals(CommentPlaceUi(depth = 0, rootId = "d"), commentPlaceIn(tree, "d"))
+        assertEquals(null, commentPlaceIn(tree, "zzz"))
+    }
+
+    @Test
     fun replyOrderIsKept() {
         val tree = map(testComment("a", testComment("z"), testComment("m"), testComment("b")))
         assertEquals(listOf("z", "m", "b"), tree.single().replies.map { it.id })

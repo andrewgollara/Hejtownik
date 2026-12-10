@@ -31,6 +31,8 @@ data class CommentUi(
     val deletedNotice: String? = null,
 
     val media: List<MediaUi> = emptyList(),
+
+    val onlyInApp: Boolean = false,
 )
 
 data class CommentRowUi(

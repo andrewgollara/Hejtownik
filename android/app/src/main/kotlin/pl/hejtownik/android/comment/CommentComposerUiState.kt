@@ -2,9 +2,15 @@ package pl.hejtownik.android.comment
 
 import pl.hejtownik.android.newpost.AttachedImage
 import pl.hejtownik.android.newpost.UploadFailure
+import pl.hejtownik.core.model.ReplyPlan
 import pl.hejtownik.designsystem.text.CharacterBudget
 
-data class ReplyTarget(val commentId: String, val authorName: String)
+data class ReplyTarget(
+    val commentId: String,
+    val authorName: String,
+    val parentId: String = commentId,
+    val mention: Boolean = false,
+)
 
 data class EditTarget(
     val commentId: String,
@@ -81,7 +87,13 @@ data class CommentComposerUiState(
 
     val canAttachMore: Boolean get() = mode == ComposerMode.Writing && !sending && imageCount < imageLimit && editing?.imagesUnknown != true
 
-    val budget: CharacterBudget get() = CharacterBudget.of(draft, CommentComposerViewModel.MAX_LENGTH)
+    val textToSend: String
+        get() {
+            val reply = replyTo
+            return if (reply != null && reply.mention) ReplyPlan(reply.parentId, reply.authorName).textFor(draft.trim()) else draft
+        }
+
+    val budget: CharacterBudget get() = CharacterBudget.of(textToSend, CommentComposerViewModel.MAX_LENGTH)
 
     val canSend: Boolean
         get() = mode == ComposerMode.Writing && !sending && (budget.length > 0 || imageCount > 0) && !budget.isOver

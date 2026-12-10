@@ -190,6 +190,22 @@ class CommentImagesTest {
     }
 
     @Test
+    fun aPictureOnlyReplyToAReplyCarriesNoMentionAndTheRefusalIsShownAsMissingText() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        repo.uploadScript += ApiResult.Ok(UploadedImage(uuid = "u1"))
+        repo.results["createComment"] = ApiResult.Err(ApiError.Validation("pusta"))
+        vm.addImages(listOf(uri(1)))
+        assertTrue(vm.current.canSend)
+        vm.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals(FakeWriteRepository.CommentCall(slug, "", "top", listOf("u1")), repo.commentCalls.single())
+        assertIs<CommentImageProblem.TextRequired>(vm.current.imageProblem)
+        assertEquals(ReplyTarget("r1", "kasia", parentId = "top", mention = true), vm.current.replyTo, "the reply target is kept for the retry")
+    }
+
+    @Test
     fun aRefusedEditWithoutTextShowsTheReasonAndKeepsThePictures() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()

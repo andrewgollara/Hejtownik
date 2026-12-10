@@ -41,6 +41,8 @@
     <string name="ds_jump_to_parent">Odpowiedź do %1$s</string>
 
     <string name="ds_reply_depth">odpowiedź, poziom %1$d</string>
+
+    <string name="ds_only_in_app">widoczny tylko w aplikacji</string>
     <string name="ds_comment_image">Zdjęcie w komentarzu</string>
 
     <string name="ds_comment_from_notification">Komentarz z powiadomienia</string>

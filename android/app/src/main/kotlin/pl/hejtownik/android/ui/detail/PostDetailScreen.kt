@@ -95,6 +95,7 @@ import pl.hejtownik.android.detail.ScrollTarget
 import pl.hejtownik.android.detail.PostDetailUiState
 import pl.hejtownik.android.detail.PostDetailViewModel
 import pl.hejtownik.android.detail.PostLoadState
+import pl.hejtownik.android.detail.commentPlaceIn
 import pl.hejtownik.android.detail.commentsHeaderIndex
 import pl.hejtownik.android.detail.showsLinkCard
 import pl.hejtownik.android.media.MediaPlayback
@@ -246,7 +247,11 @@ fun PostDetailScreen(
                 onRemoveKeptImage = composer::removeKeptImage,
             )
         },
-        onReply = { commentId, authorName -> composer.reply(commentId, authorName, onRequireLogin) },
+        onReply = { commentId, authorName ->
+
+            val place = commentPlaceIn(state.comments.items, commentId)
+            if (place != null) composer.reply(commentId, authorName, onRequireLogin, depth = place.depth, threadRootId = place.rootId)
+        },
         onScrollHandled = viewModel::scrollHandled,
         onAnchorHandled = viewModel::anchorHandled,
         onPollVote = { option -> viewModel.votePoll(option, onRequireLogin) },

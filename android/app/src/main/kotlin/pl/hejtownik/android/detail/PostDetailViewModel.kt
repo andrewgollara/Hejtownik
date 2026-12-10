@@ -767,6 +767,16 @@ internal fun findComment(roots: List<CommentUi>, id: String): CommentUi? {
     return null
 }
 
+internal data class CommentPlaceUi(val depth: Int, val rootId: String)
+
+internal fun commentPlaceIn(roots: List<CommentUi>, id: String): CommentPlaceUi? {
+    for (root in roots) {
+        val found = findComment(listOf(root), id) ?: continue
+        return CommentPlaceUi(found.depth, root.id)
+    }
+    return null
+}
+
 internal fun List<CommentUi>.withUpdated(id: String, transform: (CommentUi) -> CommentUi): List<CommentUi> {
     var found = false
     val result = map { comment ->

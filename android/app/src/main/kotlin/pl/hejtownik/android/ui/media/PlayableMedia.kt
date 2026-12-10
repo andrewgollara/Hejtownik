@@ -1,6 +1,7 @@
 package pl.hejtownik.android.ui.media
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,23 +100,24 @@ fun PlayableMedia(
                         }
                     }
                 }
-                if (step == EmbedStep.AskFirst) {
-                    EmbedAsk(
-                        providerLabel = stringResource(spec.provider.labelRes()),
-                        onPlay = { confirmed = true },
-                        onOpenExternal = {
-                            playback.stop(playbackId)
-                            uriHandler.openExternalUrl(media.url)
-                        },
-                        modifier = modifier.stopWhenHidden(playback, playbackId),
-                    )
-                } else {
-                    EmbedPlayer(
-                        spec = spec,
-                        linkUrl = media.url,
-                        onOpenExternal = { url -> uriHandler.openExternalUrl(url) },
-                        modifier = modifier.stopWhenHidden(playback, playbackId),
-                    )
+
+                Box(modifier = modifier.stopWhenHidden(playback, playbackId)) {
+                    if (step == EmbedStep.AskFirst) {
+                        EmbedAsk(
+                            providerLabel = stringResource(spec.provider.labelRes()),
+                            onPlay = { confirmed = true },
+                            onOpenExternal = {
+                                playback.stop(playbackId)
+                                uriHandler.openExternalUrl(media.url)
+                            },
+                        )
+                    } else {
+                        EmbedPlayer(
+                            spec = spec,
+                            linkUrl = media.url,
+                            onOpenExternal = { url -> uriHandler.openExternalUrl(url) },
+                        )
+                    }
                 }
             } else {
                 HejtoLinkPreviewCard(
@@ -138,12 +140,14 @@ private const val SEEN_FRACTION = 0.1f
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Modifier.stopWhenHidden(playback: MediaPlayback, id: String): Modifier {
+    val activity = LocalActivity.current
     var seen by remember(id) { mutableStateOf(false) }
     LaunchedEffect(id) {
         delay(NEVER_SEEN_GRACE_MS)
         if (!seen) playback.stop(id)
     }
     return onVisibilityChanged(minFractionVisible = SEEN_FRACTION) { visible ->
-        if (visible) seen = true else playback.stop(id)
+
+        if (visible) seen = true else if (activity?.isChangingConfigurations != true) playback.stop(id)
     }
 }

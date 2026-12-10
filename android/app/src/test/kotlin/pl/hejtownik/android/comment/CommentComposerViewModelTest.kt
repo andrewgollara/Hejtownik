@@ -330,6 +330,126 @@ class CommentComposerViewModelTest {
     }
 
     @Test
+    fun theMentionOfAReplyToAReplyCountsInTheCharacterLimit() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        val room = CommentComposerViewModel.MAX_LENGTH - "@kasia ".length
+        viewModel.onDraftChange("a".repeat(room))
+        assertTrue(viewModel.current.canSend, "exactly at the limit with the mention")
+        assertEquals(CommentComposerViewModel.MAX_LENGTH, viewModel.current.budget.length)
+        viewModel.onDraftChange("a".repeat(room + 1))
+        assertFalse(viewModel.current.canSend, "one over with the mention")
+        assertTrue(viewModel.current.budget.isOver)
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertTrue(repo.commentCalls.isEmpty())
+    }
+
+    @Test
+    fun aReplyToATopLevelCommentHasTheWholeLimit() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("top", "kasia", requireLogin, depth = 0, threadRootId = "top")
+        viewModel.onDraftChange("a".repeat(CommentComposerViewModel.MAX_LENGTH))
+        assertTrue(viewModel.current.canSend)
+    }
+
+    @Test
+    fun editingAReplyToAReplyKeepsItsParentAndAddsNoMention() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        viewModel.startEdit("c9", "@kasia stary", parent = "top", imageUuids = emptyList(), onRequireLogin = requireLogin)
+        viewModel.onDraftChange("poprawiony")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        val edit = repo.editCalls.single()
+        assertEquals("top", edit.parent)
+        assertEquals("poprawiony", edit.content)
+        assertEquals(ReplyTarget("r1", "kasia", parentId = "top", mention = true), viewModel.current.replyTo, "the reply target comes back after the edit")
+    }
+
+    @Test
+    fun dismissingAReplyAndASuccessfulSendClearTheSavedParentAndMention() = runTest(dispatcher) {
+        val f = fixture(loggedInSession(dispatcher))
+        val viewModel = f.viewModel
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        assertEquals("top", f.handle.get<String>(CommentComposerViewModel.KEY_REPLY_PARENT))
+        assertEquals(true, f.handle.get<Boolean>(CommentComposerViewModel.KEY_REPLY_MENTION))
+        viewModel.clearReply()
+        assertNull(f.handle.get<String>(CommentComposerViewModel.KEY_REPLY_PARENT))
+        assertNull(f.handle.get<Boolean>(CommentComposerViewModel.KEY_REPLY_MENTION))
+
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        viewModel.onDraftChange("Tak")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertNull(viewModel.current.replyTo)
+        assertNull(f.handle.get<String>(CommentComposerViewModel.KEY_REPLY_ID))
+        assertNull(f.handle.get<String>(CommentComposerViewModel.KEY_REPLY_PARENT))
+        assertNull(f.handle.get<Boolean>(CommentComposerViewModel.KEY_REPLY_MENTION))
+    }
+
+    @Test
+    fun aReplyToATopLevelCommentStaysUnderItAndCarriesNoMention() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("top", "jan", requireLogin, depth = 0, threadRootId = "top")
+        viewModel.onDraftChange("Odpowiedź")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals("top", repo.commentCalls.single().parent)
+        assertEquals("Odpowiedź", repo.commentCalls.single().content)
+    }
+
+    @Test
+    fun aReplyToAReplyGoesUnderTheTopLevelCommentWithTheMention() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        assertEquals(ReplyTarget("r1", "kasia", parentId = "top", mention = true), viewModel.current.replyTo)
+        viewModel.onDraftChange("Odpowiedź")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals("top", repo.commentCalls.single().parent)
+        assertEquals("@kasia Odpowiedź", repo.commentCalls.single().content)
+    }
+
+    @Test
+    fun aReplyBelowTheSecondLevelGoesUnderTheTopLevelCommentToo() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("deep", "ola_k", requireLogin, depth = 3, threadRootId = "top")
+        viewModel.onDraftChange("Odpowiedź")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals("top", repo.commentCalls.single().parent)
+        assertEquals("@ola_k Odpowiedź", repo.commentCalls.single().content)
+    }
+
+    @Test
+    fun aMentionTheWriterAlreadyTypedIsNotAddedTwice() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        viewModel.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        viewModel.onDraftChange("@kasia Odpowiedź")
+        viewModel.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals("@kasia Odpowiedź", repo.commentCalls.single().content)
+    }
+
+    @Test
+    fun theParentAndTheMentionOfAReplySurviveARestart() = runTest(dispatcher) {
+        val handle = SavedStateHandle()
+        val first = fixture(loggedInSession(dispatcher), handle).viewModel
+        first.reply("r1", "kasia", requireLogin, depth = 1, threadRootId = "top")
+        advanceUntilIdle()
+
+        val reborn = fixture(loggedInSession(dispatcher), handle).viewModel
+        advanceUntilIdle()
+        assertEquals(ReplyTarget("r1", "kasia", parentId = "top", mention = true), reborn.current.replyTo)
+        reborn.onDraftChange("Tak")
+        reborn.send(requireLogin)
+        advanceUntilIdle()
+        assertEquals("top", repo.commentCalls.single().parent)
+        assertEquals("@kasia Tak", repo.commentCalls.single().content)
+    }
+
+    @Test
     fun theReplyTargetCanBeDismissedAndTheCommentIsThenTopLevel() = runTest(dispatcher) {
         val fixture = fixture(loggedInSession(dispatcher))
         val viewModel = fixture.viewModel

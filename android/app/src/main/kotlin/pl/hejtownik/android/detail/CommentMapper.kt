@@ -10,6 +10,7 @@ import pl.hejtownik.android.media.commentEmbedsOf
 import pl.hejtownik.android.profile.RANK_MAX_CHARS
 import pl.hejtownik.android.profile.parseRgbHex
 import pl.hejtownik.core.model.Comment
+import pl.hejtownik.core.model.SITE_COMMENT_DEPTH
 import pl.hejtownik.core.model.ImageRef
 import pl.hejtownik.designsystem.component.CommentUi
 import pl.hejtownik.designsystem.component.MaxCommentDepth
@@ -91,6 +92,7 @@ private class CommentTreeBuilder(
             deletedNotice = deleted,
 
             media = if (deleted != null || isDeleted) emptyList() else commentEmbedsOf(text),
+            onlyInApp = depth > SITE_COMMENT_DEPTH,
         )
     }
 }
