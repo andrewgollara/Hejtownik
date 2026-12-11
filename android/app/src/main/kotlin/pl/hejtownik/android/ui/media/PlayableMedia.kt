@@ -40,7 +40,11 @@ fun rememberMediaPlayback(): MediaPlayback {
     val activity = LocalActivity.current
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (activity?.isChangingConfigurations != true) playback.stopAll()
+        if (activity?.isChangingConfigurations != true) {
+            playback.stopAll()
+
+            playback.forgetConfirmations()
+        }
     }
     return playback
 }
@@ -88,24 +92,20 @@ fun PlayableMedia(
             val spec = remember(media.url) { embedSpecOrNull(media.url) }
             val policy = LocalEmbedPolicy.current
 
-            var confirmed by remember(playbackId) { mutableStateOf(false) }
+            val confirmed = spec != null && playback.isConfirmed(spec.provider)
             val step = embedStep(policy, canEmbed = spec != null, confirmed = confirmed)
             if (spec != null && playback.isActive(playbackId) && step != EmbedStep.LinkOnly) {
                 DisposableEffect(playbackId) {
                     onDispose {
-                        if (activity?.isChangingConfigurations != true) {
-                            playback.stop(playbackId)
-
-                            confirmed = false
-                        }
+                        if (activity?.isChangingConfigurations != true) playback.stop(playbackId)
                     }
                 }
 
                 Box(modifier = modifier.stopWhenHidden(playback, playbackId)) {
                     if (step == EmbedStep.AskFirst) {
                         EmbedAsk(
-                            providerLabel = stringResource(spec.provider.labelRes()),
-                            onPlay = { confirmed = true },
+                            providerName = stringResource(spec.provider.nameRes()),
+                            onPlay = { playback.confirm(spec.provider) },
                             onOpenExternal = {
                                 playback.stop(playbackId)
                                 uriHandler.openExternalUrl(media.url)

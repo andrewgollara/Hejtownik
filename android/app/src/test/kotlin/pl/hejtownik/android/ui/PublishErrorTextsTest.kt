@@ -57,6 +57,21 @@ class PublishErrorTextsTest {
     }
 
     @Test
+    fun aSaveThatDidNotWorkTalksAboutChangesNotAboutPublishing() {
+        assertEquals("compose_edit_error_rejected(Za krótko)", PublishError.Rejected("Za krótko").render(strings, editing = true))
+        assertEquals("compose_edit_error_rejected_empty", PublishError.Rejected("").render(strings, editing = true))
+        val expected = mapOf(
+            FailureReason.Network to "compose_edit_error_network",
+            FailureReason.RateLimited to "compose_error_rate_limited",
+            FailureReason.Server to "compose_error_server",
+            FailureReason.Forbidden to "own_problem_not_allowed",
+            FailureReason.Other to "compose_edit_error_other",
+        )
+        assertEquals(FailureReason.entries.toSet(), expected.keys)
+        for ((reason, text) in expected) assertEquals(text, PublishError.Failed(reason).render(strings, editing = true))
+    }
+
+    @Test
     fun everyProblemOfAFieldHasItsOwnSentence() {
         fun text(problem: FieldProblem, field: ComposeField, kind: PostKind = PostKind.Discussion) = problem.render(field, kind, strings)
         assertEquals("compose_problem_community_required", text(FieldProblem.Required, ComposeField.Community))

@@ -48,7 +48,15 @@ import pl.hejtownik.android.ui.MainDrawerSheet
 import pl.hejtownik.android.ui.detail.CommentBar
 import pl.hejtownik.android.ui.detail.PostDetailContent
 import pl.hejtownik.android.ui.settings.AboutContent
+import pl.hejtownik.android.ui.settings.LoreEntryContent
 import pl.hejtownik.android.ui.settings.SettingsActions
+import pl.hejtownik.android.ui.settings.SettingsGroupScope
+import pl.hejtownik.android.ui.settings.privacyGroup
+import pl.hejtownik.android.settings.buildLoreLibrary
+import pl.hejtownik.android.settings.parseLoreGuide
+import pl.hejtownik.designsystem.component.HejtoSettingsGroupSurface
+import pl.hejtownik.designsystem.component.HejtoSettingsHeader
+import androidx.compose.ui.res.stringResource
 import pl.hejtownik.android.ui.settings.SettingsContent
 import pl.hejtownik.android.ui.settings.ThrobberRow
 import pl.hejtownik.designsystem.component.ThrobberStyle
@@ -146,6 +154,18 @@ class KeyScreensScreenshotTest {
     fun throbberChoiceDark() = capture("settings-throbber", ThemeMode.Dark) { ThrobberChoice() }
 
     @Test
+    fun settingsPrivacyLight() = capture("settings-privacy", ThemeMode.Light) { PrivacyGroupSample() }
+
+    @Test
+    fun settingsPrivacyDark() = capture("settings-privacy", ThemeMode.Dark) { PrivacyGroupSample() }
+
+    @Test
+    fun loreEntryLight() = capture("lore-entry", ThemeMode.Light) { LoreEntrySample() }
+
+    @Test
+    fun loreEntryDark() = capture("lore-entry", ThemeMode.Dark) { LoreEntrySample() }
+
+    @Test
     fun drawerLight() = capture("drawer", ThemeMode.Light) { Drawer() }
 
     @Test
@@ -232,6 +252,37 @@ internal fun ThrobberChoice() {
     Column(Modifier.padding(HejtoSpacing.l)) {
         ThrobberRow(local = LocalSettings(throbber = ThrobberStyle.Sheep), actions = SettingsActions())
     }
+}
+
+@Composable
+internal fun PrivacyGroupSample() {
+    val group = privacyGroup(SettingsGroupScope(SettingsUiState(), AppVersion(name = "0.1.0", code = 1), SettingsActions()))
+    Column {
+        HejtoSettingsHeader(stringResource(group.titleRes), infoNote = group.infoRes?.let { stringResource(it) })
+        HejtoSettingsGroupSurface(content = group.content)
+    }
+}
+
+@Composable
+internal fun LoreEntrySample() {
+    val entry = buildLoreLibrary(
+        parseLoreGuide(
+            """
+            # Lore
+
+            ## Pochodzenie
+
+            ### Zanim ktoś cokolwiek wykopał
+
+            Polski internet miał życie przed wykopywaniem. **Gadu-Gadu** ruszyło 15 sierpnia 2000 roku, Fotka 14 lutego 2001.
+
+            **Informacja:** Według Wikipedii Gadu-Gadu było pierwszym komunikatorem użytym do publicznej rozmowy na orbicie.
+
+            Źródło: Wikipedia. Status: potwierdzone w jednym źródle.
+            """.trimIndent(),
+        ),
+    ).categories.single().entries.single()
+    Column(Modifier.padding(HejtoSpacing.l)) { LoreEntryContent(entry, onLinkClick = {}) }
 }
 
 @Composable

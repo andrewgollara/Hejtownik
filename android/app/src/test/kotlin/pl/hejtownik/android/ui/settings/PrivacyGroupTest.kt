@@ -20,7 +20,7 @@ class PrivacyGroupTest {
 
     @Test
     fun theThreeEmbedChoicesAreNamedAsAsked() {
-        assertEquals("Zawsze pytaj", text("settings_privacy_embeds_ask"))
+        assertEquals("Pytaj przed odtworzeniem", text("settings_privacy_embeds_ask"))
         assertEquals("Zawsze odtwarzaj", text("settings_privacy_embeds_always"))
         assertEquals("Nigdy", text("settings_privacy_embeds_never"))
         assertEquals("Osadzenia z zewnątrz", text("settings_privacy_embeds"))

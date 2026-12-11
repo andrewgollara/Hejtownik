@@ -10,6 +10,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import pl.hejtownik.android.comment.CommentComposerViewModel
+import pl.hejtownik.android.detail.FocusComment
 import pl.hejtownik.android.detail.PostDetailViewModel
 import pl.hejtownik.android.detail.SimilarPostsViewModel
 import pl.hejtownik.android.feed.ContentPreferencesSource
@@ -53,6 +54,8 @@ import pl.hejtownik.android.messages.notify.ShortcutAdapter
 import pl.hejtownik.android.messages.notify.ShortcutStore
 import pl.hejtownik.android.messages.DefaultMessagingCleanup
 import pl.hejtownik.android.editor.DraftPersistence
+import pl.hejtownik.android.editor.KnownPeople
+import pl.hejtownik.android.editor.KnownPeopleForgetter
 import pl.hejtownik.android.editor.PreferencesDraftPersistence
 import pl.hejtownik.android.messages.DraftStore
 import pl.hejtownik.android.messages.MarkReadHandler
@@ -120,6 +123,10 @@ import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.settings.MessagingSettingsViewModel
 import pl.hejtownik.android.settings.SettingsViewModel
 import pl.hejtownik.android.tag.TagViewModel
+import pl.hejtownik.android.tinder.DataStoreTinderStore
+import pl.hejtownik.android.tinder.TinderForgetter
+import pl.hejtownik.android.tinder.TinderStore
+import pl.hejtownik.android.tinder.TinderViewModel
 import pl.hejtownik.android.reactions.ReactionsViewModel
 import pl.hejtownik.android.summon.SummonViewModel
 import pl.hejtownik.android.useractions.BlockedUsersStore
@@ -152,6 +159,9 @@ val appModule: Module = module {
     }
 
     single { PostStateStore() }
+
+    single { KnownPeople() }
+    single { KnownPeopleForgetter(sessionManager = get(), known = get(), scope = get(named(APPLICATION_SCOPE))) }
     single { SnackbarController() }
 
     single {
@@ -267,7 +277,8 @@ val appModule: Module = module {
 
     single<PickedImageReader> { ContentResolverImageReader(androidContext()) }
     single<ImageUploader> { val posts = get<PostRepository>(); ImageUploader { bytes, name, mime -> posts.uploadImage(bytes, name, mime, UploadTarget.Attachment) } }
-    viewModel {
+
+    viewModel { params ->
         ComposePostViewModel(
             posts = get(),
             sessionManager = get(),
@@ -277,6 +288,7 @@ val appModule: Module = module {
             localSettings = get(),
             tags = get(),
             persist = get(),
+            editSlug = params.getOrNull<String>(),
         )
     }
 
@@ -448,11 +460,17 @@ val appModule: Module = module {
             appScope = get(named(APPLICATION_SCOPE)),
         )
     }
+
+    single<TinderStore> { DataStoreTinderStore.open(androidContext()) }
+    single { TinderForgetter(sessionManager = get(), store = get(), scope = get(named(APPLICATION_SCOPE))) }
+    viewModel {
+        TinderViewModel(conversations = get(), sessionManager = get(), viewer = get(), accessStore = get(), blocked = get(), store = get(), strings = get(), settings = get())
+    }
     viewModel { UnreadBadgeViewModel(users = get(), sessionManager = get(), store = get(), viewer = get(), unreadMessages = get()) }
     viewModel {
         MessagesViewModel(
             conversations = get(), sessionManager = get(), viewer = get(), unreadMessages = get(), accessStore = get(),
-            blocked = get(), messages = get(), strings = get(), seen = get(),
+            blocked = get(), messages = get(), strings = get(), seen = get(), knownPeople = get(),
         )
     }
 
@@ -475,6 +493,7 @@ val appModule: Module = module {
             viewer = get(),
             runner = get(),
             reportAccount = get<AccountPreferences>()::report,
+            forgetTinder = { get<TinderStore>().clear() },
         )
     }
 
@@ -494,6 +513,7 @@ val appModule: Module = module {
             slug = params.get(),
 
             fromNotification = params.getOrNull<Boolean>() ?: false,
+            focusComment = params.getOrNull<FocusComment>()?.uuid,
             posts = get(),
             notifications = get(),
             sessionManager = get(),
@@ -504,6 +524,7 @@ val appModule: Module = module {
             savedState = get(),
             contentPreferences = get(),
             blocked = get(),
+            knownPeople = get(),
         )
     }
 }

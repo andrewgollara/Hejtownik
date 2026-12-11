@@ -83,7 +83,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     }
     HejtoSwitchRow(
         label = stringResource(R.string.settings_theme_amoled_switch),
-        supportingText = stringResource(R.string.settings_theme_amoled_hint),
+        infoNote = stringResource(R.string.settings_theme_amoled_note),
         checked = local.amoled,
         onCheckedChange = actions.onAmoled,
         icon = HejtoIcons.DarkMode,
@@ -159,7 +159,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     }
     HejtoSwitchRow(
         label = stringResource(R.string.settings_animated_avatars),
-        supportingText = stringResource(R.string.settings_animated_avatars_hint),
+        infoNote = stringResource(R.string.settings_animated_avatars_note),
         checked = local.animatedAvatars,
         onCheckedChange = actions.onAnimatedAvatars,
         icon = HejtoIcons.Person,
@@ -169,6 +169,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         title = stringResource(R.string.settings_animated_images_label),
         icon = HejtoIcons.Image,
         supportingText = stringResource(R.string.settings_animated_images_hint),
+        infoNote = stringResource(R.string.settings_animated_images_note),
         keywords = stringResource(R.string.settings_animated_images_keywords),
     ) {
         SegmentedSetting(
@@ -182,7 +183,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     ThrobberRow(local, actions)
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_counters),
-        supportingText = stringResource(R.string.settings_show_counters_hint),
+        infoNote = stringResource(R.string.settings_show_counters_note),
         checked = local.look.showCounters,
         onCheckedChange = actions.onShowCounters,
         icon = HejtoIcons.BoltOutline,
@@ -190,34 +191,35 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_rank_badges),
         supportingText = stringResource(R.string.settings_show_rank_badges_hint),
+        infoNote = stringResource(R.string.settings_show_rank_badges_note),
         checked = local.look.showRankBadges,
         onCheckedChange = actions.onShowRankBadges,
         icon = HejtoIcons.Star,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_natural_feed_images),
-        supportingText = stringResource(R.string.settings_natural_feed_images_hint),
+        infoNote = stringResource(R.string.settings_natural_feed_images_note),
         checked = local.look.naturalFeedImages,
         onCheckedChange = actions.onNaturalFeedImages,
         icon = HejtoIcons.Image,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_compact_bars),
-        supportingText = stringResource(R.string.settings_compact_bars_hint),
+        infoNote = stringResource(R.string.settings_compact_bars_note),
         checked = local.look.compactBars,
         onCheckedChange = actions.onCompactBars,
         icon = HejtoIcons.Density,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_mirror_bottom_bar),
-        supportingText = stringResource(R.string.settings_mirror_bottom_bar_hint),
+        infoNote = stringResource(R.string.settings_mirror_bottom_bar_note),
         checked = local.look.mirrorBottomBar,
         onCheckedChange = actions.onMirrorBottomBar,
         icon = HejtoIcons.Menu,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_double_tap_like),
-        supportingText = stringResource(R.string.settings_double_tap_like_hint),
+        infoNote = stringResource(R.string.settings_double_tap_like_note),
         checked = local.look.doubleTapLike,
         onCheckedChange = actions.onDoubleTapLike,
         icon = HejtoIcons.Bolt,
@@ -225,7 +227,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_banner_source_label),
         icon = HejtoIcons.Image,
-        supportingText = stringResource(R.string.settings_banner_source_hint),
+        infoNote = stringResource(R.string.settings_banner_source_note),
     ) {
         SegmentedSetting(
             choices = BannerSource.entries,
@@ -249,7 +251,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
             Text(stringResource(R.string.settings_look_reset))
         }
     }
-    HejtoSettingsNote(stringResource(R.string.settings_look_reset_hint))
+    HejtoSettingsNote(stringResource(R.string.settings_look_reset_note))
 }
 
 @Composable
@@ -261,6 +263,7 @@ private fun PaletteRow(local: LocalSettings, actions: SettingsActions) {
         title = stringResource(R.string.settings_palette_label),
         icon = HejtoIcons.Palette,
         supportingText = stringResource(if (wallpaperInForce) R.string.settings_palette_wallpaper_active else R.string.settings_palette_hint),
+        infoNote = if (wallpaperInForce) stringResource(R.string.settings_palette_wallpaper_active_note) else null,
     ) {
         HejtoSwatchPicker(
             choices = HejtoPalette.entries.map { palette ->
@@ -282,7 +285,7 @@ private fun FontSizeRow(fontSize: FontSizeChoice, interfaceSize: InterfaceSizeCh
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_font_size_label),
         icon = HejtoIcons.TextSize,
-        supportingText = stringResource(R.string.settings_font_size_hint),
+        infoNote = stringResource(R.string.settings_font_size_note),
     ) {
         HejtoSwitchRow(
             label = stringResource(R.string.settings_font_size_system),
@@ -350,6 +353,7 @@ internal fun ThrobberRow(local: LocalSettings, actions: SettingsActions) {
         title = stringResource(R.string.settings_throbber_label),
         icon = HejtoIcons.Star,
         supportingText = stringResource(R.string.settings_throbber_hint),
+        infoNote = stringResource(R.string.settings_throbber_note),
         keywords = stringResource(R.string.settings_throbber_keywords),
     ) {
         SegmentedSetting(

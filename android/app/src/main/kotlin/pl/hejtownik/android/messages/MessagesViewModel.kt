@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import pl.hejtownik.android.editor.KnownPeople
+import pl.hejtownik.android.editor.noteUser
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.toFeedError
@@ -72,6 +74,7 @@ class MessagesViewModel(
     private val pollIntervalMillis: Long = POLL_INTERVAL_MILLIS,
 
     private val seen: MessageSeen,
+    private val knownPeople: KnownPeople = KnownPeople(),
 ) : ViewModel() {
 
     private var account: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
@@ -377,8 +380,9 @@ class MessagesViewModel(
     private fun visibleRows(): List<ConversationRowUi> {
         val me = me()
         val mapper = MessageMapper(me, clock.now(), zone(), strings)
-        return loaded
-            .filter { conversation -> conversation.counterpart(me)?.username?.let { !blocked.isBlocked(it) } ?: true }
+        val visible = loaded.filter { conversation -> conversation.counterpart(me)?.username?.let { !blocked.isBlocked(it) } ?: true }
+        visible.forEach { conversation -> conversation.counterpart(me)?.let(knownPeople::noteUser) }
+        return visible
             .map(mapper::row)
     }
 

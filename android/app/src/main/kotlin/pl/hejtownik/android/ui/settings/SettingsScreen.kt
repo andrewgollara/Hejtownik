@@ -186,6 +186,7 @@ fun SettingsScreen(
             onLogout = onLogout,
             onForgetPassword = viewModel::forgetPassword,
             onLockElite = viewModel::lockElite,
+            onHejtoTinder = viewModel::setHejtoTinder,
             onOpenAbout = onOpenAbout,
             onOpenLoreLibrary = onOpenLoreLibrary,
             onOpenMemorialTexts = onOpenMemorialTexts,
@@ -237,6 +238,7 @@ class SettingsActions(
     val onLogout: () -> Unit = {},
     val onForgetPassword: () -> Unit = {},
     val onLockElite: () -> Unit = {},
+    val onHejtoTinder: (Boolean) -> Unit = {},
     val onOpenAbout: () -> Unit = {},
     val onOpenLoreLibrary: () -> Unit = {},
     val onOpenMemorialTexts: () -> Unit = {},
@@ -319,6 +321,7 @@ fun SettingsContent(
                 stickyHeader(key = "#header:${group.id}", contentType = "header") {
                     GroupHeader(
                         title = stringResource(group.titleRes),
+                        infoNote = group.infoRes?.let { stringResource(it) },
                         preview = if (pinPreviews) preview else null,
                         open = open.takeIf { group.collapsible },
                         onToggle = { flipped = if (group.id in flipped) ArrayList(flipped - group.id) else ArrayList(flipped + group.id) },
@@ -404,18 +407,18 @@ internal fun shouldPinPreview(windowHeightDp: Float, textScale: Float, interface
     windowHeightDp >= PinnedPreviewMinWindowHeightDp && textScale < PinnedPreviewMaxTextScale && interfaceSize != InterfaceSizeChoice.Comfortable
 
 @Composable
-private fun GroupHeader(title: String, preview: (@Composable () -> Unit)?, open: Boolean?, onToggle: () -> Unit) {
+private fun GroupHeader(title: String, infoNote: String?, preview: (@Composable () -> Unit)?, open: Boolean?, onToggle: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
         Column {
             if (open == null) {
-                HejtoSettingsHeader(title)
+                HejtoSettingsHeader(title, infoNote = infoNote)
             } else {
                 val action = stringResource(if (open) R.string.settings_group_fold else R.string.settings_group_unfold)
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClickLabel = action, role = Role.Button, onClick = onToggle),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HejtoSettingsHeader(title, Modifier.weight(1f))
+                    HejtoSettingsHeader(title, Modifier.weight(1f), infoNote)
                     Icon(
                         imageVector = if (open) HejtoIcons.ExpandLess else HejtoIcons.ExpandMore,
                         contentDescription = action,
@@ -448,7 +451,7 @@ private fun FoundGroup(group: SettingsGroup, query: String) {
     CompositionLocalProvider(LocalSettingsQuery provides if (nameMatches) null else query) {
         Layout(
             content = {
-                HejtoSettingsHeader(stringResource(group.titleRes))
+                HejtoSettingsHeader(stringResource(group.titleRes), infoNote = group.infoRes?.let { stringResource(it) })
                 HejtoSettingsGroupSurface(content = group.content)
             },
         ) { measurables, constraints ->

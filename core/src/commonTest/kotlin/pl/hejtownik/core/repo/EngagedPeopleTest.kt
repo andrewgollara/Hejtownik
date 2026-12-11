@@ -8,13 +8,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
@@ -183,16 +180,18 @@ class EngagedPeopleTest {
 
     @Test
     fun cancellingDuringTheBackoffMakesNoFurtherRequests() = runTest {
-        val (h, repo) = repo { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "100")) }
+        val inBackoff = CompletableDeferred<Unit>()
+        val h = apiOver { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "100")) }
+        val repo = HejtoEngagedPeopleRepository(HejtoPostRepository(h.api), HejtoReactionRepository(h.api), pause = {
+            inBackoff.complete(Unit)
+            delay(it)
+        })
         val job = launch { repo.collect("p", emptyList(), all) }
-
-        withContext(Dispatchers.Default) { withTimeout(10_000) { while (h.requests.isEmpty()) delay(1) } }
-        runCurrent()
-        val before = h.requests.size
+        inBackoff.await()
         job.cancel()
         advanceUntilIdle()
-        assertEquals(before, h.requests.size)
-        assertTrue(before >= 1, "the first request was made, and none after the cancel")
+        assertTrue(job.isCancelled)
+        assertEquals(1, h.requests.size)
     }
 
     @Test

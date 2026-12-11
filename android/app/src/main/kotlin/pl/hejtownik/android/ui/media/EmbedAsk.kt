@@ -23,7 +23,7 @@ import pl.hejtownik.designsystem.theme.MinTouchTarget
 val LocalEmbedPolicy = compositionLocalOf { EmbedPolicy.Ask }
 
 @Composable
-fun EmbedAsk(providerLabel: String, onPlay: () -> Unit, onOpenExternal: () -> Unit, modifier: Modifier = Modifier) {
+fun EmbedAsk(providerName: String, onPlay: () -> Unit, onOpenExternal: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -32,7 +32,7 @@ fun EmbedAsk(providerLabel: String, onPlay: () -> Unit, onOpenExternal: () -> Un
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.media_embed_ask_title, providerLabel), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.media_embed_ask_title, providerName), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.media_embed_ask_body), style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onPlay, modifier = Modifier.heightIn(min = MinTouchTarget)) { Text(stringResource(R.string.media_embed_ask_play)) }

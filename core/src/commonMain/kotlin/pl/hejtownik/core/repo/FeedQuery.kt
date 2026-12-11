@@ -45,6 +45,7 @@ data class FeedQuery(
     val showNsfw: Boolean? = null,
     val showControversial: Boolean? = null,
     val showWarContent: Boolean? = null,
+    val oldestFirst: Boolean = false,
 ) {
     companion object {
 
@@ -54,7 +55,7 @@ data class FeedQuery(
 
 internal fun FeedQuery.toQueryParameters(): List<Pair<String, String>> = buildList {
     add("orderBy" to sort.orderBy)
-    add("orderDir" to "desc")
+    add("orderDir" to if (oldestFirst) "asc" else "desc")
     add("period" to period.wire)
     add("page" to page.coerceAtLeast(1).toString())
     add("limit" to pageSize.coerceIn(1, FeedQuery.MAX_PAGE_SIZE).toString())

@@ -90,6 +90,107 @@ class EmbedSpecTest {
     }
 
     @Test
+    fun everyYoutubeShapeOfAVideoBecomesTheNoCookieEmbed() {
+        val embedOf = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"
+        val table = listOf(
+
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtube.com/watch?v=dQw4w9WgXcQ", "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc&index=2",
+            "https://www.youtube.com/watch?list=PLabc&v=dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&start=90",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=share&si=abc",
+
+            "https://youtu.be/dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ?t=90", "https://youtu.be/dQw4w9WgXcQ?t=1m30s&si=abc", "https://www.youtu.be/dQw4w9WgXcQ",
+
+            "https://www.youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ", "https://youtube.com/embed/dQw4w9WgXcQ?start=30&rel=0",
+            "https://www.youtube.com/live/dQw4w9WgXcQ", "https://www.youtube.com/live/dQw4w9WgXcQ?si=abc", "https://m.youtube.com/live/dQw4w9WgXcQ",
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "https://youtube-nocookie.com/embed/dQw4w9WgXcQ?start=5",
+        )
+        for (url in table) assertEquals(embedOf, embed(url), url)
+    }
+
+    @Test
+    fun aYoutubePageWithoutOneVideoIsNeverEmbedded() {
+
+        for (url in listOf(
+            "https://www.youtube.com/playlist?list=PLabc", "https://music.youtube.com/playlist?list=PLabc", "https://www.youtube.com/embed/videoseries?list=PLabc", "https://www.youtube.com/embed/live_stream?channel=UC1234567890abcdefghijkl", "https://www.youtube.com/embed/live_stream",
+            "https://www.youtube.com/embed/dQw4w9WgXcQ/extra", "https://www.youtube.com/live/dQw4w9WgXcQ/extra", "https://www.youtube.com/embed/",
+            "https://www.youtube.com/embed/..", "https://www.youtube.com/embed/%64Qw4w9WgXcQ", "https://www.youtube.com/live/dQw4w9WgXc!",
+            "https://www.youtube.com/embed/dQw4w9WgXcQ#t=3", "http://www.youtube.com/embed/dQw4w9WgXcQ", "https://www.youtube.com:444/embed/dQw4w9WgXcQ",
+        )) {
+            assertNull(embed(url), url)
+        }
+    }
+
+    @Test
+    fun theNewYoutubeShapesKeepEveryLookAlikeOut() {
+        for (host in listOf(
+            "evil-youtube.com", "youtube.com.evil.io", "youtube.com.evil.com", "evilyoutube.com", "youtube.com-evil.com", "youtube-nocookie.com.evil.io", "evil-youtube-nocookie.com",
+            "notyoutube-nocookie.com", "youtube.com@evil.io", "user:pw@youtube.com", "youtube.com%40evil.io", "youtube.com\\@evil.io", "youtu.be.evil.io",
+        )) {
+            for (path in listOf("embed/dQw4w9WgXcQ", "live/dQw4w9WgXcQ", "watch?v=dQw4w9WgXcQ", "shorts/dQw4w9WgXcQ")) {
+                assertNull(embed("https://$host/$path"), "$host/$path")
+            }
+        }
+    }
+
+    @Test
+    fun everyVimeoShapeOfAVideoBecomesThePlayerPage() {
+        val plain = "https://player.vimeo.com/video/76979871"
+        for (url in listOf(
+            "https://vimeo.com/76979871", "https://www.vimeo.com/76979871", "https://player.vimeo.com/video/76979871", "https://vimeo.com/76979871?share=copy",
+            "https://vimeo.com/channels/staffpicks/76979871", "https://vimeo.com/groups/shortfilms/videos/76979871", "https://player.vimeo.com/video/76979871?autoplay=1&muted=1",
+        )) {
+            assertEquals(plain, embed(url), url)
+        }
+    }
+
+    @Test
+    fun aPrivateVimeoVideoKeepsItsHashSoThePlayerCanOpenIt() {
+
+        val hashed = "https://player.vimeo.com/video/76979871?h=d6c6f6e1f5"
+        for (url in listOf(
+            "https://vimeo.com/76979871/d6c6f6e1f5", "https://vimeo.com/76979871/d6c6f6e1f5?share=copy", "https://player.vimeo.com/video/76979871?h=d6c6f6e1f5",
+            "https://player.vimeo.com/video/76979871?autoplay=1&h=d6c6f6e1f5&app_id=122963",
+        )) {
+            assertEquals(hashed, embed(url), url)
+        }
+
+        assertEquals("https://player.vimeo.com/video/76979871", embed("https://player.vimeo.com/video/76979871?h=zzzz"))
+        assertEquals("https://player.vimeo.com/video/76979871", embed("https://player.vimeo.com/video/76979871?h=abc&x=1"))
+        assertEquals("https://player.vimeo.com/video/76979871", embed("https://player.vimeo.com/video/76979871?h=d6c6f6e1f5&h=00000000"))
+        for (url in listOf("https://vimeo.com/76979871/zzzzzzzzzz", "https://vimeo.com/76979871/abc", "https://vimeo.com/76979871/D6C6F6E1F5", "https://vimeo.com/76979871/d6c6f6e1f5/extra", "https://vimeo.com/76979871/d6c6f6e1f5#t=1")) {
+            assertNull(embed(url), url)
+        }
+        val spec = assertNotNull(embedSpecOrNull("https://vimeo.com/76979871/d6c6f6e1f5"))
+        assertTrue(spec.allowsNavigationTo(spec.embedUrl), "the player may load its own hashed address")
+        assertEquals(1, spec.embedUrl.count { it == '?' })
+        assertFalse('&' in spec.embedUrl || '#' in spec.embedUrl)
+    }
+
+    @Test
+    fun theNewVimeoShapesKeepEveryLookAlikeOut() {
+        for (url in listOf(
+            "https://vimeo.com.evil.io/76979871/d6c6f6e1f5", "https://evil-vimeo.com/76979871/d6c6f6e1f5", "https://player.vimeo.com.evil.io/video/76979871?h=d6c6f6e1f5",
+            "https://evil-player.vimeo.com.io/video/76979871", "https://vimeo.com@evil.io/channels/x/76979871", "https://user:pw@vimeo.com/channels/x/76979871",
+            "https://vimeo.com.evil.io/channels/staffpicks/76979871", "https://vimeo.com/channels/staff%70icks/76979871", "https://vimeo.com/channels/../76979871x",
+            "https://vimeo.com/channels/staffpicks/76979871/extra", "https://vimeo.com/groups/x/videos/76979871/extra", "https://vimeo.com/groups/x/clips/76979871",
+        )) {
+            assertNull(embed(url), url)
+        }
+    }
+
+    @Test
+    fun streamableAndTiktokShapesStayTheWayTheyAre() {
+        assertEquals("https://streamable.com/e/g8l1sj", embed("https://streamable.com/g8l1sj"))
+        assertEquals("https://streamable.com/e/g8l1sj", embed("https://streamable.com/e/g8l1sj?autoplay=1&muted=1"))
+        assertEquals("https://www.tiktok.com/embed/v2/6718335390845095173", embed("https://www.tiktok.com/@scout2015/video/6718335390845095173?lang=pl-PL"))
+        assertNull(embed("https://streamable.com.evil.io/g8l1sj"))
+        assertNull(embed("https://tiktok.com.evil.io/@a/video/6718335390845095173"))
+        assertNull(embed("https://vm.tiktok.com/ZMabc123/"))
+    }
+
+    @Test
     fun onlyHttpsIsEmbedded() {
         for (url in listOf(
             "http://www.youtube.com/watch?v=dQw4w9WgXcQ", "http://youtu.be/dQw4w9WgXcQ", "http://streamable.com/g8l1sj",
@@ -221,7 +322,7 @@ class EmbedSpecTest {
             "https://www.tiktok.com/embed/v2/6718335390845095173", "https://www.tiktok.com/@a/video/${"6".repeat(9)}",
 
             "https://vimeo.com/", "https://vimeo.com", "https://vimeo.com/abc", "https://vimeo.com/76979871a", "https://vimeo.com/-76979871",
-            "https://vimeo.com/76979871/extra", "https://vimeo.com/76979871/abcdef1234", "https://vimeo.com/${"7".repeat(40)}", "https://vimeo.com/channels/staffpicks/76979871",
+            "https://vimeo.com/76979871/extra", "https://vimeo.com/${"7".repeat(40)}",
             "https://player.vimeo.com/video/", "https://player.vimeo.com/video/abc", "https://player.vimeo.com/video/76979871/extra", "https://player.vimeo.com/76979871",
         )) {
             assertNull(embed(url), url)
@@ -243,13 +344,13 @@ class EmbedSpecTest {
     fun aPageOfAnAllowListedHostThatIsNotAVideoIsNeverEmbedded() {
         for (url in listOf(
             "https://www.youtube.com/", "https://www.youtube.com/channel/UC1234567890abcdefghijkl", "https://www.youtube.com/@name", "https://www.youtube.com/playlist?list=PLabc",
-            "https://www.youtube.com/results?search_query=dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ", "https://www.youtube.com/live/dQw4w9WgXcQ",
+            "https://www.youtube.com/results?search_query=dQw4w9WgXcQ", "https://www.youtube.com/embed", "https://www.youtube.com/live", "https://www.youtube.com/live/short",
             "https://www.youtube.com/v/dQw4w9WgXcQ", "https://www.youtube.com/user/x?v=dQw4w9WgXcQ", "https://www.youtube.com/watch/dQw4w9WgXcQ", "https://www.youtube.com/watch/x?v=dQw4w9WgXcQ",
             "https://www.youtube.com/watch/?v=dQw4w9WgXcQ", "https://www.youtube.com/Watch?v=dQw4w9WgXcQ", "https://www.youtube.com/shorts?v=dQw4w9WgXcQ",
-            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "https://streamable.com/s/g8l1sj",
+            "https://www.youtube-nocookie.com/watch?v=dQw4w9WgXcQ", "https://streamable.com/s/g8l1sj",
             "https://streamable.com/about", "https://streamable.com/login", "https://streamable.com/signup", "https://streamable.com/upload", "https://streamable.com/pricing",
             "https://streamable.com/terms", "https://streamable.com/legal", "https://streamable.com/e/login", "https://streamable.com/e/upload",
-            "https://vimeo.com/watch", "https://vimeo.com/about", "https://vimeo.com/channels/staffpicks",
+            "https://vimeo.com/watch", "https://vimeo.com/about", "https://vimeo.com/channels/staffpicks", "https://vimeo.com/channels", "https://vimeo.com/groups/x/videos",
         )) {
             assertNull(embed(url), url)
         }
@@ -339,5 +440,35 @@ class EmbedSpecTest {
         assertEquals(16f / 9f, EmbedProvider.Streamable.aspectRatio)
         assertEquals(16f / 9f, EmbedProvider.Vimeo.aspectRatio)
         assertTrue(EmbedProvider.TikTok.aspectRatio < 1f, "a TikTok is taller than wide")
+    }
+
+    @Test
+    fun aVimeoHashInTheQueryOfTheLinkIsReadAsThePlayerReadsIt() {
+        val hashed = "https://player.vimeo.com/video/76979871?h=d6c6f6e1f5"
+        assertEquals(hashed, embed("https://vimeo.com/76979871?h=d6c6f6e1f5"))
+        assertEquals(hashed, embed("https://www.vimeo.com/76979871?share=copy&h=d6c6f6e1f5"))
+
+        for (url in listOf(
+            "https://vimeo.com/76979871?h=zzzzzzzzzz", "https://vimeo.com/76979871?h=D6C6F6E1F5", "https://vimeo.com/76979871?h=", "https://vimeo.com/76979871?h",
+            "https://vimeo.com/76979871?h=d6c6f6e1f5&h=00000000", "https://vimeo.com/76979871?H=d6c6f6e1f5", "https://vimeo.com/76979871?h=d6c6f6e1f5%20",
+        )) {
+            assertEquals("https://player.vimeo.com/video/76979871", embed(url), url)
+        }
+        assertEquals("https://player.vimeo.com/video/76979871", embed("https://player.vimeo.com/video/76979871?h=D6C6F6E1F5"))
+        assertNull(embed("https://vimeo.com.evil.io/76979871?h=d6c6f6e1f5"))
+        assertNull(embed("https://vimeo.com/76979871?h=d6c6f6e1f5#t=1"))
+    }
+
+    @Test
+    fun theVimeoHashLengthIsEightToSixteenHexDigits() {
+        val plain = "https://player.vimeo.com/video/76979871"
+        for ((length, ok) in listOf(7 to false, 8 to true, 10 to true, 16 to true, 17 to false)) {
+            val hash = "a1b2c3d4e5f6a7b8c".take(length)
+            val expected = if (ok) "$plain?h=$hash" else plain
+            assertEquals(expected, embed("https://player.vimeo.com/video/76979871?h=$hash"), "player, $length")
+            assertEquals(expected, embed("https://vimeo.com/76979871?h=$hash"), "query, $length")
+
+            assertEquals(if (ok) expected else null, embed("https://vimeo.com/76979871/$hash"), "path, $length")
+        }
     }
 }

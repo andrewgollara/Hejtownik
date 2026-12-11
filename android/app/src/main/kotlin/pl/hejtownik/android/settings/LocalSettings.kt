@@ -48,6 +48,7 @@ data class LocalSettings(
     val amoled: Boolean = false,
     val communitySort: CommunitySort = CommunitySort.MostPosts,
     val elite: EliteSettings = EliteSettings(),
+    val hejtoTinder: Boolean = false,
 ) {
 
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()

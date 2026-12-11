@@ -28,6 +28,7 @@ internal class HejtoEngagedPeopleRepository(
     private val reactions: ReactionRepository,
     private val maxRequests: Int = MAX_REQUESTS,
     private val rateLimitRetries: Int = RATE_LIMIT_RETRIES,
+    private val pause: suspend (Duration) -> Unit = { delay(it) },
 ) : EngagedPeopleRepository {
 
     override suspend fun collect(
@@ -114,7 +115,7 @@ internal class HejtoEngagedPeopleRepository(
                     is ApiResult.Err -> {
                         val error = result.error
                         if (error is ApiError.RateLimited && retries < rateLimitRetries) {
-                            delay(backoff(retries, error.retryAfter))
+                            pause(backoff(retries, error.retryAfter))
                             retries++
                             continue
                         }

@@ -21,11 +21,9 @@ import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.model.Post
-import pl.hejtownik.core.repo.NewPost
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -106,11 +104,9 @@ class OwnContentActionsTest {
     fun aGuestIsSentToTheLoginAndNothingIsAsked() = runTest(dispatcher) {
         val f = fixture(guestSession(dispatcher))
         f.actions.askDelete(DeleteTarget.ThePost, requireLogin)
-        f.actions.startEditPost(requireLogin)
         advanceUntilIdle()
-        assertEquals(2, logins)
+        assertEquals(1, logins)
         assertNull(f.actions.state.value.confirmDelete)
-        assertNull(f.actions.state.value.postEdit)
         assertEquals(emptyList(), repo.calls)
     }
 
@@ -149,61 +145,6 @@ class OwnContentActionsTest {
     }
 
     @Test
-    fun theEditSheetStartsFromThePlainTextAndSavesTheWholeFormBodyOnce() = runTest(dispatcher) {
-        val f = fixture(loggedInSession(dispatcher))
-        f.actions.startEditPost(requireLogin)
-        assertEquals("stary tekst", f.actions.state.value.postEdit?.text)
-        f.actions.onEditText("  nowy tekst  ")
-        f.actions.saveEdit(requireLogin)
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals(listOf<Pair<String, NewPost>>("moj" to NewPost.Discussion("hydepark", "nowy tekst")), repo.editedPosts, "one request, trimmed text, the community kept")
-        assertNull(f.actions.state.value.postEdit)
-    }
-
-    @Test
-    fun aLinkPostEditsItsTitleToo() = runTest(dispatcher) {
-        val post = testPost("moj", title = "Tytuł", contentPlain = "opis", content = "opis", tags = emptyList(), type = pl.hejtownik.core.model.PostType.Link, link = "https://a.pl")
-        val f = fixture(loggedInSession(dispatcher), post)
-        f.actions.startEditPost(requireLogin)
-        f.actions.onEditTitle("Nowy tytuł")
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals(NewPost.Link("hydepark", "Nowy tytuł", "https://a.pl", "opis"), repo.editedPosts.single().second)
-    }
-
-    @Test
-    fun aBlankTextCannotBeSaved() = runTest(dispatcher) {
-        val f = fixture(loggedInSession(dispatcher))
-        f.actions.startEditPost(requireLogin)
-        f.actions.onEditText("   ")
-        assertFalse(f.actions.state.value.postEdit!!.canSave)
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals(emptyList(), repo.editedPosts)
-    }
-
-    @Test
-    fun aRefusedEditKeepsTheSheetAndNamesTheProblem() = runTest(dispatcher) {
-        val f = fixture(loggedInSession(dispatcher))
-        for ((error, problem) in listOf<Pair<ApiError, EditProblem>>(
-            ApiError.Forbidden to EditProblem.NotAllowed,
-            ApiError.NotFound to EditProblem.Gone,
-            ApiError.Network(java.io.IOException()) to EditProblem.Network,
-        )) {
-            repo.results["editPost"] = ApiResult.Err(error)
-            f.actions.startEditPost(requireLogin)
-            f.actions.saveEdit(requireLogin)
-            advanceUntilIdle()
-            val sheet = assertNotNull(f.actions.state.value.postEdit)
-            assertEquals(problem, sheet.problem)
-            assertFalse(sheet.saving)
-            f.actions.cancelEdit()
-        }
-        assertEquals(0, logins, "403 and 404 never reach the login")
-    }
-
-    @Test
     fun editIsOfferedOnlyInsideTheWindowAndForPostsTheAppCanRewrite() = runTest(dispatcher) {
         val recent = fixture(loggedInSession(dispatcher))
         recent.actions.refreshEditable(emptyList())
@@ -216,47 +157,5 @@ class OwnContentActionsTest {
         val offer = fixture(loggedInSession(dispatcher), testPost("moj", type = pl.hejtownik.core.model.PostType.Offer, createdAt = now - 1.minutes))
         offer.actions.refreshEditable(emptyList())
         assertFalse(offer.actions.state.value.postEditable)
-    }
-
-    private val markdown = "Hej [@ala](/uzytkownik/ala), **ważne**: [link](https://a.pl/x)\n\n- jeden\n- dwa\n\n> cytat\n\n`kod` [\\#kot](https://www.hejto.pl/tag/kot)"
-
-    @Test
-    fun theSheetStartsFromTheStoredMarkdownWithOnlyTheWrappersShownAsTyped() = runTest(dispatcher) {
-        val post = testPost("moj", content = markdown, contentPlain = "Hej @ala, ważne: link jeden dwa cytat kod #kot", createdAt = Instant.parse("2026-11-29T11:30:00Z"))
-        val f = fixture(loggedInSession(dispatcher), post)
-        f.actions.startEditPost(requireLogin)
-        assertEquals("Hej @ala, **ważne**: [link](https://a.pl/x)\n\n- jeden\n- dwa\n\n> cytat\n\n`kod` #kot", f.actions.state.value.postEdit?.text)
-    }
-
-    @Test
-    fun savingWithoutAChangeSendsTheStoredTextAgain() = runTest(dispatcher) {
-        val post = testPost("moj", content = markdown, contentPlain = "plain", tags = listOf("kot"), createdAt = Instant.parse("2026-11-29T11:30:00Z"))
-        val f = fixture(loggedInSession(dispatcher), post)
-        f.actions.startEditPost(requireLogin)
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals(markdown, (repo.editedPosts.single().second as NewPost.Discussion).content, "byte for byte, links, list, bold, quote, code, mention and hashtag")
-    }
-
-    @Test
-    fun anEditedTextKeepsTheWrappersOfWhatIsStillThere() = runTest(dispatcher) {
-        val post = testPost("moj", content = "[@ala](/uzytkownik/ala) pisze o [#kot](/tag/kot)", tags = listOf("kot"), createdAt = Instant.parse("2026-11-29T11:30:00Z"))
-        val f = fixture(loggedInSession(dispatcher), post)
-        f.actions.startEditPost(requireLogin)
-        f.actions.onEditText("@ala pisze o #kot i **mocno** #pies")
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals("[@ala](/uzytkownik/ala) pisze o [#kot](/tag/kot) i **mocno** #pies", (repo.editedPosts.single().second as NewPost.Discussion).content)
-    }
-
-    @Test
-    fun aTagThePostHadButTheTextNoLongerNamesIsAppendedSoItSurvives() = runTest(dispatcher) {
-        val post = testPost("moj", content = "tekst o [#kot](/tag/kot)", tags = listOf("kot", "pies"), createdAt = Instant.parse("2026-11-29T11:30:00Z"))
-        val f = fixture(loggedInSession(dispatcher), post)
-        f.actions.startEditPost(requireLogin)
-        f.actions.onEditText("tekst bez tagów")
-        f.actions.saveEdit(requireLogin)
-        advanceUntilIdle()
-        assertEquals("tekst bez tagów\n\n[#kot](/tag/kot) [#pies](/tag/pies)", (repo.editedPosts.single().second as NewPost.Discussion).content)
     }
 }

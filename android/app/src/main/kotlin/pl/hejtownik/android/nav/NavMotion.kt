@@ -23,13 +23,13 @@ object NavMotions {
 
     fun forPush(from: NavKey?, to: NavKey): NavMotion = when {
         to is MainDestination || from == null -> NavMotion.FadeThrough
-        to is PostDetail && !to.fromNotification && from.showsPostCards() -> NavMotion.Hero
+        to is PostDetail && !to.fromNotification && to.commentUuid == null && from.showsPostCards() -> NavMotion.Hero
         else -> NavMotion.OriginScale
     }
 
     fun forPop(leaving: NavKey, revealed: NavKey?): NavMotion = when {
         leaving is MainDestination || revealed == null -> NavMotion.FadeThrough
-        leaving is PostDetail && !leaving.fromNotification && revealed.showsPostCards() -> NavMotion.Hero
+        leaving is PostDetail && !leaving.fromNotification && leaving.commentUuid == null && revealed.showsPostCards() -> NavMotion.Hero
         else -> NavMotion.OriginScale
     }
 

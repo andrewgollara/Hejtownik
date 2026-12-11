@@ -11,6 +11,7 @@ import pl.hejtownik.core.repo.CommentOrder
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.ProfileOrder
 import pl.hejtownik.core.repo.PostSearchQuery
 import pl.hejtownik.core.repo.UploadTarget
 
@@ -88,7 +89,16 @@ class FakeWriteRepository : PostRepository {
     override suspend fun feed(query: FeedQuery): ApiResult<Page<Post>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun searchPosts(query: PostSearchQuery): ApiResult<Page<Post>> = ApiResult.Err(ApiError.NotFound)
     override suspend fun similar(slug: String, showNsfw: Boolean?, showControversial: Boolean?, showWarContent: Boolean?): ApiResult<List<Post>> = ApiResult.Err(ApiError.NotFound)
-    override suspend fun post(slug: String): ApiResult<Post> = ApiResult.Err(ApiError.NotFound)
+
+    var postAnswer: ApiResult<Post> = ApiResult.Err(ApiError.NotFound)
+    var postReads = 0
+
+    override suspend fun post(slug: String): ApiResult<Post> {
+        postReads++
+        return postAnswer
+    }
     override suspend fun comments(slug: String, page: Int, order: CommentOrder, pageSize: Int): ApiResult<Page<Comment>> =
+        ApiResult.Err(ApiError.NotFound)
+    override suspend fun userComments(username: String, page: Int, order: ProfileOrder, pageSize: Int): ApiResult<Page<Comment>> =
         ApiResult.Err(ApiError.NotFound)
 }

@@ -148,19 +148,19 @@ fun AboutContent(
             Column(Modifier.padding(top = 8.dp)) {
                 HejtoSettingsRow(
                     title = stringResource(R.string.about_privacy_policy),
-                    supportingText = stringResource(R.string.about_privacy_policy_hint),
+                    infoNote = stringResource(R.string.about_privacy_policy_note),
                     onClick = onOpenPrivacyPolicy,
                     trailing = { HejtoSettingsExternalMark() },
                 )
                 HejtoSettingsRow(
                     title = stringResource(R.string.settings_licences),
-                    supportingText = stringResource(R.string.settings_licences_hint),
+                    infoNote = stringResource(R.string.settings_licences_note),
                     onClick = onOpenLicences,
                     trailing = { HejtoSettingsChevron() },
                 )
                 HejtoSettingsRow(
                     title = stringResource(R.string.settings_source_code),
-                    supportingText = stringResource(R.string.settings_source_code_hint),
+                    infoNote = stringResource(R.string.settings_source_code_note),
                     onClick = onOpenSourceCode,
                     trailing = { HejtoSettingsExternalMark() },
                 )

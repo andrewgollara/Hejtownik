@@ -36,6 +36,8 @@ data class Comment(
     @SerialName("num_likes") val numLikes: Int = 0,
     @SerialName("is_liked") val isLiked: Boolean = false,
     @SerialName("post_slug") val postSlug: String? = null,
+
+    @Serializable(with = LenientCommentPost::class) val post: CommentPost? = null,
     @Serializable(with = LenientText::class) val status: String? = null,
     @SerialName("likes_enabled") val likesEnabled: Boolean = true,
     @SerialName("explicit_language") val explicitLanguage: Boolean = false,
@@ -52,6 +54,15 @@ data class Comment(
 
     val deletion: DeletionInfo? get() = if (isDeleted) DeletionInfo(deletedBy, deletedReason?.trim()?.takeIf { it.isNotEmpty() }) else null
 }
+
+@Serializable
+data class CommentPost(
+    @Serializable(with = LenientText::class) val slug: String? = null,
+    @Serializable(with = LenientText::class) val title: String? = null,
+    @Serializable(with = LenientText::class) val excerpt: String? = null,
+)
+
+internal object LenientCommentPost : OptionalBlock<CommentPost>(CommentPost.serializer())
 
 internal object CommentParentSerializer : KSerializer<String?> {
     override val descriptor: SerialDescriptor =

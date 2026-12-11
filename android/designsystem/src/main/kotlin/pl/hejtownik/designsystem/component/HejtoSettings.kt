@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -61,21 +62,25 @@ fun HejtoSettingsSection(
 val LocalSettingsQuery = compositionLocalOf<String?> { null }
 
 @Composable
-internal fun settingsRowShown(title: String, supportingText: String?, keywords: String): Boolean {
+internal fun settingsRowShown(title: String, supportingText: String?, keywords: String, infoNote: String? = null): Boolean {
     val query = LocalSettingsQuery.current ?: return true
-    return SettingsSearch.matches(query, title, supportingText, keywords)
+    return SettingsSearch.matches(query, title, listOfNotNull(supportingText, infoNote).joinToString(" ").ifEmpty { null }, keywords)
 }
 
 @Composable
-fun HejtoSettingsHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier
-            .padding(start = HejtoSpacing.xxl, end = HejtoSpacing.xxl, top = HejtoSpacing.l, bottom = HejtoSpacing.xs)
-            .semantics { heading() },
-    )
+fun HejtoSettingsHeader(title: String, modifier: Modifier = Modifier, infoNote: String? = null) {
+    Row(
+        modifier = modifier.padding(start = HejtoSpacing.xxl, end = HejtoSpacing.xxl, top = HejtoSpacing.l, bottom = HejtoSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+        )
+        if (infoNote != null) HejtoInfoNote(title = title, note = infoNote)
+    }
 }
 
 @Composable
@@ -104,9 +109,10 @@ fun HejtoSettingsControlRow(
     icon: ImageVector? = null,
     supportingText: String? = null,
     keywords: String = "",
+    infoNote: String? = null,
     control: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!settingsRowShown(title, supportingText, keywords)) return
+    if (!settingsRowShown(title, supportingText, keywords, infoNote)) return
     Column(modifier.fillMaxWidth().padding(vertical = HejtoSpacing.s), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.l),
@@ -115,9 +121,14 @@ fun HejtoSettingsControlRow(
         ) {
             if (icon != null) HejtoSettingsLeadingIcon(icon)
             Column(Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                HejtoTitleWithInfo(title = title, note = infoNote)
                 if (supportingText != null) {
-                    Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = supportingText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(SettingsCaptionTag),
+                    )
                 }
             }
         }
@@ -126,14 +137,20 @@ fun HejtoSettingsControlRow(
 }
 
 @Composable
-fun HejtoSettingsSubheading(text: String, modifier: Modifier = Modifier) {
+fun HejtoSettingsSubheading(text: String, modifier: Modifier = Modifier, infoNote: String? = null) {
     if (LocalSettingsQuery.current != null) return
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(top = HejtoSpacing.m, bottom = HejtoSpacing.xs).semantics { heading() },
-    )
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = HejtoSpacing.m, bottom = HejtoSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+        )
+        if (infoNote != null) HejtoInfoNote(title = text, note = infoNote)
+    }
 }
 
 @Composable
@@ -159,8 +176,9 @@ fun HejtoSettingsRow(
     trailing: (@Composable () -> Unit)? = null,
     icon: ImageVector? = null,
     keywords: String = "",
+    infoNote: String? = null,
 ) {
-    if (!settingsRowShown(title, supportingText, keywords)) return
+    if (!settingsRowShown(title, supportingText, keywords, infoNote)) return
     val base = modifier.fillMaxWidth().heightIn(min = MinTouchTarget)
     val interaction = if (onClick != null) {
         base.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
@@ -176,13 +194,15 @@ fun HejtoSettingsRow(
     ) {
         if (icon != null) HejtoSettingsLeadingIcon(icon)
         Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            HejtoTitleWithInfo(title = title, note = infoNote)
             if (supportingText != null) {
                 Text(
                     text = supportingText,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = if (announceSupportingChanges) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    modifier = Modifier.testTag(SettingsCaptionTag).then(
+                        if (announceSupportingChanges) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    ),
                 )
             }
             if (value != null && stackValue) {

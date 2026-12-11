@@ -93,9 +93,10 @@ class EliteOptionsScreenTest {
             ),
         )
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Teksty pamiątkowe"))
-        compose.onNodeWithText("Teksty pamiątkowe").performClick()
-        compose.onNodeWithText("Biblioteka lore").performClick()
-        compose.onNodeWithText("Zablokuj opcje elitarne").performClick()
+        compose.onNodeWithText("Teksty pamiątkowe", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Biblioteka lore", useUnmergedTree = true).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Zablokuj opcje elitarne"))
+        compose.onNodeWithText("Zablokuj opcje elitarne", useUnmergedTree = true).performClick()
         assertEquals(listOf("memorial", "lore", "lock"), calls)
     }
 

@@ -18,6 +18,8 @@ import pl.hejtownik.android.image.HttpsOnlyImageInterceptor
 import pl.hejtownik.android.image.liveAnimationInputs
 import pl.hejtownik.android.image.newAppImageLoader
 import pl.hejtownik.android.settings.LocalSettingsStore
+import pl.hejtownik.android.editor.KnownPeopleForgetter
+import pl.hejtownik.android.tinder.TinderForgetter
 import pl.hejtownik.core.auth.PlatformSecretStore
 
 class HejtownikApp : Application(), SingletonImageLoader.Factory {
@@ -34,6 +36,8 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
         registerActivityLifecycleCallbacks(koin.get<ForegroundState>())
         koin.get<NotificationChannels>().ensure()
         koin.get<MessagingCoordinator>().start()
+        koin.get<TinderForgetter>().start()
+        koin.get<KnownPeopleForgetter>().start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

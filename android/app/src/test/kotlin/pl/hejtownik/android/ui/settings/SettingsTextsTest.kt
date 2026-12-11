@@ -26,6 +26,10 @@ import kotlin.test.assertTrue
 
 class SettingsTextsTest {
 
+    private val MaxCaptionLength = 34
+
+    private val MaxNoteLength = 300
+
     private val strings: String = File(checkNotNull(System.getProperty("user.dir")), "src/main/res/values/strings.xml").readText()
 
     @Test
@@ -58,7 +62,9 @@ class SettingsTextsTest {
         assertEquals(labels.size, labels.toSet().size)
         val hints = AccountFlag.entries.mapNotNull { it.hintRes }
         assertEquals(hints.size, hints.toSet().size)
-        for (flag in ContentFlags) assertNotNull(flag.hintRes, "${flag.name}: a content setting gets its one-line explanation")
+        val notes = AccountFlag.entries.mapNotNull { it.noteRes }
+        assertEquals(notes.size, notes.toSet().size)
+        for (flag in ContentFlags) assertTrue(flag.hintRes != null || flag.noteRes != null, "${flag.name}: a content setting gets a caption or a note")
     }
 
     @Test
@@ -112,11 +118,14 @@ class SettingsTextsTest {
     }
 
     @Test
-    fun theLineUnderARowIsOneShortSentenceAndAnIntroIsAShortParagraphAtMost() {
-        val texts = Regex("""<string name="(settings_[a-z0-9_]+)">([^<]*)</string>""").findAll(strings).associate { it.groupValues[1] to it.groupValues[2] }
+    fun theLineUnderARowFitsOneLineOfAPhoneAndTheRestIsInItsNote() {
+        val texts = Regex("""<string name="(settings_[a-z0-9_]+|about_[a-z0-9_]+)">([^<]*)</string>""").findAll(strings).associate { it.groupValues[1] to it.groupValues[2] }
         val hints = texts.filterKeys { it.endsWith("_hint") }
-        assertTrue(hints.size > 20, "the hints were not read: ${hints.size}")
-        for ((name, text) in hints) assertTrue(text.length <= 100, "$name is ${text.length} characters: one line under a row, the rest belongs on another screen: $text")
+        assertTrue(hints.size > 15, "the hints were not read: ${hints.size}")
+        for ((name, text) in hints) assertTrue(text.length <= MaxCaptionLength, "$name is ${text.length} characters: a caption is one line under a row, the rest goes into a note: $text")
+        val notes = texts.filterKeys { it.endsWith("_note") }
+        assertTrue(notes.size > 40, "the notes were not read: ${notes.size}")
+        for ((name, text) in notes) assertTrue(text.length <= MaxNoteLength, "$name is ${text.length} characters: a note is a few sentences: $text")
         for ((name, text) in texts.filterKeys { it.endsWith("_intro") || it == "settings_guest_body" }) {
             assertTrue(text.length <= 140, "$name is ${text.length} characters: $text")
         }

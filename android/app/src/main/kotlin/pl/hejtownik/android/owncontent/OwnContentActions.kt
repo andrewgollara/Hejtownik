@@ -19,8 +19,6 @@ import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Comment
 import pl.hejtownik.core.model.Post
-import pl.hejtownik.core.repo.EditableText
-import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.asEditable
 import kotlin.time.Clock
@@ -32,14 +30,9 @@ sealed interface DeleteTarget {
 
 enum class EditProblem { Network, Busy, Server, NotAllowed, Gone, Invalid }
 
-data class PostEditUi(val title: String?, val text: String, val saving: Boolean = false, val problem: EditProblem? = null) {
-    val canSave: Boolean get() = !saving && text.isNotBlank() && (title == null || title.isNotBlank())
-}
-
 data class OwnContentUi(
     val confirmDelete: DeleteTarget? = null,
     val deleting: Boolean = false,
-    val postEdit: PostEditUi? = null,
     val postEditable: Boolean = false,
     val editableComments: Set<String> = emptySet(),
 
@@ -57,7 +50,6 @@ class OwnContentActions(
 ) {
     private val _state = MutableStateFlow(OwnContentUi())
 
-    private var source: EditableText? = null
     val state: StateFlow<OwnContentUi> = _state.asStateFlow()
 
     private fun isLoggedIn() = sessionManager.state.value is SessionState.LoggedIn
@@ -106,57 +98,6 @@ class OwnContentActions(
                 )
             }
         }
-    }
-
-    fun startEditPost(onRequireLogin: () -> Unit) {
-        if (!isLoggedIn()) return onRequireLogin()
-        val post = rawPost() ?: return
-
-        val opened = EditableText.of(post.content.ifBlank { post.contentPlain })
-        val text = opened.text
-        val editable = post.asEditable(text, post.title) ?: return
-        val title = if (editable is NewPost.Link) post.title else null
-        source = opened
-        _state.update { it.copy(postEdit = PostEditUi(title = title, text = text)) }
-    }
-
-    fun onEditText(text: String) = editSheet { if (it.saving) it else it.copy(text = text, problem = null) }
-
-    fun onEditTitle(title: String) = editSheet { if (it.saving || it.title == null) it else it.copy(title = title, problem = null) }
-
-    fun cancelEdit() = editSheet { if (it.saving) it else null }
-
-    fun saveEdit(onRequireLogin: () -> Unit) {
-        val sheet = _state.value.postEdit ?: return
-        if (!sheet.canSave) return
-        if (!isLoggedIn()) return onRequireLogin()
-        val post = rawPost() ?: return
-
-        val stored = EditableText.withMissingTags(source?.toStored(sheet.text) ?: sheet.text, post.tags)
-        val body = post.asEditable(stored.trim(), sheet.title?.trim()) ?: return
-        editSheet { it.copy(saving = true, problem = null) }
-        scope.launch {
-            val result = posts.editPost(slug, body)
-            val error = (result as? ApiResult.Err)?.error
-            when {
-                result is ApiResult.Ok -> {
-                    _state.update { it.copy(postEdit = null) }
-                    interactions.onOwnContentChanged(slug, OwnChange.PostEdited)
-                }
-                error == ApiError.Unauthorized || error is ApiError.LoginFailed -> {
-                    editSheet { it.copy(saving = false) }
-                    onRequireLogin()
-                }
-                else -> {
-                    val problem = error.toEditProblem()
-                    editSheet { it.copy(saving = false, problem = problem) }
-                }
-            }
-        }
-    }
-
-    private fun editSheet(change: (PostEditUi) -> PostEditUi?) {
-        _state.update { current -> current.postEdit?.let { current.copy(postEdit = change(it)) } ?: current }
     }
 
     private sealed interface Outcome {

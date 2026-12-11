@@ -83,6 +83,7 @@ private val Inline = Regex(
         """|(?<url>(?:https?://|www\.)[^\s<>]{0,2000})""" +
         """|(?<esc>\\.)""" +
 
+        """|(?<![~])~(?=[^\s~])(?<strike>(?:(?!://)[^~`\n]){1,500}?)(?<=[^\s~])~(?!~)""" +
         """|\|\|(?=\S)(?<spoiler>.{1,500}?)(?<=\S)\|\|""" +
         "|" + EMOJI_TOKEN +
         """|(?<![\p{L}\p{N}_&/#])#(?<tag>(?=(?:[\p{N}_]|\\_){0,100}\p{L})$ESC_NAME{1,100})(?!$ESC_NAME)""" +
@@ -93,7 +94,7 @@ private const val MAX_REWRITE_LINE = 10_000
 
 private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String? = null): String {
     if (line.length > MAX_REWRITE_LINE) return line
-    if ('#' !in line && '@' !in line && ':' !in line && '|' !in line) return line
+    if ('#' !in line && '@' !in line && ':' !in line && '|' !in line && '~' !in line) return line
     val result = StringBuilder(line.length + 32)
     var last = 0
     var escapeEnd = -1
@@ -102,6 +103,7 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
         last = match.range.last + 1
         val groups = match.groups
         val spoiler = groups["spoiler"]
+        val strike = groups["strike"]
         val emoji = groups["emoji"]
         val tag = groups["tag"]
         val user = groups["user"]
@@ -115,6 +117,7 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
             continue
         }
         when {
+            strike != null -> result.append("~~").append(rewriteInline(strike.value, spoilerLabel, hideLabel)).append("~~")
             spoiler != null -> result.append("[").append(escapeLabel(spoilerLabel.orEmpty())).append("](").append(SPOILER_REVEAL_URI).append(")")
             emoji != null -> result.append(emojiFor(line, match) ?: match.value)
             tag != null -> result.append("[\\#").append(escapeLabel(unescapeName(tag.value))).append("](https://www.hejto.pl/tag/").append(encodeSegment(unescapeName(tag.value))).append(")")

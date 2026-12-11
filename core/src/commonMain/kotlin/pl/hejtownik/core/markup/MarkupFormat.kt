@@ -296,6 +296,13 @@ object MarkupFormat {
 
     private val LinkRegex = Regex("""\[((?:\\.|[^\]\\\n]){0,300})]\(([^)\s\n]{0,2000})\)""")
 
+    private fun overlapsLink(t: String, s: Int, e: Int): Boolean {
+        val ls = lineStart(t, s)
+        val le = lineEnd(t, s)
+        if (le - ls > 10_000) return true
+        return LinkRegex.findAll(t.substring(ls, le)).any { s < ls + it.range.last + 1 && e > ls + it.range.first }
+    }
+
     fun linkAt(text: String, start: Int, end: Int): LinkSpan? {
         val (t, s, e, _) = prepare(text, start, end)
         val ls = lineStart(t, s)
@@ -346,6 +353,69 @@ object MarkupFormat {
         }
         return sb.toString()
     }
+
+    private val PasteableUrl = Regex("""^(?:https?://|www\.)\S+$""", RegexOption.IGNORE_CASE)
+    private const val PASTE_LABEL_MAX = 300
+
+    fun continueList(text: String, caret: Int): MarkupEdit? {
+        if (caret !in 1..text.length || text[caret - 1] != '\n') return null
+        val newline = caret - 1
+        val lineBegin = lineStart(text, newline)
+        val line = text.substring(lineBegin, newline)
+        if (line.length > 10_000 || insideFence(text, lineBegin)) return null
+        val q = quotePrefixLength(line)
+        val marker = ListMarker.find(line.substring(q)) ?: return null
+        val content = line.substring(q + marker.value.length)
+        val rest = text.substring(caret, lineEnd(text, caret))
+        val indent = marker.groupValues[1]
+        if (content.isBlank() && rest.isEmpty()) {
+
+            val kept = line.substring(0, q) + if (indent.isEmpty()) "" else indent.dropLastLevel() + marker.value.substring(indent.length).trimEnd() + " "
+            val result = text.substring(0, lineBegin) + kept + text.substring(caret)
+            val at = lineBegin + kept.length
+            return MarkupEdit(result, at, at)
+        }
+        if (content.isBlank()) {
+
+            val above = line.substring(0, q)
+            val next = marker.value
+            val result = text.substring(0, lineBegin) + above + "\n" + line.substring(0, q) + next + text.substring(caret)
+            val at = lineBegin + above.length + 1 + q + next.length
+            return MarkupEdit(result, at, at)
+        }
+        val next = if (marker.groups[3] != null) {
+            val number = marker.groupValues[3].toLongOrNull() ?: return null
+            val delimiter = marker.value.trimEnd().last()
+            "${number + 1}$delimiter "
+        } else {
+            marker.groupValues[2] + " "
+        }
+        val insert = line.substring(0, q) + indent + next
+        val result = text.substring(0, caret) + insert + text.substring(caret)
+        val at = caret + insert.length
+        return MarkupEdit(result, at, at)
+    }
+
+    fun linkOnPaste(text: String, start: Int, end: Int, pasted: String): MarkupEdit? {
+        val (t, s, e, back) = prepare(text, start, end)
+        if (s == e || e - s > PASTE_LABEL_MAX) return null
+        val selected = t.substring(s, e)
+        if (selected.isBlank() || '\n' in selected) return null
+        val address = pasted.trim()
+        if (!PasteableUrl.matches(address)) return null
+        if (LinkTarget.validate(selected) is LinkTarget.Valid && PasteableUrl.matches(selected.trim())) return null
+        if (linkAt(t, s, e) != null || insideFence(t, s) || overlapsLink(t, s, e)) return null
+        if ('`' in selected || (s > 0 && t[s - 1] == '!') || insideInlineCode(t, s, e)) return null
+        return insertLink(t, s, e, address)?.let(back)
+    }
+
+    private fun insideInlineCode(t: String, s: Int, e: Int): Boolean {
+        val before = t.substring(lineStart(t, s), s).count { it == '`' }
+        val after = t.substring(e, lineEnd(t, e)).count { it == '`' }
+        return before % 2 == 1 && after > 0
+    }
+
+    private fun String.dropLastLevel(): String = if (endsWith('\t')) dropLast(1) else dropLast(minOf(2, length))
 
     private data class Prepared(val text: String, val start: Int, val end: Int, val back: (MarkupEdit) -> MarkupEdit)
 

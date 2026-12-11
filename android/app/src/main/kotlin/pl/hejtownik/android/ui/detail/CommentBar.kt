@@ -12,6 +12,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.foundation.layout.padding
+import pl.hejtownik.android.editor.CompletionController
+import pl.hejtownik.android.editor.CompletionPanel
+import pl.hejtownik.android.editor.completionKeys
+import pl.hejtownik.android.editor.rememberCompletion
 import pl.hejtownik.android.editor.MarkupLinkDialog
 import pl.hejtownik.android.editor.MarkupPreview
 import pl.hejtownik.android.editor.MarkupToolbar
@@ -48,6 +53,8 @@ fun CommentBar(
     onPickImages: () -> Unit = {},
     onRemoveImage: (Int) -> Unit = {},
     onRemoveKeptImage: (String) -> Unit = {},
+
+    completion: CompletionController? = null,
 ) {
     when (state.mode) {
         ComposerMode.LoginRequired -> HejtoCommentPrompt(
@@ -59,7 +66,7 @@ fun CommentBar(
             text = stringResource(R.string.comment_bar_disabled),
             modifier = modifier,
         )
-        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, initialSelection, onSelectionChange, initialPreviewing, onPreviewingChange, pictures, onPickImages, onRemoveImage, onRemoveKeptImage, modifier)
+        ComposerMode.Writing -> WritingBar(state, onDraftChange, onSend, onClearReply, onCancelEdit, initialSelection, onSelectionChange, initialPreviewing, onPreviewingChange, pictures, onPickImages, onRemoveImage, onRemoveKeptImage, completion, modifier)
     }
 }
 
@@ -78,13 +85,16 @@ private fun WritingBar(
     onPickImages: () -> Unit,
     onRemoveImage: (Int) -> Unit,
     onRemoveKeptImage: (String) -> Unit,
+    completionController: CompletionController?,
     modifier: Modifier,
 ) {
     val textState = remember {
         TextFieldState(initialText = state.draft, initialSelection = TextRange(initialSelection.first.coerceIn(0, state.draft.length), initialSelection.second.coerceIn(0, state.draft.length)))
     }
     val editor = rememberMarkupEditor(textState)
+    val completion = rememberCompletion(editor, completionController)
     var previewing by remember { mutableStateOf(initialPreviewing) }
+    LaunchedEffect(previewing) { if (previewing) completion?.dismiss() }
     LaunchedEffect(textState) {
         snapshotFlow { textState.selection }.collect { onSelectionChange(it.min, it.max) }
     }
@@ -128,6 +138,7 @@ private fun WritingBar(
     }
 
     androidx.compose.foundation.layout.Column(modifier) {
+    if (!previewing) CompletionPanel(completion, Modifier.padding(bottom = pl.hejtownik.designsystem.theme.HejtoSpacing.xs))
     state.editProblem?.let {
         androidx.compose.material3.Text(
             text = stringResource(it.messageRes),
@@ -157,7 +168,7 @@ private fun WritingBar(
             previewing = it
             onPreviewingChange(it)
         },
-        fieldModifier = Modifier.markupShortcuts(editor),
+        fieldModifier = Modifier.markupShortcuts(editor).completionKeys(completion),
         inputTransformation = editor.inputTransformation,
     )
     }

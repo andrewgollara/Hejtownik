@@ -70,6 +70,14 @@ class SettingsSearchScreenTest {
     }
 
     @Test
+    fun aWordThatIsOnlyInTheNoteOfARowFindsTheRow() {
+        show()
+        type("przycinania")
+        compose.onNodeWithText("Zdjęcia w całej szerokości").assertIsDisplayed()
+        compose.onNodeWithText("Gęstość kart").assertDoesNotExist()
+    }
+
+    @Test
     fun theThemeIsFoundByItsDescription() {
         show()
         type("CIEMNY")

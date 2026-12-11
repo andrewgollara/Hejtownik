@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LoreGuideTest {
@@ -44,6 +45,53 @@ class LoreGuideTest {
             ),
             parseLoreGuide(text),
         )
+    }
+
+    @Test
+    fun anOptionalNoteIsLiftedOutOfAnEntryAndOutOfTheIntro() {
+        val library = buildLoreLibrary(
+            parseLoreGuide(
+                """
+                # T
+
+                Krótki wstęp.
+
+                **Informacja:** Dłuższe objaśnienie wstępu.
+
+                ## A
+
+                ### Z notką
+
+                Tekst.
+
+                **Informacja:** Uwaga na marginesie.
+
+                Źródło: x. Status: y.
+
+                ### Bez notki
+
+                Tekst.
+
+                Źródło: x. Status: y.
+                """.trimIndent(),
+            ),
+        )
+
+        assertEquals(listOf(LoreBlock.Body("Krótki wstęp.")), library.intro)
+        assertEquals("Dłuższe objaśnienie wstępu.", library.introNote)
+        val (withNote, without) = library.categories.single().entries
+        assertEquals("Uwaga na marginesie.", withNote.note)
+        assertEquals(listOf(LoreBlock.Body("Tekst."), LoreBlock.Source("Źródło: x. Status: y.")), withNote.blocks)
+        assertNull(without.note)
+        assertNull(buildLoreLibrary(parseLoreGuide("# T\n\n## A\n\n### E\n\nTekst.")).introNote)
+    }
+
+    @Test
+    fun theTextOfANoteIsSearchedLikeTheTextOfTheEntry() {
+        val library = buildLoreLibrary(
+            parseLoreGuide("# T\n\n## A\n\n### Wpis\n\nTekst.\n\n**Informacja:** Gadu-Gadu na orbicie.\n\nŹródło: x. Status: y."),
+        )
+        assertEquals(listOf("Wpis"), library.search("orbicie").flatMap { c -> c.entries.map { it.title } })
     }
 
     @Test
@@ -255,7 +303,7 @@ class LoreGuideTest {
         )
         assertTrue(library.intro.isNotEmpty(), "the guide opens with an intro")
         assertEquals(blocks.count { it is LoreBlock.Entry }, library.categories.sumOf { it.entries.size })
-        assertTrue(library.categories.sumOf { it.entries.size } >= 250, "the library is meant to be large")
+        assertTrue(library.categories.sumOf { it.entries.size } >= 250, "the library is meant to be large (at least 250 entries)")
 
         val titles = library.categories.flatMap { it.entries }.map { it.title }
         assertEquals(titles.size, titles.toSet().size, "an entry title appears twice (it is a list key)")
@@ -276,6 +324,21 @@ class LoreGuideTest {
                 assertFalse('\n' in entry.title || '\r' in entry.title, "a title is one line: ${entry.title}")
             }
         }
+    }
+
+    @Test
+    fun theLongIntroductionAndTheSideRemarksOfTheRealGuideAreNotes() {
+        val text = File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)
+        val library = buildLoreLibrary(parseLoreGuide(text))
+        assertFalse("**Ciekawostka:**" in text, "the side remarks are notes now")
+        assertTrue(library.intro.filterIsInstance<LoreBlock.Body>().all { it.markdown.length <= 160 }, "the opening line is one short sentence or two")
+        val legend = library.intro.filterIsInstance<LoreBlock.Body>().joinToString(" ") { it.markdown }
+        assertTrue("potwierdzone" in legend && "historia społeczności" in legend && "niezweryfikowane" in legend, "the statuses are explained in one visible line: $legend")
+        assertTrue(library.introNote.orEmpty().length in 100..400, "the long introduction is the guide's note: ${library.introNote}")
+        val notes = library.categories.flatMap { it.entries }.mapNotNull { it.note }
+        assertTrue(notes.size >= 9, "the nine remarks of the entries became notes: ${notes.size}")
+        notes.forEach { assertTrue(it.length <= 300 && '\n' !in it, "a note is a few sentences in one paragraph: $it") }
+        assertTrue(library.categories.flatMap { it.entries }.count { it.note == null } > 300, "most entries have no note")
     }
 
     @Test
@@ -375,8 +438,8 @@ class LoreGuideTest {
         val library = buildLoreLibrary(parseLoreGuide(File(requiredProperty("lore.doc")).readText(Charsets.UTF_8)))
         val markdown = Regex("""(^|[\s(])[#@]\p{L}""")
         val texts = library.intro.mapNotNull { (it as? LoreBlock.Body)?.markdown } +
-            library.categories.flatMap { c ->
-                c.entries.flatMap { e -> e.blocks.mapNotNull { (it as? LoreBlock.Body)?.markdown ?: (it as? LoreBlock.Callout)?.markdown } }
+            listOfNotNull(library.introNote) + library.categories.flatMap { c ->
+                c.entries.flatMap { e -> e.blocks.mapNotNull { (it as? LoreBlock.Body)?.markdown ?: (it as? LoreBlock.Callout)?.markdown } + listOfNotNull(e.note) }
             }
         assertTrue(texts.isNotEmpty())
         texts.forEach { assertFalse(markdown.containsMatchIn(it), "a #tag or @user in the text would be drawn as a link: $it") }

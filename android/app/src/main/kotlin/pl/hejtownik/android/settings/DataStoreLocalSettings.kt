@@ -110,6 +110,7 @@ class DataStoreLocalSettings private constructor(
 
         private val EliteUnlockedKey = booleanPreferencesKey("elite_unlocked")
         private val MemorialTextsKey = stringPreferencesKey("memorial_texts")
+        private val HejtoTinderKey = booleanPreferencesKey("hejto_tinder")
 
         private val MsgEnabled = booleanPreferencesKey("msg_enabled")
         private val MsgReplies = booleanPreferencesKey("msg_replies")
@@ -174,6 +175,7 @@ class DataStoreLocalSettings private constructor(
                     unlocked = this[EliteUnlockedKey] ?: false,
                     memorialTexts = decodeMemorialTexts(this[MemorialTextsKey]),
                 ),
+                hejtoTinder = this[HejtoTinderKey] ?: defaults.hejtoTinder,
             )
         }
 
@@ -223,6 +225,7 @@ class DataStoreLocalSettings private constructor(
             this[RecentCommunitiesKey] = settings.recentCommunities.encodePicks()
             this[CommunitySortKey] = settings.communitySort.name
             this[EliteUnlockedKey] = settings.elite.unlocked
+            this[HejtoTinderKey] = settings.hejtoTinder
             val memorialTexts = settings.elite.memorialTexts
             if (memorialTexts == null) remove(MemorialTextsKey) else this[MemorialTextsKey] = encodeMemorialTexts(memorialTexts)
             val messaging = settings.messaging

@@ -29,6 +29,7 @@ import pl.hejtownik.android.notifications.UnreadCountRefresher
 import pl.hejtownik.android.notifications.UnreadNotificationsStore
 import pl.hejtownik.android.profile.FakeUserRepository
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.editor.KnownPeople
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.core.model.Account
 import pl.hejtownik.android.interact.SnackbarActionLabel
@@ -92,6 +93,7 @@ class PostDetailViewModelTest {
         notifications: FakeNotificationRepository = FakeNotificationRepository(),
         fromNotification: Boolean = false,
         blocked: BlockedUsersStore = BlockedUsersStore(),
+        knownPeople: KnownPeople = KnownPeople(),
     ) = PostDetailViewModel(
         unreadCount = unreadCount,
         applicationScope = CoroutineScope(dispatcher + SupervisorJob()),
@@ -106,6 +108,7 @@ class PostDetailViewModelTest {
         clock = clock,
         zone = { ZoneId.of("Europe/Warsaw") },
         blocked = blocked,
+        knownPeople = knownPeople,
     )
 
     private fun post(base: Post = testPost(slug = slug, title = "Ala ma kota", content = "Treść **posta**")): Post = base
@@ -299,6 +302,35 @@ class PostDetailViewModelTest {
         assertEquals(listOf("a", "b"), items.map { it.id })
         assertEquals(listOf("a", "a1", "a1a", "a2", "b"), items.everyId())
         assertEquals(3, items.first().replyCount)
+    }
+
+    @Test
+    fun theAuthorsOnScreenAreRememberedForSuggestionsButNeverABlockedOne() = runTest(dispatcher) {
+        val blocked = BlockedUsersStore().also { it.set("Troll", true) }
+        val known = KnownPeople()
+        val repo = repoWith {
+            serve(
+                CommentOrder.Oldest, 1,
+                testComment("t1", testComment("r1", author = "ola"), author = "troll"),
+                testComment("k1", author = "kasia"),
+            )
+        }
+        viewModel(repo, guestSession(dispatcher), blocked = blocked, knownPeople = known)
+        advanceUntilIdle()
+        assertTrue(known.matching("ola", 10).isNotEmpty())
+        assertTrue(known.matching("kasia", 10).isNotEmpty())
+        assertTrue(known.matching("tro", 10).isEmpty(), "a blocked author is never noted")
+    }
+
+    @Test
+    fun aBlockedPostAuthorIsNotRemembered() = runTest(dispatcher) {
+        val blocked = BlockedUsersStore()
+        val base = post()
+        blocked.set(base.author.username, true)
+        val known = KnownPeople()
+        viewModel(repoWith(base), guestSession(dispatcher), blocked = blocked, knownPeople = known)
+        advanceUntilIdle()
+        assertTrue(known.matching(base.author.username.take(3), 10).isEmpty())
     }
 
     @Test

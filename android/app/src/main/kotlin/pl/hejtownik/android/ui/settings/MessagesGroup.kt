@@ -1,13 +1,10 @@
 package pl.hejtownik.android.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,7 +46,6 @@ import pl.hejtownik.designsystem.component.HejtoSettingsRow
 import pl.hejtownik.designsystem.component.HejtoSettingsSubheading
 import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.icon.HejtoIcons
-import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
 class MessagingActions(
@@ -77,6 +73,7 @@ internal fun messagesGroup(scope: SettingsGroupScope) = SettingsGroup(
     titleRes = R.string.settings_section_messages,
     collapsible = true,
     openByDefault = true,
+    infoRes = R.string.settings_messages_intro,
     content = { MessagesRows(scope.state.messaging, scope.actions.messaging) },
 )
 
@@ -87,17 +84,23 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     val settings = panel.settings
     var dialog by rememberSaveable { mutableStateOf(MessagesDialog.None) }
 
-    HejtoSettingsNote(stringResource(R.string.settings_messages_intro))
-
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_notifications))
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_notify),
-        supportingText = stringResource(
+        supportingText = when {
+            panel.access is MessagingAccess.NoAccess -> stringResource(R.string.settings_messages_notify_no_access_hint)
+            panel.messagesUnchecked -> stringResource(R.string.settings_messages_unchecked_hint)
+
+            !settings.messagingEnabledByUser -> stringResource(R.string.settings_messages_notify_hint)
+            else -> null
+        },
+        infoNote = noteOf(
             when {
                 panel.access is MessagingAccess.NoAccess -> R.string.messages_problem_no_access
-                panel.messagesUnchecked -> R.string.settings_messages_unchecked_hint
-                else -> R.string.settings_messages_notify_hint
+                panel.messagesUnchecked -> R.string.settings_messages_unchecked_note
+                else -> R.string.settings_messages_notify_note
             },
+            R.string.settings_messages_rationale_note,
         ),
         checked = settings.messagingEnabledByUser,
         onCheckedChange = actions.onMessages,
@@ -106,7 +109,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_replies),
-        supportingText = stringResource(R.string.settings_messages_replies_hint),
+        infoNote = stringResource(R.string.settings_messages_replies_note),
         checked = settings.repliesEnabled,
         onCheckedChange = actions.onReplies,
         enabled = panel.repliesSwitchEnabled,
@@ -114,14 +117,12 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_followed),
-        supportingText = stringResource(R.string.settings_messages_followed_hint),
+        infoNote = stringResource(R.string.settings_messages_followed_note),
         checked = settings.onlyFromFollowed,
         onCheckedChange = actions.onOnlyFromFollowed,
         enabled = panel.messageRowsEnabled,
         icon = HejtoIcons.People,
     )
-
-    HejtoSettingsNote(stringResource(R.string.settings_messages_rationale_note))
     if (panel.appBlockedBySystem) {
         HejtoSettingsRow(
             title = stringResource(R.string.settings_messages_system_off),
@@ -137,7 +138,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     val timing = panel.timingRowsEnabled
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_quiet),
-        supportingText = stringResource(R.string.settings_messages_quiet_hint),
+        infoNote = stringResource(R.string.settings_messages_quiet_note),
         checked = quiet.enabled,
         onCheckedChange = actions.onQuietHours,
         enabled = timing,
@@ -170,18 +171,22 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     Dependent(timing) {
         HejtoSettingsRow(
             title = stringResource(R.string.settings_messages_interval),
-            supportingText = stringResource(R.string.settings_messages_interval_hint),
+            infoNote = noteOf(R.string.settings_messages_interval_row_note, R.string.settings_messages_interval_note),
             value = stringResource(settings.pollInterval.labelRes),
             onClick = if (timing) ({ dialog = MessagesDialog.Interval }) else null,
             onClickLabel = stringResource(R.string.settings_choice_change_action),
             icon = HejtoIcons.Restart,
         )
     }
-    HejtoSettingsNote(stringResource(R.string.settings_messages_interval_note))
 
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_text))
 
-    HejtoSettingsControlRow(title = stringResource(R.string.settings_messages_text_group), icon = HejtoIcons.Lock) {
+    HejtoSettingsControlRow(
+        title = stringResource(R.string.settings_messages_text_group),
+        icon = HejtoIcons.Lock,
+        supportingText = stringResource(settings.textMode.captionRes),
+        infoNote = noteOf(*TextModeChoices.map { it.lineRes }.toIntArray(), R.string.settings_messages_text_caveat),
+    ) {
         SegmentedSetting(
             choices = TextModeChoices,
             selected = settings.textMode,
@@ -190,20 +195,21 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
             groupLabel = stringResource(R.string.settings_messages_text_group),
         )
     }
-    TextModeLines(selected = settings.textMode)
-    HejtoSettingsNote(stringResource(R.string.settings_messages_text_caveat))
 
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_bubbles))
     val systemRefusesBubbles = panel.bubbleSystemNote == BubbleOfferState.EnabledButSystemOff
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_bubbles),
-        supportingText = stringResource(
-            when {
-                !panel.bubblesAvailable -> R.string.settings_messages_bubbles_unavailable_hint
-                systemRefusesBubbles -> R.string.settings_messages_bubbles_system_off_hint
-                else -> R.string.settings_messages_bubbles_hint
-            },
-        ),
+        supportingText = when {
+            !panel.bubblesAvailable -> stringResource(R.string.settings_messages_bubbles_unavailable_hint)
+            systemRefusesBubbles -> stringResource(R.string.settings_messages_bubbles_system_off_hint)
+            else -> null
+        },
+        infoNote = when {
+            !panel.bubblesAvailable -> null
+            systemRefusesBubbles -> noteOf(R.string.settings_messages_bubbles_system_off_note, R.string.settings_messages_bubbles_howto)
+            else -> noteOf(R.string.settings_messages_bubbles_note, R.string.settings_messages_bubbles_howto)
+        },
         checked = settings.bubblesEnabled,
         onCheckedChange = actions.onBubbles,
         enabled = panel.bubblesAvailable && panel.messageRowsEnabled,
@@ -229,31 +235,33 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     }
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_bubbles_test),
-        supportingText = stringResource(R.string.settings_messages_bubbles_test_hint),
+        infoNote = stringResource(R.string.settings_messages_bubbles_test_note),
         onClick = if (panel.bubblesAvailable) actions.onTestBubble else null,
         icon = HejtoIcons.Comment,
     )
     testBubbleText(panel)?.let { HejtoSettingsNote(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-    HejtoSettingsNote(stringResource(R.string.settings_messages_bubbles_howto))
 
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_system))
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_system_app),
-        supportingText = stringResource(if (panel.appBlockedBySystem) R.string.settings_messages_system_off else R.string.settings_messages_system_app_hint),
+        supportingText = if (panel.appBlockedBySystem) stringResource(R.string.settings_messages_system_off) else null,
+        infoNote = stringResource(R.string.settings_messages_system_app_note),
         onClick = actions.onOpenAppNotificationSettings,
         trailing = { HejtoSettingsChevron() },
         icon = HejtoIcons.Notifications,
     )
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_system_channel_messages),
-        supportingText = stringResource(if (panel.messagesChannelOff) R.string.settings_messages_system_off else R.string.settings_messages_system_channel_hint),
+        supportingText = if (panel.messagesChannelOff) stringResource(R.string.settings_messages_system_off) else null,
+        infoNote = stringResource(R.string.settings_messages_system_channel_note),
         onClick = { actions.onOpenChannelSettings(NotificationIds.CHANNEL_MESSAGES) },
         trailing = { HejtoSettingsChevron() },
         icon = HejtoIcons.Mail,
     )
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_system_channel_replies),
-        supportingText = stringResource(if (panel.repliesChannelOff) R.string.settings_messages_system_off else R.string.settings_messages_system_channel_hint),
+        supportingText = if (panel.repliesChannelOff) stringResource(R.string.settings_messages_system_off) else null,
+        infoNote = stringResource(R.string.settings_messages_system_channel_note),
         onClick = { actions.onOpenChannelSettings(NotificationIds.CHANNEL_REPLIES) },
         trailing = { HejtoSettingsChevron() },
         icon = HejtoIcons.Reply,
@@ -262,7 +270,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     HejtoSettingsSubheading(stringResource(R.string.settings_messages_sub_data))
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_check),
-        supportingText = stringResource(R.string.settings_messages_check_hint),
+        infoNote = stringResource(R.string.settings_messages_check_note),
         onClick = actions.onCheckNow,
         icon = HejtoIcons.Check,
     )
@@ -272,7 +280,7 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
     }
     HejtoSettingsRow(
         title = stringResource(R.string.settings_messages_clear),
-        supportingText = stringResource(R.string.settings_messages_clear_hint),
+        infoNote = stringResource(R.string.settings_messages_clear_note),
         onClick = { dialog = MessagesDialog.Clear },
         icon = HejtoIcons.Close,
     )
@@ -344,17 +352,7 @@ private fun Dependent(enabled: Boolean, content: @Composable () -> Unit) {
 private const val DisabledAlpha = 0.38f
 
 @Composable
-private fun TextModeLines(selected: MessageTextMode) {
-    Column(Modifier.padding(vertical = HejtoSpacing.s), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
-        for (mode in TextModeChoices) {
-            Text(
-                text = stringResource(mode.lineRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (mode == selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
+private fun noteOf(@StringRes vararg ids: Int): String = ids.map { stringResource(it) }.joinToString("\n\n")
 
 @Composable
 private fun noticeText(notice: MessagingNotice): String? = when (notice) {

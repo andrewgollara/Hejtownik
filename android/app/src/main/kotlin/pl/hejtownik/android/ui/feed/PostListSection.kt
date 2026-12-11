@@ -75,6 +75,7 @@ fun PostListSection(
     topPadding: Dp = HejtoSpacing.s,
     header: LazyListScope.() -> Unit = {},
     empty: @Composable () -> Unit = { FeedEmptyState(onRefresh = actions.onRefresh) },
+    rows: (LazyListScope.() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -118,7 +119,9 @@ fun PostListSection(
                     FeedRefreshErrorBar(kind = kind, onRetry = actions.onRetry, modifier = Modifier.padding(horizontal = SideMargin))
                 }
             }
-            when (val load = list.loadState) {
+            if (rows != null) {
+                rows()
+            } else when (val load = list.loadState) {
                 FeedLoadState.Initial -> {
                     items(count = SkeletonCount, key = { "#skeleton-$it" }, contentType = { "skeleton" }) { index ->
                         HejtoPostCardSkeleton(

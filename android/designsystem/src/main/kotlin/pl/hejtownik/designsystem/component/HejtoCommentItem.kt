@@ -43,6 +43,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -114,6 +116,10 @@ fun HejtoCommentItem(
     authorBadge: String? = null,
 
     onJumpToParent: ((parentId: String) -> Unit)? = null,
+
+    onQuote: ((commentId: String, authorName: String, text: String) -> Unit)? = null,
+
+    onClick: (() -> Unit)? = null,
 ) {
     val comment = row.comment
     val tint = MaterialTheme.colorScheme.secondaryContainer
@@ -129,18 +135,23 @@ fun HejtoCommentItem(
     val showReactions: (() -> Unit)? = if (onShowReactions != null && comment.likesEnabled && comment.deletedNotice == null && comment.moderationNote == null) ({ onShowReactions(comment.id) }) else null
     val currentShow by rememberUpdatedState(showReactions)
     val currentLikeToggle by rememberUpdatedState(onLikeToggle)
+    val currentClick by rememberUpdatedState(onClick)
     val railColor = MaterialTheme.colorScheme.outline.copy(alpha = RailAlpha)
     val railStep = RailStep
     val railCount = row.railOwners.size
+
+    val selectable = remember { SelectableTextRegion() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(highlight)
+            .onPlaced { selectable.row = it }
             .then(
-                if (doubleTapLike || showReactions != null) {
+                if (doubleTapLike || showReactions != null || onClick != null) {
 
-                    Modifier.pointerInput(comment.id, doubleTapLike, showReactions != null) {
+                    Modifier.pointerInput(comment.id, doubleTapLike, showReactions != null, onClick != null, onQuote != null) {
                         detectTapGestures(
+                            onTap = if (onClick != null) ({ _: androidx.compose.ui.geometry.Offset -> currentClick?.invoke() }) else null,
                             onDoubleTap = if (doubleTapLike) {
                                 {
                                     if (likeHaptics) feedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
@@ -150,7 +161,7 @@ fun HejtoCommentItem(
                                 null
                             },
 
-                            onLongPress = if (showReactions != null) ({ _: androidx.compose.ui.geometry.Offset -> currentShow?.invoke() }) else null,
+                            onLongPress = if (showReactions != null) ({ at: androidx.compose.ui.geometry.Offset -> if (onQuote == null || !selectable.covers(at)) currentShow?.invoke() }) else null,
                         )
                     }
                 } else {
@@ -190,11 +201,15 @@ fun HejtoCommentItem(
             }
             HejtoModerationMarks(note = comment.moderationNote, deleted = comment.deletedNotice)
             if (comment.contentMarkdown.isNotBlank()) {
-                HejtoMarkdown(
-                    content = comment.contentMarkdown,
-                    onLinkClick = onLinkClick,
-                    modifier = Modifier.fillMaxWidth().padding(end = HejtoSpacing.s),
-                )
+                Box(Modifier.onPlaced { selectable.text = it }) {
+                    HejtoQuotableSelection(onQuote = onQuote?.let { quote -> { text -> quote(comment.id, comment.authorName, text) } }, wholeMarkdown = comment.contentMarkdown) {
+                        HejtoMarkdown(
+                            content = comment.contentMarkdown,
+                            onLinkClick = onLinkClick,
+                            modifier = Modifier.fillMaxWidth().padding(end = HejtoSpacing.s),
+                        )
+                    }
+                }
             }
             for (url in comment.imageUrls) {
                 val zoom = stringResource(R.string.ds_zoom_image)
@@ -567,5 +582,16 @@ private fun HejtoCommentThreadCollapsedPreview() {
                 modifier = Modifier.padding(horizontal = HejtoSpacing.m),
             )
         }
+    }
+}
+
+private class SelectableTextRegion {
+    var row: LayoutCoordinates? = null
+    var text: LayoutCoordinates? = null
+
+    fun covers(at: Offset): Boolean {
+        val row = row?.takeIf { it.isAttached } ?: return false
+        val text = text?.takeIf { it.isAttached } ?: return false
+        return row.localBoundingBoxOf(text).contains(at)
     }
 }

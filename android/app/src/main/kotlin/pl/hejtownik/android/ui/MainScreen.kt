@@ -54,6 +54,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import pl.hejtownik.android.R
 import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.interact.SnackbarController
@@ -61,6 +62,7 @@ import pl.hejtownik.android.feed.FeedTypeFilter
 import pl.hejtownik.android.feed.FeedView
 import pl.hejtownik.android.feed.FeedViewModel
 import pl.hejtownik.android.nav.ComposePost
+import pl.hejtownik.android.nav.EditPost
 import pl.hejtownik.android.nav.ConversationPage
 import pl.hejtownik.android.nav.DrawerCounts
 import pl.hejtownik.android.nav.MessagesPage
@@ -97,7 +99,10 @@ import pl.hejtownik.android.standing.RecordsKind
 import pl.hejtownik.android.ui.standing.AccountRecordsScreen
 import pl.hejtownik.android.nav.SavedPosts
 import pl.hejtownik.android.nav.SearchPage
+import pl.hejtownik.android.nav.TinderPage
 import pl.hejtownik.android.nav.VideoFeedPage
+import pl.hejtownik.android.tinder.tinderInDrawer
+import pl.hejtownik.android.ui.tinder.TinderScreen
 import pl.hejtownik.android.nav.UsersDirectory
 import pl.hejtownik.android.nav.ChristmasGiftPage
 import pl.hejtownik.android.gift.ChristmasGiftAvailability
@@ -187,10 +192,12 @@ fun MainScreen(
             openPost = { slug -> pushing { MainBackStack.openPost(backStack, slug) } },
             openPostFromNotification = { slug -> pushing { MainBackStack.openPost(backStack, slug, fromNotification = true) } },
             openProfile = { username -> pushing { MainBackStack.openProfile(backStack, username) } },
+            openComment = { slug, uuid -> pushing { MainBackStack.openPost(backStack, slug, commentUuid = uuid) } },
             openTag = { name -> pushing { MainBackStack.openTag(backStack, name) } },
             openCommunity = { slug -> pushing { MainBackStack.openCommunity(backStack, slug) } },
             openReactions = { target -> reactionsTarget = target },
             openSummon = { request -> summonRequest = request },
+            openEditPost = { slug -> pushing { MainBackStack.openEditPost(backStack, slug) } },
         )
     }
 
@@ -250,7 +257,9 @@ fun MainScreen(
     val viewerName by koinInject<ViewerStore>().username.collectAsStateWithLifecycle()
     val startRequests = koinInject<StartRequests>()
     val localSettings = koinInject<LocalSettingsStore>()
-    val bannerSource = localSettings.settings.collectAsStateWithLifecycle().value.bannerSource
+    val shownSettings = localSettings.settings.collectAsStateWithLifecycle().value
+    val bannerSource = shownSettings.bannerSource
+    val tinderOn = shownSettings.hejtoTinder
     val moderatorLevel by koinInject<ViewerStore>().moderatorLevel.collectAsStateWithLifecycle()
     val giftAvailability = koinInject<ChristmasGiftAvailability>()
     val giftOffered by giftAvailability.offered.collectAsStateWithLifecycle()
@@ -264,6 +273,7 @@ fun MainScreen(
         header = { DrawerHeader(state = headerState) },
         moderator = moderatorLevel.isModerator,
         gift = giftOffered,
+        tinder = tinderInDrawer(enabled = tinderOn, loggedIn = username != null),
         onSelect = { target ->
 
             barState.show()
@@ -488,6 +498,12 @@ fun MainScreen(
                                     onRequireLogin = onShowLogin,
                                 )
                             }
+                            entry<TinderPage>(metadata = ::motionMetadata) {
+                                TinderScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenMessages = { pushing { MainBackStack.openMessages(backStack) } },
+                                )
+                            }
                             entry<ChristmasGiftPage>(metadata = ::motionMetadata) {
                                 ChristmasGiftScreen(
                                     onBack = { backStack.removeLastOrNull() },
@@ -580,10 +596,18 @@ fun MainScreen(
                                     onRequireLogin = onShowLogin,
                                 )
                             }
+                            entry<EditPost>(metadata = ::motionMetadata) { key ->
+                                ComposePostScreen(
+                                    onClose = { backStack.removeLastOrNull() },
+                                    onRequireLogin = onShowLogin,
+                                    viewModel = koinViewModel(parameters = { parametersOf(key.slug) }),
+                                )
+                            }
                             entry<PostDetail>(metadata = ::motionMetadata) { key ->
                                 PostDetailScreen(
                                     slug = key.slug,
                                     fromNotification = key.fromNotification,
+                                    commentUuid = key.commentUuid,
                                     onBack = { backStack.removeLastOrNull() },
                                     navigation = navigation,
                                     onRequireLogin = onShowLogin,

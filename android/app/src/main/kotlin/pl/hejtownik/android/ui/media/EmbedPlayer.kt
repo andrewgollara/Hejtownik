@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import pl.hejtownik.android.R
 import pl.hejtownik.android.media.EmbedNavigation
 import pl.hejtownik.android.media.LiveEmbeds
@@ -62,6 +64,8 @@ import pl.hejtownik.core.link.EmbedProvider
 import pl.hejtownik.core.link.EmbedSpec
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.MinTouchTarget
+
+internal const val EMBED_LOAD_TIMEOUT_MS = 25_000L
 
 private val TallEmbedMaxWidth = 320.dp
 
@@ -74,12 +78,20 @@ fun EmbedPlayer(
     modifier: Modifier = Modifier,
 ) {
     var failed by remember(spec) { mutableStateOf(false) }
+
+    var loaded by remember(spec) { mutableStateOf(false) }
+    LaunchedEffect(spec, failed) {
+        if (!failed && !loaded) {
+            delay(EMBED_LOAD_TIMEOUT_MS)
+            if (!loaded) failed = true
+        }
+    }
     val openExternal by rememberUpdatedState(onOpenExternal)
     val label = stringResource(spec.provider.labelRes())
     val shape = MaterialTheme.shapes.medium
 
     if (failed) {
-        EmbedUnavailable(onRetry = { failed = false }, onOpenExternal = { openExternal(linkUrl) }, modifier = modifier)
+        EmbedUnavailable(onRetry = { loaded = false; failed = false }, onOpenExternal = { openExternal(linkUrl) }, modifier = modifier)
         return
     }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -112,6 +124,7 @@ fun EmbedPlayer(
                                 spec = spec,
                                 onOpenExternal = { url -> openExternal(url) },
                                 onFailed = { failed = true },
+                                onLoaded = { loaded = true },
                             )
                             webChromeClient = EmbedChromeClient()
                             loadUrl(spec.embedUrl, embedRequestHeaders(spec.provider))
@@ -176,6 +189,13 @@ internal fun EmbedProvider.labelRes(): Int = when (this) {
     EmbedProvider.Vimeo -> R.string.media_embed_label_vimeo
 }
 
+internal fun EmbedProvider.nameRes(): Int = when (this) {
+    EmbedProvider.YouTube -> R.string.media_embed_name_youtube
+    EmbedProvider.Streamable -> R.string.media_embed_name_streamable
+    EmbedProvider.TikTok -> R.string.media_embed_name_tiktok
+    EmbedProvider.Vimeo -> R.string.media_embed_name_vimeo
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 private fun WebView.lock() {
     with(settings) {
@@ -226,7 +246,12 @@ private class EmbedClient(
     private val spec: EmbedSpec,
     private val onOpenExternal: (String) -> Unit,
     private val onFailed: () -> Unit,
+    private val onLoaded: () -> Unit,
 ) : WebViewClient() {
+
+    override fun onPageFinished(view: WebView, url: String?) {
+        onLoaded()
+    }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val navigation = embedNavigationFor(

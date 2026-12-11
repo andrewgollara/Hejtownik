@@ -37,6 +37,7 @@ import pl.hejtownik.android.media.MediaPlayback
 import pl.hejtownik.android.media.commentEmbedsOf
 import pl.hejtownik.android.media.playbackId
 import pl.hejtownik.android.settings.EmbedPolicy
+import pl.hejtownik.core.link.EmbedProvider
 import pl.hejtownik.designsystem.component.CommentUi
 import pl.hejtownik.designsystem.component.HejtoCommentItem
 import pl.hejtownik.designsystem.component.MediaUi
@@ -254,5 +255,112 @@ class EmbedPlayFlowUiTest {
         compose.runOnIdle { scope.launch { state.scrollToItem(1) } }
         settle()
         assertFalse(playback.isActive(postId), "scrolled away: the playback ends")
+    }
+
+    private fun link(url: String, host: String) = MediaUi.LinkPreview(
+        key = "link:$url", url = url, host = host, site = null, title = null, description = null, imageUrl = null, faviconUrl = null, showPlayBadge = true,
+    )
+
+    private val secondYoutube = "https://youtu.be/aaaaaaaaaaa"
+    private val vimeoUrl = "https://vimeo.com/76979871"
+
+    private fun showThree(policy: EmbedPolicy, playback: MediaPlayback) {
+        val medias = listOf(link(url, "youtu.be"), link(secondYoutube, "youtu.be"), link(vimeoUrl, "vimeo.com"))
+        compose.setContent {
+            HejtownikTheme {
+                CompositionLocalProvider(LocalEmbedPolicy provides policy, LocalUriHandler provides recordingHandler(mutableListOf())) {
+                    Column { for (m in medias) PlayableMedia(m, playbackId("post", m.key), playback) }
+                }
+            }
+        }
+    }
+
+    private val youtubeCards get() = compose.onAllNodes(card)
+    private val vimeoCard = hasContentDescription("Odtwórz film: vimeo.com") and hasClickAction()
+
+    @Test
+    fun underAskTheSecondVideoOfTheSameProviderStartsWithoutAsking() {
+        val playback = MediaPlayback()
+        showThree(EmbedPolicy.Ask, playback)
+        youtubeCards[0].performClick()
+        compose.onNodeWithText("Odtwórz").performClick()
+        compose.waitForIdle()
+        compose.onNode(player).assertIsDisplayed()
+
+        youtubeCards[0].performClick()
+        settle()
+        compose.onAllNodesWithText("Odtwórz").assertCountEquals(0)
+        compose.onNode(player).assertIsDisplayed()
+        assertTrue(playback.isActive(playbackId("post", "link:$secondYoutube")))
+        assertFalse(playback.isActive(postId))
+    }
+
+    @Test
+    fun underAskAnotherProviderStillAsks() {
+        val playback = MediaPlayback()
+        showThree(EmbedPolicy.Ask, playback)
+        youtubeCards[0].performClick()
+        compose.onNodeWithText("Odtwórz").performClick()
+        compose.waitForIdle()
+        compose.onNode(vimeoCard).performClick()
+        settle()
+        compose.onNodeWithText("Odtwórz").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Odtwarzacz Vimeo")).assertDoesNotExist()
+        assertTrue(playback.isConfirmed(EmbedProvider.YouTube))
+        assertFalse(playback.isConfirmed(EmbedProvider.Vimeo))
+    }
+
+    @Test
+    fun theFirstVideoOfAProviderAsksAndNothingIsConfirmedByATapOnTheCard() {
+        val playback = MediaPlayback()
+        showThree(EmbedPolicy.Ask, playback)
+        youtubeCards[0].performClick()
+        settle()
+        compose.onNodeWithText("Odtwórz").assertIsDisplayed()
+        compose.onNode(player).assertDoesNotExist()
+        assertFalse(playback.isConfirmed(EmbedProvider.YouTube))
+    }
+
+    @Test
+    fun openingInTheBrowserFromThePlaceholderConfirmsNothing() {
+        val playback = MediaPlayback()
+        showThree(EmbedPolicy.Ask, playback)
+        youtubeCards[0].performClick()
+        compose.onNodeWithText("Otwórz w przeglądarce").performClick()
+        assertFalse(playback.isConfirmed(EmbedProvider.YouTube))
+    }
+
+    @Test
+    fun underNeverNothingIsConfirmedAndNoPlayerComesUp() {
+        val playback = MediaPlayback()
+        showThree(EmbedPolicy.Never, playback)
+        compose.onAllNodes(hasContentDescription("Otwórz film w przeglądarce: youtu.be") and hasClickAction())[0].performClick()
+        settle()
+        compose.onNode(player).assertDoesNotExist()
+        compose.onAllNodesWithText("Odtwórz").assertCountEquals(0)
+        assertFalse(playback.isConfirmed(EmbedProvider.YouTube))
+    }
+
+    @Test
+    fun theAskPlaceholderIsShortWithOneLinePrivacyStatementAndBothButtons() {
+        val playback = MediaPlayback()
+        showPost(EmbedPolicy.Ask, playback)
+        compose.onNode(card).performClick()
+        compose.onNodeWithText("Odtworzyć film (YouTube)?").assertIsDisplayed()
+        compose.onNodeWithText("Odtwarzacz wczyta stronę serwisu, która może zapisać cookies i dane o oglądaniu.").assertIsDisplayed()
+        compose.onNodeWithText("Odtwórz").assertIsDisplayed()
+        compose.onNodeWithText("Otwórz w przeglądarce").assertIsDisplayed()
+    }
+
+    @Test
+    fun thePlayerShowsNoCaptionOnlyTheOpenInBrowserButton() {
+        val playback = MediaPlayback()
+        showPost(EmbedPolicy.Always, playback)
+        compose.onNode(card).performClick()
+        settle()
+        compose.onNode(player).assertIsDisplayed()
+        compose.onNodeWithText("Otwórz w przeglądarce").assertIsDisplayed()
+        compose.onAllNodesWithText("cookies", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Odtworzyć film", substring = true).assertCountEquals(0)
     }
 }

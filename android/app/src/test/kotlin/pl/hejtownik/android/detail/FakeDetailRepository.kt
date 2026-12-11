@@ -14,6 +14,7 @@ import pl.hejtownik.core.repo.CommentOrder
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.ProfileOrder
 import pl.hejtownik.core.repo.PostSearchQuery
 import pl.hejtownik.core.repo.UploadTarget
 
@@ -71,6 +72,9 @@ class FakeDetailRepository : PostRepository {
         failure?.let { return ApiResult.Err(it) }
         return ApiResult.Ok(Page(page = page, limit = pageSize, pages = pages, total = total, embedded = Embedded(items)))
     }
+
+    override suspend fun userComments(username: String, page: Int, order: ProfileOrder, pageSize: Int): ApiResult<Page<Comment>> =
+        ApiResult.Err(ApiError.NotFound)
 
     override suspend fun like(slug: String) = write("like:$slug")
     override suspend fun unlike(slug: String) = write("unlike:$slug")

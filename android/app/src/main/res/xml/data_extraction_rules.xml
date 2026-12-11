@@ -7,6 +7,8 @@
         <exclude domain="file" path="datastore/hejtownik_search_history.preferences_pb.tmp" />
         <exclude domain="file" path="datastore/hejtownik_messages_state.preferences_pb" />
         <exclude domain="file" path="datastore/hejtownik_messages_state.preferences_pb.tmp" />
+        <exclude domain="file" path="datastore/hejtownik_tinder.preferences_pb" />
+        <exclude domain="file" path="datastore/hejtownik_tinder.preferences_pb.tmp" />
         <exclude domain="sharedpref" path="editor_drafts.xml" />
         <exclude domain="database" path="androidx.work.workdb" />
         <exclude domain="database" path="androidx.work.workdb-shm" />
@@ -19,6 +21,8 @@
         <exclude domain="file" path="datastore/hejtownik_search_history.preferences_pb.tmp" />
         <exclude domain="file" path="datastore/hejtownik_messages_state.preferences_pb" />
         <exclude domain="file" path="datastore/hejtownik_messages_state.preferences_pb.tmp" />
+        <exclude domain="file" path="datastore/hejtownik_tinder.preferences_pb" />
+        <exclude domain="file" path="datastore/hejtownik_tinder.preferences_pb.tmp" />
         <exclude domain="sharedpref" path="editor_drafts.xml" />
         <exclude domain="database" path="androidx.work.workdb" />
         <exclude domain="database" path="androidx.work.workdb-shm" />

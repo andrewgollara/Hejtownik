@@ -44,6 +44,7 @@ fun MainNavigationDrawer(
     header: @Composable () -> Unit = { DrawerHeader() },
     moderator: Boolean = false,
     gift: Boolean = false,
+    tinder: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -62,6 +63,7 @@ fun MainNavigationDrawer(
                 header = header,
                 moderator = moderator,
                 gift = gift,
+                tinder = tinder,
                 onSelect = { target ->
                     onSelect(target)
                     scope.launch { drawerState.close() }
@@ -81,6 +83,7 @@ internal fun MainDrawerSheet(
     header: @Composable () -> Unit = { DrawerHeader() },
     moderator: Boolean = false,
     gift: Boolean = false,
+    tinder: Boolean = false,
 ) {
     val title = stringResource(R.string.drawer_title)
     ModalDrawerSheet(
@@ -90,7 +93,7 @@ internal fun MainDrawerSheet(
     ) {
         header()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            for (section in drawerSectionsFor(moderator, gift)) {
+            for (section in drawerSectionsFor(moderator, gift, tinder)) {
                 HejtoDrawerSectionTitle(stringResource(section.title))
                 for (entry in section.entries) {
                     DrawerRow(entry, selected, counts, onSelect)
@@ -147,4 +150,5 @@ private fun DrawerIcon.vector(): ImageVector = when (this) {
     DrawerIcon.Communities -> HejtoIcons.Forum
     DrawerIcon.Reports -> HejtoIcons.Info
     DrawerIcon.Gift -> HejtoIcons.Info
+    DrawerIcon.Tinder -> HejtoIcons.Star
 }

@@ -70,6 +70,7 @@ import pl.hejtownik.android.settings.parseLoreGuide
 import pl.hejtownik.android.ui.ShellSnackbarHost
 import pl.hejtownik.designsystem.component.HejtoBrandMark
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
+import pl.hejtownik.designsystem.component.HejtoInfoNote
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.markdown.HejtoLink
 import pl.hejtownik.designsystem.markdown.HejtoMarkdown
@@ -133,7 +134,7 @@ internal fun LoreGuideContent(library: LoreLibrary, onLinkClick: (HejtoLink) -> 
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "title", contentType = "title") { LoreTitle(library.title) }
+        item(key = "title", contentType = "title") { LoreTitle(library.title, library.introNote) }
         items(library.intro.size, key = { "intro-$it" }, contentType = { "intro" }) { index ->
             LoreBlockContent(library.intro[index], onLinkClick)
         }
@@ -198,20 +199,23 @@ private fun LoreBlockContent(block: LoreBlock, onLinkClick: (HejtoLink) -> Unit)
         is LoreBlock.Source -> LoreSources(block.text)
         is LoreBlock.Sources -> LoreSources(block.text)
 
-        is LoreBlock.Title, is LoreBlock.Category, is LoreBlock.Entry -> Unit
+        is LoreBlock.Title, is LoreBlock.Category, is LoreBlock.Entry, is LoreBlock.Note -> Unit
     }
 }
 
 @Composable
-private fun LoreTitle(text: String) {
+private fun LoreTitle(text: String, note: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HejtoBrandMark(size = 56.dp)
-        Text(
-            text = text,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            if (note != null) HejtoInfoNote(title = text, note = note)
+        }
     }
 }
 
@@ -260,14 +264,17 @@ private fun LoreCategoryHeader(category: LoreCategory, expanded: Boolean, onTogg
 }
 
 @Composable
-private fun LoreEntryContent(entry: LoreEntry, onLinkClick: (HejtoLink) -> Unit) {
+internal fun LoreEntryContent(entry: LoreEntry, onLinkClick: (HejtoLink) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(
-            text = entry.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            if (entry.note != null) HejtoInfoNote(title = entry.title, note = entry.note)
+        }
         for (block in entry.blocks) LoreBlockContent(block, onLinkClick)
     }
 }

@@ -1,5 +1,6 @@
 package pl.hejtownik.android.media
 
+import pl.hejtownik.core.link.EmbedProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -154,5 +155,53 @@ class MediaPlaybackTest {
         playback.stop("a")
         playback.start("a")
         assertEquals(Resume(0, true), playback.resumeOf("a"), "a new press plays from the start")
+    }
+
+    @Test
+    fun nothingIsConfirmedUntilThePersonSaysPlay() {
+        val playback = MediaPlayback()
+        for (provider in EmbedProvider.entries) assertFalse(playback.isConfirmed(provider), provider.name)
+    }
+
+    @Test
+    fun confirmingAProviderCoversOnlyThatProvider() {
+        val playback = MediaPlayback()
+        playback.confirm(EmbedProvider.YouTube)
+        assertTrue(playback.isConfirmed(EmbedProvider.YouTube))
+        for (provider in EmbedProvider.entries - EmbedProvider.YouTube) assertFalse(playback.isConfirmed(provider), provider.name)
+    }
+
+    @Test
+    fun aConfirmationOutlivesTheVideoThatMadeItButNotTheScreen() {
+
+        val playback = MediaPlayback()
+        playback.confirm(EmbedProvider.Vimeo)
+        playback.start("a")
+        playback.stop("a")
+        playback.stopAll()
+        assertTrue(playback.isConfirmed(EmbedProvider.Vimeo), "stopping a video does not take the confirmation back")
+        assertFalse(MediaPlayback().isConfirmed(EmbedProvider.Vimeo), "another screen has its own")
+    }
+
+    @Test
+    fun forgettingTheConfirmationsTakesEveryProviderBack() {
+        val playback = MediaPlayback()
+        playback.confirm(EmbedProvider.YouTube)
+        playback.confirm(EmbedProvider.TikTok)
+        playback.forgetConfirmations()
+        for (provider in EmbedProvider.entries) assertFalse(playback.isConfirmed(provider), provider.name)
+    }
+
+    @Test
+    fun aChangeOfThePolicyVoidsEveryConfirmationOfEveryScreen() {
+        val first = MediaPlayback()
+        val second = MediaPlayback()
+        first.confirm(EmbedProvider.YouTube)
+        second.confirm(EmbedProvider.Vimeo)
+        EmbedConsentEpoch.bump()
+        assertFalse(first.isConfirmed(EmbedProvider.YouTube))
+        assertFalse(second.isConfirmed(EmbedProvider.Vimeo))
+        first.confirm(EmbedProvider.YouTube)
+        assertTrue(first.isConfirmed(EmbedProvider.YouTube), "a new \"Odtwórz\" after the change counts again")
     }
 }

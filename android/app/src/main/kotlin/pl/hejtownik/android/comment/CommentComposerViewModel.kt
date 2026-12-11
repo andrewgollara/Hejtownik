@@ -40,6 +40,7 @@ import pl.hejtownik.android.interact.WriteOutcome
 import pl.hejtownik.android.interact.toCreateOutcome
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.markup.MarkupSanitizer
+import pl.hejtownik.core.markup.QuoteReply
 import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.repo.PostRepository
 
@@ -148,15 +149,50 @@ class CommentComposerViewModel(
             return
         }
         if (!commentsEnabled() || _state.value.editing != null) return
+        val target = replyTargetFor(commentId, authorName, depth, threadRootId)
+        _state.update { it.copy(replyTo = target, focusRequests = it.focusRequests + 1) }
+    }
+
+    private fun replyTargetFor(commentId: String, authorName: String, depth: Int, threadRootId: String): ReplyTarget {
         val plan = replyPlan(commentId, authorName, depth, threadRootId)
         val mention = plan.mentionOf != null
         savedState[KEY_REPLY_ID] = commentId
         savedState[KEY_REPLY_AUTHOR] = authorName
         savedState[KEY_REPLY_PARENT] = plan.parent
         savedState[KEY_REPLY_MENTION] = mention
-        _state.update {
-            it.copy(replyTo = ReplyTarget(commentId, authorName, parentId = plan.parent, mention = mention), focusRequests = it.focusRequests + 1)
+        return ReplyTarget(commentId, authorName, parentId = plan.parent, mention = mention)
+    }
+
+    fun quote(selected: String, authorName: String, commentId: String?, onRequireLogin: () -> Unit, depth: Int = 0, threadRootId: String? = commentId): Boolean {
+        if (!isLoggedIn()) {
+            onRequireLogin()
+            return false
         }
+        val current = _state.value
+        if (!commentsEnabled() || current.editing != null || current.sending) return false
+
+        val sendAddsMention = commentId != null && replyPlan(commentId, authorName, depth, threadRootId ?: commentId).mentionOf != null
+        val own = authorName.equals((sessionManager.state.value as? SessionState.LoggedIn)?.username, ignoreCase = true)
+        val named = Regex("(?<![\\p{L}\\p{N}_])@" + Regex.escape(authorName) + "(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE).containsMatchIn(current.draft)
+        val mention = !own && !named && !(sendAddsMention && current.draft.isNotBlank())
+        val quoted = QuoteReply.draftWith(current.draft, authorName, selected, mention = mention, limit = MAX_LENGTH) ?: return false
+        val target = commentId?.let { replyTargetFor(it, authorName, depth, threadRootId ?: it) }
+
+        if (commentId == null) clearSavedReply()
+        savedState[KEY_DRAFT] = quoted.text.take(MAX_SAVED_DRAFT)
+        savedState[KEY_SELECTION_START] = quoted.caret
+        savedState[KEY_SELECTION_END] = quoted.caret
+        persist?.save(commentDraftKey(slug), quoted.text)
+        _state.update {
+            it.copy(
+                draft = quoted.text,
+                replyTo = if (commentId == null) null else target ?: it.replyTo,
+                editProblem = null,
+                draftLoads = it.draftLoads + 1,
+                focusRequests = it.focusRequests + 1,
+            )
+        }
+        return true
     }
 
     fun clearReply() {

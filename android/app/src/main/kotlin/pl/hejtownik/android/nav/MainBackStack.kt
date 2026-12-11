@@ -11,9 +11,9 @@ object MainBackStack {
         if (destination != root) backStack.add(destination)
     }
 
-    fun openPost(backStack: MutableList<NavKey>, slug: String, fromNotification: Boolean = false): Boolean {
+    fun openPost(backStack: MutableList<NavKey>, slug: String, fromNotification: Boolean = false, commentUuid: String? = null): Boolean {
         if ((backStack.lastOrNull() as? PostDetail)?.slug == slug) return false
-        backStack.add(PostDetail(slug, fromNotification))
+        backStack.add(PostDetail(slug, fromNotification, commentUuid?.takeIf { it.isNotBlank() }))
         return true
     }
 
@@ -183,9 +183,21 @@ object MainBackStack {
         return true
     }
 
+    fun openTinder(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == TinderPage) return false
+        backStack.add(TinderPage)
+        return true
+    }
+
     fun openCompose(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ComposePost) return false
         backStack.add(ComposePost)
+        return true
+    }
+
+    fun openEditPost(backStack: MutableList<NavKey>, slug: String): Boolean {
+        if (slug.isBlank() || (backStack.lastOrNull() as? EditPost)?.slug == slug) return false
+        backStack.add(EditPost(slug))
         return true
     }
 

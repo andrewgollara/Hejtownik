@@ -3,7 +3,9 @@ package pl.hejtownik.android.media
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
+import pl.hejtownik.core.link.EmbedProvider
 
 @Stable
 class MediaPlayback {
@@ -12,6 +14,18 @@ class MediaPlayback {
         private set
 
     private val resumes = HashMap<String, Resume>()
+
+    private val confirmed = mutableStateMapOf<EmbedProvider, Int>()
+
+    fun isConfirmed(provider: EmbedProvider): Boolean = confirmed[provider] == EmbedConsentEpoch.current()
+
+    fun confirm(provider: EmbedProvider) {
+        confirmed[provider] = EmbedConsentEpoch.current()
+    }
+
+    fun forgetConfirmations() {
+        confirmed.clear()
+    }
 
     fun isActive(id: String): Boolean = activeId == id
 
@@ -37,6 +51,16 @@ class MediaPlayback {
     }
 
     fun resumeOf(id: String): Resume = resumes[id] ?: Resume(0L, true)
+}
+
+object EmbedConsentEpoch {
+    private val epoch = java.util.concurrent.atomic.AtomicInteger()
+
+    fun current(): Int = epoch.get()
+
+    fun bump() {
+        epoch.incrementAndGet()
+    }
 }
 
 data class Resume(val positionMs: Long, val playWhenReady: Boolean)

@@ -504,6 +504,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun choosingTheEmbedPolicyVoidsTheConsentsOfEveryScreen() = runTest(dispatcher) {
+        val vm = viewModel(guestSession(dispatcher))
+        advanceUntilIdle()
+        val playback = pl.hejtownik.android.media.MediaPlayback()
+        playback.confirm(pl.hejtownik.core.link.EmbedProvider.YouTube)
+        vm.setEmbedPolicy(EmbedPolicy.Never)
+        advanceUntilIdle()
+        vm.setEmbedPolicy(EmbedPolicy.Ask)
+        advanceUntilIdle()
+        assertEquals(EmbedPolicy.Ask, local.settings.value.embedPolicy)
+        assertEquals(false, playback.isConfirmed(pl.hejtownik.core.link.EmbedProvider.YouTube), "Ask, Never, Ask asks again")
+    }
+
+    @Test
     fun theAnimationChoicesAreLocalAndSendNothingToTheAccount() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
         advanceUntilIdle()

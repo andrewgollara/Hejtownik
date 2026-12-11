@@ -24,6 +24,7 @@ class MessagingSettingsTextsTest {
         assertTrue(TextModeChoices.size <= SegmentedMaxOptions, "three segments fit; a fourth mode needs another control")
         assertEquals(3, TextModeChoices.map { it.labelRes }.toSet().size)
         assertEquals(3, TextModeChoices.map { it.lineRes }.toSet().size)
+        assertEquals(3, TextModeChoices.map { it.captionRes }.toSet().size)
         assertEquals(MessageTextMode.entries.toSet(), TextModeChoices.toSet(), "no mode is left off the screen")
     }
 
@@ -54,12 +55,12 @@ class MessagingSettingsTextsTest {
     fun theTextModeIsNeverWrappedInADimmedRowAndOnlyTheMessagesSwitchSaysWhyItIsOff() {
         val textMode = group.substringAfter("// --- Treść w powiadomieniu").substringBefore("// --- Dymki")
         assertFalse("Dependent(" in textMode, "the text mode stays open before any consent")
-        assertEquals(1, Regex("""MessagingAccess\.NoAccess -> R\.string\.messages_problem_no_access""").findAll(group).count(), "only the messages switch says why a refused account is off")
+        assertEquals(1, Regex("""MessagingAccess\.NoAccess -> R\.string\.messages_problem_no_access""").findAll(group).count(), "only the messages switch says why a refused account is off (backlog 72)")
         val repliesRow = group.substringAfter("settings_messages_replies)").substringBefore("settings_messages_followed")
         assertFalse("NoAccess" in repliesRow || "unchecked" in repliesRow, "the replies row never talks about the messages verdict: $repliesRow")
-        assertTrue("settings_messages_unchecked_hint" in group)
-        val hint = text("settings_messages_unchecked_hint")
-        assertTrue("Sprawdź teraz" in hint, hint)
+        assertTrue("settings_messages_unchecked_hint" in group && "settings_messages_unchecked_note" in group)
+        val note = text("settings_messages_unchecked_note")
+        assertTrue("Sprawdź teraz" in note, note)
         assertTrue("co najmniej" in text("settings_messages_check_unread_many"))
     }
 
@@ -88,8 +89,8 @@ class MessagingSettingsTextsTest {
     fun everyIntervalHasANameAndTheNoteIsHonestAboutTheDelay() {
         assertEquals(PollInterval.entries.size, PollInterval.entries.map { it.labelRes }.toSet().size)
         assertEquals(listOf(15, 30, 60, 120), PollInterval.entries.map { it.minutes })
-        assertTrue("15 minut" in text("settings_messages_interval_hint"), "the minimum is stated")
-        assertTrue("baterii" in text("settings_messages_interval_hint"), "the battery cost is stated")
+        assertTrue("15 minut" in text("settings_messages_interval_row_note"), "the minimum is stated")
+        assertTrue("baterii" in text("settings_messages_interval_row_note"), "the battery cost is stated")
         assertTrue("później" in text("settings_messages_interval_note"), "the delay is stated")
         assertTrue(R.string.settings_messages_interval_15 != 0)
     }

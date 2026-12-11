@@ -21,6 +21,14 @@ internal val MessageTextMode.lineRes: Int
         MessageTextMode.Never -> R.string.settings_messages_text_never_line
     }
 
+@get:StringRes
+internal val MessageTextMode.captionRes: Int
+    get() = when (this) {
+        MessageTextMode.Always -> R.string.settings_messages_text_always_hint
+        MessageTextMode.HiddenOnLockScreen -> R.string.settings_messages_text_hidden_hint
+        MessageTextMode.Never -> R.string.settings_messages_text_never_hint
+    }
+
 internal val TextModeChoices: List<MessageTextMode> = listOf(MessageTextMode.Always, MessageTextMode.HiddenOnLockScreen, MessageTextMode.Never)
 
 @get:StringRes

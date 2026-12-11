@@ -18,6 +18,10 @@ fun commentDraftKey(slug: String): String = "comment:$slug"
 
 const val POST_DRAFT_KEY: String = "post"
 
+fun postEditDraftKey(slug: String): String = "post-edit:$slug"
+
+fun postEditTitleKey(slug: String): String = "post-edit-title:$slug"
+
 class PreferencesDraftPersistence(context: Context) : DraftPersistence {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 

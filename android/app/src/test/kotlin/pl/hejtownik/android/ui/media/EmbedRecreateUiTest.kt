@@ -100,4 +100,41 @@ class EmbedRecreateUiTest {
         compose.onAllNodes(card).assertCountEquals(0)
         compose.onNode(player).assertIsDisplayed()
     }
+
+    @Test
+    fun aRotationWhileAVideoPlaysUnderAskKeepsThePlayerAndDoesNotAskAgain() {
+        compose.activityRule.scenario.onActivity { it.showMedia(EmbedPolicy.Ask) }
+        compose.onNode(card).performClick()
+        compose.onAllNodesWithText("Odtwórz")[0].performClick()
+        compose.waitForIdle()
+        compose.onNode(player).assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { it.showMedia(EmbedPolicy.Ask) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText("Odtwórz").assertCountEquals(0)
+        compose.onAllNodes(card).assertCountEquals(0)
+        compose.onNode(player).assertIsDisplayed()
+    }
+
+    @Test
+    fun theAppLeavingTheForegroundEndsThePlaybackAndTheConsentSoItAsksAgain() {
+        compose.activityRule.scenario.onActivity { it.showMedia(EmbedPolicy.Ask) }
+        compose.onNode(card).performClick()
+        compose.onAllNodesWithText("Odtwórz")[0].performClick()
+        compose.waitForIdle()
+        compose.onNode(player).assertIsDisplayed()
+
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNode(player).assertDoesNotExist()
+        compose.onNode(card).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Odtwórz").assertCountEquals(1)
+        compose.onNode(player).assertDoesNotExist()
+    }
 }

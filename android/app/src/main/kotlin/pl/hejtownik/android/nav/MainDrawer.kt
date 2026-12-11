@@ -16,6 +16,8 @@ sealed interface DrawerTarget {
 
     data object Videos : DrawerTarget
 
+    data object Tinder : DrawerTarget
+
     data object UsersDirectory : DrawerTarget
 
     data object Communities : DrawerTarget
@@ -49,7 +51,7 @@ data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.U
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder }
 
 enum class DrawerBadge { Notifications, Messages }
 
@@ -100,8 +102,17 @@ val moderationDrawerSection: DrawerSection = DrawerSection(
     listOf(DrawerEntry(DrawerTarget.Reports, R.string.drawer_reports, DrawerIcon.Reports)),
 )
 
-fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false): List<DrawerSection> =
-    drawerSections + listOfNotNull(if (gift) giftDrawerSection else null, if (moderator) moderationDrawerSection else null)
+fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false, tinder: Boolean = false): List<DrawerSection> =
+    (if (tinder) drawerSections.map(::withTinderEntry) else drawerSections) +
+        listOfNotNull(if (gift) giftDrawerSection else null, if (moderator) moderationDrawerSection else null)
+
+private val tinderDrawerEntry = DrawerEntry(DrawerTarget.Tinder, R.string.drawer_tinder, DrawerIcon.Tinder)
+
+private fun withTinderEntry(section: DrawerSection): DrawerSection {
+    val at = section.entries.indexOfFirst { it.target == DrawerTarget.Videos }
+    if (at < 0) return section
+    return section.copy(entries = section.entries.take(at + 1) + tinderDrawerEntry + section.entries.drop(at + 1))
+}
 
 val giftDrawerSection: DrawerSection = DrawerSection(
     R.string.drawer_section_gift,
@@ -129,6 +140,10 @@ object MainDrawer {
         }
         DrawerTarget.Videos -> {
             MainBackStack.openVideoFeed(backStack)
+            null
+        }
+        DrawerTarget.Tinder -> {
+            MainBackStack.openTinder(backStack)
             null
         }
         DrawerTarget.UsersDirectory -> {

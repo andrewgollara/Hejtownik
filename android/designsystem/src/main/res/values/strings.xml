@@ -26,6 +26,10 @@
     <string name="ds_back">Wróć</string>
     <string name="ds_share">Udostępnij</string>
     <string name="ds_close">Zamknij</string>
+
+    <string name="ds_info_note_label">Informacje: %1$s</string>
+    <string name="ds_info_note_open">Pokaż informacje</string>
+    <string name="ds_info_note_dismiss">Zamknij informacje</string>
     <string name="ds_save_media">Zapisz w galerii</string>
     <string name="ds_save_media_label">Zapisz</string>
     <string name="ds_saving">Zapisuję…</string>
@@ -100,6 +104,8 @@
     <string name="ds_reveal_described">Pokaż: %1$s</string>
     <string name="ds_refresh">Odśwież</string>
     <string name="ds_remove_tag">Usuń tag #%1$s</string>
+    <string name="ds_selection_quote">Cytuj</string>
+    <string name="ds_selection_quote_failed">Nie udało się zacytować zaznaczenia</string>
 
     <string name="ds_md_blockquote">Cytat</string>
     <string name="ds_md_code_block">Blok kodu</string>

@@ -1,7 +1,10 @@
 package pl.hejtownik.android.editor
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +20,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import pl.hejtownik.android.clock.uptimeMillis
+import pl.hejtownik.core.markup.Completion
+import pl.hejtownik.core.markup.CompletionKind
 import pl.hejtownik.core.markup.EditHistory
 import pl.hejtownik.core.markup.InlineMark
 import pl.hejtownik.core.markup.MarkupEdit
@@ -54,7 +59,7 @@ class MarkupEditorState(
             selection = TextRange(cleaned.caret)
             if (cleaned.truncated) pasteTruncated = true
         }
-    }
+    }.then(TypingHelpers)
 
     var pasteTruncated by mutableStateOf(false)
         private set
@@ -145,6 +150,17 @@ class MarkupEditorState(
         linkDialog = null
     }
 
+    fun complete(kind: CompletionKind, value: String): Boolean {
+        val s = snapshot()
+        if (s.start != s.end) return false
+        val word = Completion.at(s.text, s.start)?.takeIf { it.kind == kind } ?: return false
+        val edit = Completion.apply(s.text, word, value)
+        if (!edit.changed || edit.text.length > MarkupLimits.HARD_CAP) return false
+        notice = null
+        commit(edit)
+        return true
+    }
+
     fun undo() = history.undo()?.let { restore(it) }
 
     fun redo() = history.redo()?.let { restore(it) }
@@ -194,20 +210,31 @@ class MarkupEditorState(
 
     private fun write(edit: MarkupEdit) {
         textState.edit {
-            val old = asCharSequence().toString()
-            val new = edit.text
-            var p = 0
-            while (p < old.length && p < new.length && old[p] == new[p]) p++
-            if (p > 0 && p < old.length && old[p - 1].isHighSurrogate()) p--
-            var q = 0
-            while (q < old.length - p && q < new.length - p && old[old.length - 1 - q] == new[new.length - 1 - q]) q++
-            if (q > 0 && new[new.length - q].isLowSurrogate()) q--
-            replace(p, old.length - q, new.substring(p, new.length - q))
+            replaceChangedPart(edit.text)
             selection = TextRange(edit.start.coerceIn(0, length), edit.end.coerceIn(0, length))
         }
     }
 
     companion object {
+
+        @OptIn(ExperimentalFoundationApi::class)
+        internal val TypingHelpers: InputTransformation = InputTransformation {
+            if (changes.changeCount != 1) return@InputTransformation
+            val now = changes.getRange(0)
+            val before = changes.getOriginalRange(0)
+            val text = asCharSequence().toString()
+            val edit = when {
+                before.length == 0 && now.length == 1 && text[now.start] == '\n' && selection.collapsed && selection.start == now.end ->
+                    MarkupFormat.continueList(text, now.end)
+                before.length > 0 && now.length > 0 ->
+                    MarkupFormat.linkOnPaste(originalText.toString(), before.min, before.max, text.substring(now.start, now.end))
+                else -> null
+            }
+            if (edit != null && edit.text.length <= MarkupLimits.HARD_CAP) {
+                replaceChangedPart(edit.text)
+                selection = TextRange(edit.start, edit.end)
+            }
+        }
 
         internal fun cleanInput(raw: String, caretAt: Int): Cleaned? {
             if (!MarkupSanitizer.needsCleaning(raw)) return null
@@ -217,4 +244,15 @@ class MarkupEditorState(
             return Cleaned(clean, newCaret, truncated = raw.length > MarkupLimits.HARD_CAP)
         }
     }
+}
+
+internal fun TextFieldBuffer.replaceChangedPart(new: String) {
+    val old = asCharSequence().toString()
+    var p = 0
+    while (p < old.length && p < new.length && old[p] == new[p]) p++
+    if (p > 0 && p < old.length && old[p - 1].isHighSurrogate()) p--
+    var q = 0
+    while (q < old.length - p && q < new.length - p && old[old.length - 1 - q] == new[new.length - 1 - q]) q++
+    if (q > 0 && new[new.length - q].isLowSurrogate()) q--
+    replace(p, old.length - q, new.substring(p, new.length - q))
 }

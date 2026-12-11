@@ -318,7 +318,7 @@ class AppConfigGuardTest {
         val callers = mainSources.filter { Regex("""\.delete(Post|Comment)\(""").containsMatchIn(withoutComments(it.readText())) }.map { it.name }
         assertEquals(listOf("OwnContentActions.kt"), callers, "only OwnContentActions sends a delete of the viewer's own content")
         val source = withoutComments(writeSources.single { it.name == "OwnContentActions.kt" }.readText())
-        val confirm = source.substringAfter("fun confirmDelete(").substringBefore("// --- edit the post")
+        val confirm = source.substringAfter("fun confirmDelete(").substringBefore("private sealed interface Outcome")
         assertTrue("val target = current.confirmDelete ?: return" in confirm, "nothing is sent unless a question is pending")
         assertTrue("if (current.deleting) return" in confirm, "a delete in flight blocks a second one")
         val asking = source.substringAfter("fun askDelete(").substringBefore("fun cancelDelete")
@@ -326,10 +326,16 @@ class AppConfigGuardTest {
     }
 
     @Test
-    fun editsOfOwnContentAreSentOnlyByTheEditSheetAndTheCommentBar() {
+    fun editsOfOwnContentAreSentOnlyByThePostEditorAndTheCommentBar() {
         val callers = mainSources.filter { Regex("""\.edit(Post|Comment)\(""").containsMatchIn(withoutComments(it.readText())) }.map { it.name }.sorted()
-        assertEquals(listOf("CommentComposerViewModel.kt", "OwnContentActions.kt"), callers)
-        for (file in writeSources.filter { "owncontent" in it.invariantSeparatorsPath || it.name == "CommentComposerViewModel.kt" }) {
+        assertEquals(listOf("CommentComposerViewModel.kt", "ComposePostViewModel.kt"), callers)
+        val editor = withoutComments(writeSources.single { it.name == "ComposePostViewModel.kt" }.readText())
+        assertEquals(1, Regex("""\.editPost\(""").findAll(editor).count(), "the post editor sends its edit in one place, the one that follows the login check and the validation")
+        val publish = editor.substringAfter("fun publish(").substringBefore("private suspend fun uploadPictures")
+        val order = listOf("if (!isLoggedIn())", "canPublish", "validate(", "sendPost(").map { publish.indexOf(it) }
+        assertTrue(order.all { it >= 0 } && order == order.sorted(), "publish() checks the login, then canPublish, then the validation, then sends: $order")
+        assertEquals(2, Regex("""\bsendPost\(""").findAll(editor).count(), "sendPost (which holds the edit call) is defined once and called only from publish()")
+        for (file in writeSources.filter { "owncontent" in it.invariantSeparatorsPath || it.name == "CommentComposerViewModel.kt" || it.name == "ComposePostViewModel.kt" }) {
             val code = withoutComments(file.readText())
             assertFalse("refreshOn401" in code || "HttpMethod" in code, "${file.name}: the app layer sends nothing by itself, it only calls the repository")
         }

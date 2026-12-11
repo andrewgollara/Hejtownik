@@ -206,6 +206,93 @@ class PostRepositoryWriteTest {
     }
 
     @Test
+    fun aDiscussionWithAPollSendsItAsTitleAndOptionTitles() = runTest {
+        val h = apiOver(loggedIn()) { created() }
+        val poll = NewPoll(title = "  Kawa czy herbata?  ", options = listOf("Kawa", " Herbata ", "Woda"))
+
+        val result = HejtoPostRepository(h.api).createPost(NewPost.Discussion(community = "hydepark", content = "Pytanie", poll = poll))
+
+        assertEquals(ApiResult.Ok(Unit), result)
+        assertEquals(
+            json(
+                """{"type":"discussion","content":"Pytanie","community":"hydepark","tags":[],"images":[],"nsfw":false,"poll":{"title":"Kawa czy herbata?","options":[{"title":"Kawa"},{"title":"Herbata"},{"title":"Woda"}]}}""",
+            ),
+            h.requests.single().bodyJson(),
+        )
+    }
+
+    @Test
+    fun aPostWithoutAPollHasNoPollField() = runTest {
+        val h = apiOver(loggedIn()) { created() }
+        HejtoPostRepository(h.api).createPost(NewPost.Discussion(community = "hydepark", content = "x"))
+        assertEquals(null, h.requests.single().bodyJson().jsonObject["poll"])
+    }
+
+    @Test
+    fun aPollThatCannotBeSentIsNeverSentAndNamesThePollField() = runTest {
+        val bad = listOf(
+            NewPoll("", listOf("a", "b")),
+            NewPoll("q", listOf("a")),
+            NewPoll("q", listOf("a", " ")),
+            NewPoll("q", List(11) { "o$it" }),
+            NewPoll("q", listOf("a", "A")),
+            NewPoll("x".repeat(192), listOf("a", "b")),
+            NewPoll("q", listOf("a", "b".repeat(192))),
+        )
+        for (poll in bad) {
+            val h = apiOver(loggedIn()) { created() }
+            val error = assertIs<ApiResult.Err>(HejtoPostRepository(h.api).createPost(NewPost.Discussion("hydepark", "x", poll = poll))).error
+            assertEquals(setOf("poll"), assertIs<ApiError.Validation>(error).fields.keys, "$poll")
+            assertEquals(0, h.requests.size, "$poll")
+        }
+    }
+
+    @Test
+    fun theLimitsOfAPollAreAcceptedAtTheirEdges() {
+        assertEquals(null, NewPoll("x".repeat(191), listOf("a".repeat(191), "b")).problem())
+        assertEquals(null, NewPoll("q", List(10) { "o$it" }).problem())
+        assertEquals(PollProblem.TooFewOptions, NewPoll("q", listOf("a")).problem())
+        assertEquals(PollProblem.OptionsRepeat, NewPoll("q", listOf("a", " a ")).problem())
+    }
+
+    @Test
+    fun theTextsOfAPollAreCleanedInOnePlaceForTheChecksAndTheBody() = runTest {
+        assertEquals(PollProblem.OptionEmpty, NewPoll("q", listOf("a", "\u200B")).problem())
+        assertEquals(PollProblem.OptionEmpty, NewPoll("q", listOf("a", " \u202E\u0007\r ")).problem())
+        assertEquals(PollProblem.OptionsRepeat, NewPoll("q", listOf("a", "a\u200B")).problem())
+        assertEquals(PollProblem.OptionsRepeat, NewPoll("q", listOf("a", "A\u2060")).problem())
+        assertEquals(PollProblem.QuestionEmpty, NewPoll("\uFEFF\u200B", listOf("a", "b")).problem())
+        assertEquals(null, NewPoll("q", listOf("a".repeat(190) + "\u200B\u200B", "b")).problem(), "invisible characters do not count towards the limit")
+        assertEquals("ab c", NewPoll.cleanText("\u202Ea\u200Bb\r\nc\u0000"))
+        assertEquals("a b", NewPoll.cleanText("a\tb"))
+
+        val h = apiOver(loggedIn()) { created() }
+        val dirty = NewPoll(title = "\u202E Kawa\u200B czy\r herbata?\u0007 ", options = listOf("Ka\u200Bwa", " \u2066Herbata\u2069", "Wo\u0000da"))
+        HejtoPostRepository(h.api).createPost(NewPost.Discussion(community = "hydepark", content = "x", poll = dirty))
+        assertEquals(
+            json(
+                """{"type":"discussion","content":"x","community":"hydepark","tags":[],"images":[],"nsfw":false,"poll":{"title":"Kawa czy  herbata?","options":[{"title":"Kawa"},{"title":"Herbata"},{"title":"Woda"}]}}""",
+            ),
+            h.requests.single().bodyJson(),
+        )
+    }
+
+    @Test
+    fun aPollTextIsNeverCutInsideASurrogatePair() {
+        val pair = "\uD83D\uDE00"
+        assertEquals("a", NewPoll.cut("a$pair", 2))
+        assertEquals("a$pair", NewPoll.cut("a$pair", 3))
+        assertEquals("abc", NewPoll.cut("abc", 5))
+    }
+
+    @Test
+    fun anEditNeverSendsAPoll() = runTest {
+        val h = apiOver(loggedIn()) { respond("", HttpStatusCode.NoContent) }
+        HejtoPostRepository(h.api).editPost("moj-wpis", NewPost.Discussion("hydepark", "x", poll = NewPoll("q", listOf("a", "b"))))
+        assertEquals(null, h.requests.single().bodyJson().jsonObject["poll"])
+    }
+
+    @Test
     fun aLinkPostSendsTitleLinkAndDescriptionAsContent() = runTest {
         val h = apiOver(loggedIn()) { created() }
 

@@ -14,12 +14,15 @@ sealed interface LoreBlock {
 
     data class Callout(val markdown: String) : LoreBlock
 
+    data class Note(val text: String) : LoreBlock
+
     data class Source(val text: String) : LoreBlock
 
     data class Sources(val text: String) : LoreBlock
 }
 
 private const val CalloutLabel = "**Ciekawostka:**"
+private const val NoteLabel = "**Informacja:**"
 private const val SourceLabel = "Źródło:"
 private const val SourcesLabel = "Źródła"
 
@@ -34,17 +37,22 @@ fun parseLoreGuide(text: String): List<LoreBlock> =
                 block.startsWith("## ") -> LoreBlock.Category(block.removePrefix("## ").trim())
                 block.startsWith("# ") -> LoreBlock.Title(block.removePrefix("# ").trim())
                 block.startsWith(CalloutLabel) -> LoreBlock.Callout(block.removePrefix(CalloutLabel).trim())
+                block.startsWith(NoteLabel) -> LoreBlock.Note(block.removePrefix(NoteLabel).trim())
                 block.startsWith(SourceLabel) -> LoreBlock.Source(block)
                 block.startsWith(SourcesLabel) -> LoreBlock.Sources(block)
                 else -> LoreBlock.Body(block)
             }
         }
 
-data class LoreEntry(val title: String, val blocks: List<LoreBlock>) {
+data class LoreEntry(val title: String, val blocks: List<LoreBlock>, val note: String? = null) {
 
     internal val searchWords: Set<String> by lazy {
         val text = buildString {
             append(title)
+            note?.let {
+                append('\n')
+                append(it)
+            }
             for (block in blocks) {
                 append('\n')
                 append(
@@ -76,6 +84,7 @@ data class LoreLibrary(
     val intro: List<LoreBlock>,
     val categories: List<LoreCategory>,
     val closing: LoreBlock.Sources?,
+    val introNote: String? = null,
 ) {
 
     fun search(query: String): List<LoreCategory> {
@@ -106,17 +115,20 @@ internal fun stemOf(word: String): String = if (word.length <= 4) word else word
 fun buildLoreLibrary(blocks: List<LoreBlock>): LoreLibrary {
     var title = ""
     val intro = mutableListOf<LoreBlock>()
+    var introNote: String? = null
     val categories = mutableListOf<LoreCategory>()
     var closing: LoreBlock.Sources? = null
     var categoryName: String? = null
     var entries = mutableListOf<LoreEntry>()
     var entryTitle: String? = null
     var entryBlocks = mutableListOf<LoreBlock>()
+    var entryNote: String? = null
 
     fun closeEntry() {
-        entryTitle?.let { entries += LoreEntry(it, entryBlocks.toList()) }
+        entryTitle?.let { entries += LoreEntry(it, entryBlocks.toList(), entryNote) }
         entryTitle = null
         entryBlocks = mutableListOf()
+        entryNote = null
     }
 
     fun closeCategory() {
@@ -141,6 +153,11 @@ fun buildLoreLibrary(blocks: List<LoreBlock>): LoreLibrary {
                 closeCategory()
                 closing = block
             }
+            is LoreBlock.Note -> when {
+                entryTitle != null -> entryNote = block.text
+                categoryName == null -> introNote = block.text
+
+            }
             else -> when {
                 entryTitle != null -> entryBlocks += block
                 categoryName == null -> intro += block
@@ -149,5 +166,5 @@ fun buildLoreLibrary(blocks: List<LoreBlock>): LoreLibrary {
         }
     }
     closeCategory()
-    return LoreLibrary(title, intro, categories, closing)
+    return LoreLibrary(title, intro, categories, closing, introNote)
 }

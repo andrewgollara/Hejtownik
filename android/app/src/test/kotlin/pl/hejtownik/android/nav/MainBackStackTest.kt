@@ -452,4 +452,23 @@ class MainBackStackTest {
     fun theComposerIsNotATab() {
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(stack(MainDestination.Feed, ComposePost)))
     }
+
+    @Test
+    fun openingTheEditorPushesItOnThePostScreenAndHidesTheShellChrome() {
+        val s = stack(MainDestination.Feed, PostDetail("moj"))
+        assertTrue(MainBackStack.openEditPost(s, "moj"))
+        assertEquals(listOf<NavKey>(MainDestination.Feed, PostDetail("moj"), EditPost("moj")), s)
+        assertFalse(MainBackStack.showsShellChrome(s))
+        s.removeLastOrNull()
+        assertEquals(PostDetail("moj"), s.last(), "a save or a cancel goes back to the post")
+    }
+
+    @Test
+    fun openingTheEditorTwiceOrWithoutASlugIsNothing() {
+        val s = stack(MainDestination.Feed, PostDetail("moj"))
+        MainBackStack.openEditPost(s, "moj")
+        assertFalse(MainBackStack.openEditPost(s, "moj"))
+        assertFalse(MainBackStack.openEditPost(s, " "))
+        assertEquals(3, s.size)
+    }
 }

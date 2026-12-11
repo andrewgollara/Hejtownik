@@ -3,6 +3,9 @@ package pl.hejtownik.android.newpost
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.interact.FailureReason
+import pl.hejtownik.android.owncontent.EditProblem
+import pl.hejtownik.core.repo.NewPoll
+import pl.hejtownik.core.repo.PollProblem
 import pl.hejtownik.designsystem.text.CharacterBudget
 
 enum class PostKind(val wire: String, val stored: String) {
@@ -17,7 +20,7 @@ enum class PostKind(val wire: String, val stored: String) {
     }
 }
 
-enum class ComposeField { Community, Title, Link, Text, Images }
+enum class ComposeField { Community, Title, Link, Text, Images, Poll }
 
 sealed interface FieldProblem {
 
@@ -33,10 +36,20 @@ sealed interface FieldProblem {
 
     data object CommunityNotFound : FieldProblem
 
+    data class PollInvalid(val problem: PollProblem) : FieldProblem
+
     data class Server(val detail: String) : FieldProblem
 }
 
-enum class Phase { Editing, Publishing }
+data class PollDraft(val question: String = "", val options: List<String> = listOf("", "")) {
+    val isBlank: Boolean get() = question.isBlank() && options.all { it.isBlank() }
+
+    fun toNewPoll(): NewPoll = NewPoll(question, options)
+}
+
+enum class Phase { Editing, Publishing, Loading }
+
+data class EditBaseline(val text: String, val title: String, val nsfw: Boolean, val imageIds: List<Int>)
 
 enum class UploadFailure {
 
@@ -115,17 +128,30 @@ data class ComposePostUiState(
     val confirmingDiscard: Boolean = false,
 
     val tagSuggestions: List<String> = emptyList(),
+    val editSlug: String? = null,
+    val baseline: EditBaseline? = null,
+    val loadProblem: EditProblem? = null,
+
+    val poll: PollDraft? = null,
 ) {
+    val isEdit: Boolean get() = editSlug != null
+
+    val offersPoll: Boolean get() = kind == PostKind.Discussion && editSlug == null
+
     val budget: CharacterBudget get() = CharacterBudget.of(text, ComposePostViewModel.MAX_LENGTH)
 
-    val hasDraft: Boolean get() = text.isNotBlank() || title.isNotBlank() || link.isNotBlank() || images.isNotEmpty()
+    val hasDraft: Boolean
+        get() = if (editSlug != null) differsFromBaseline else text.isNotBlank() || title.isNotBlank() || link.isNotBlank() || images.isNotEmpty() || poll?.isBlank == false
+
+    private val differsFromBaseline: Boolean
+        get() = baseline?.let { it.text != text || it.title != title || it.nsfw != nsfw || it.imageIds != images.map(AttachedImage::id) } ?: false
 
     val maxImages: Int get() = kind.maxImages
 
     val canAttachMore: Boolean get() = images.size < maxImages
 
     val canPublish: Boolean
-        get() = phase == Phase.Editing && !budget.isOver && when (kind) {
+        get() = phase == Phase.Editing && !budget.isOver && (editSlug == null || differsFromBaseline) && when (kind) {
             PostKind.Discussion -> budget.length > 0
             PostKind.Link -> text.isNotBlank() || title.isNotBlank() || link.isNotBlank()
         }

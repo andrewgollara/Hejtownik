@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,8 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +33,7 @@ import pl.hejtownik.android.memorial.MemorialTexts
 import pl.hejtownik.android.profile.ProfileHeaderState
 import pl.hejtownik.android.profile.ProfileTarget
 import pl.hejtownik.android.profile.ProfileUiState
+import pl.hejtownik.android.profile.ProfileView
 import pl.hejtownik.android.profile.ProfileViewModel
 import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.ui.ShellSnackbarHost
@@ -43,6 +45,9 @@ import pl.hejtownik.android.ui.feed.PostListSection
 import pl.hejtownik.android.ui.useractions.NoteEditorSheet
 import pl.hejtownik.android.ui.useractions.ReportHost
 import pl.hejtownik.android.useractions.ReportViewModel
+import pl.hejtownik.core.auth.SessionManager
+import pl.hejtownik.core.auth.SessionState
+import pl.hejtownik.core.repo.ProfileOrder
 import pl.hejtownik.core.repo.ReportTarget
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoNavBarDefaults
@@ -62,6 +67,7 @@ fun UserProfileScreen(
     localSettings: LocalSettingsStore = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val signedIn = rememberSignedIn()
     val memorialTexts = localSettings.settings.collectAsStateWithLifecycle().value.elite.texts
 
     val userActions = remember(viewModel, reportViewModel, username, onRequireLogin, onWriteMessage) {
@@ -81,6 +87,7 @@ fun UserProfileScreen(
                 state = state,
                 navigation = navigation,
                 actions = viewModel.postActions(onRequireLogin),
+                views = viewModel.viewActions(signedIn, onRequireLogin),
                 onFollowToggle = { wants -> viewModel.toggleFollow(wants, onRequireLogin) },
                 onBlockToggle = { wants -> viewModel.toggleBlock(wants, onRequireLogin) },
                 onBack = onBack,
@@ -126,12 +133,14 @@ fun OwnProfileContent(
     localSettings: LocalSettingsStore = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val signedIn = rememberSignedIn()
     val memorialTexts = localSettings.settings.collectAsStateWithLifecycle().value.elite.texts
     var askingToLogOut by rememberSaveable { mutableStateOf(false) }
     ProfileContent(
         state = state,
         navigation = navigation,
         actions = viewModel.postActions(onRequireLogin),
+        views = viewModel.viewActions(signedIn, onRequireLogin),
         onFollowToggle = {},
         onBlockToggle = {},
         onBack = {},
@@ -151,6 +160,10 @@ fun OwnProfileContent(
     }
 }
 
+@Composable
+private fun rememberSignedIn(): Boolean =
+    koinInject<SessionManager>().state.collectAsStateWithLifecycle().value is SessionState.LoggedIn
+
 private fun ProfileViewModel.postActions(onRequireLogin: () -> Unit) = PostListActions(
     onLikeToggle = { slug, wants -> toggleLike(slug, wants, onRequireLogin) },
     onFavoriteToggle = { slug, wants -> toggleFavorite(slug, wants, onRequireLogin) },
@@ -162,6 +175,21 @@ private fun ProfileViewModel.postActions(onRequireLogin: () -> Unit) = PostListA
     onResume = ::relabel,
 )
 
+class ProfileViewActions(
+    val onViewChange: (ProfileView) -> Unit = {},
+    val onOrderChange: (ProfileOrder) -> Unit = {},
+    val onCommentLikeToggle: (commentId: String, wantsLiked: Boolean) -> Unit = { _, _ -> },
+
+    val signedIn: Boolean = true,
+)
+
+private fun ProfileViewModel.viewActions(signedIn: Boolean, onRequireLogin: () -> Unit) = ProfileViewActions(
+    onViewChange = ::selectView,
+    onOrderChange = ::selectOrder,
+    onCommentLikeToggle = { id, wants -> toggleCommentLike(id, wants, onRequireLogin) },
+    signedIn = signedIn,
+)
+
 @Composable
 fun ProfileContent(
     state: ProfileUiState,
@@ -171,6 +199,7 @@ fun ProfileContent(
     onBlockToggle: (wantsBlocked: Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    views: ProfileViewActions = ProfileViewActions(),
     onLogoutClick: (() -> Unit)? = null,
     onOpenSavedPosts: (() -> Unit)? = null,
     bottomPadding: Dp = HejtoNavBarDefaults.ContentBottomPadding,
@@ -190,42 +219,55 @@ fun ProfileContent(
         }
         is ProfileHeaderState.Content -> {
             val deleted = header.profile.isDeleted
+            val headerRows: LazyListScope.() -> Unit = {
+                item(key = "#profile", contentType = "profile") {
+                    ProfileHeader(
+                        profile = header.profile,
+                        relation = state.relation,
+                        isOwn = state.isOwn,
+                        onFollowToggle = onFollowToggle,
+                        onBlockToggle = onBlockToggle,
+                        onLogoutClick = onLogoutClick,
+                        onOpenSavedPosts = onOpenSavedPosts,
+                        userActions = userActions,
+                        modifier = if (deleted) Modifier.obituaryLook() else Modifier,
+                    )
+                }
+                item(key = "#views", contentType = "views") {
+                    ProfileViewSwitch(
+                        view = state.view,
+                        order = state.order,
+                        onViewChange = views.onViewChange,
+                        onOrderChange = views.onOrderChange,
+                        modifier = Modifier.padding(vertical = HejtoSpacing.s),
+                    )
+                }
+            }
+            val emptyText: @Composable () -> Unit = {
+                Text(
+                    text = stringResource(emptyTextOf(state.view, state.isOwn)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.xxl, vertical = HejtoSpacing.xl),
+                )
+            }
+
+            val listState = key(state.view) { rememberLazyListState() }
             val list: @Composable (Modifier) -> Unit = { listModifier ->
+                val comments = state.view == ProfileView.Comments
                 PostListSection(
-                    list = state.list,
+                    list = if (comments) state.comments.asListState() else state.shownList,
                     navigation = navigation,
                     actions = actions,
                     modifier = listModifier,
+                    listState = listState,
                     bottomPadding = bottomPadding,
-                    header = {
-                        item(key = "#profile", contentType = "profile") {
-                            ProfileHeader(
-                                profile = header.profile,
-                                relation = state.relation,
-                                isOwn = state.isOwn,
-                                onFollowToggle = onFollowToggle,
-                                onBlockToggle = onBlockToggle,
-                                onLogoutClick = onLogoutClick,
-                                onOpenSavedPosts = onOpenSavedPosts,
-                                userActions = userActions,
-                                modifier = if (deleted) Modifier.obituaryLook() else Modifier,
-                            )
-                        }
-                        item(key = "#posts-heading", contentType = "heading") {
-                            Text(
-                                text = stringResource(R.string.profile_posts_heading),
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.padding(horizontal = HejtoSpacing.screenMargin, vertical = HejtoSpacing.m).semantics { heading() },
-                            )
-                        }
-                    },
-                    empty = {
-                        Text(
-                            text = stringResource(if (state.isOwn) R.string.profile_own_posts_empty else R.string.profile_posts_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.xxl, vertical = HejtoSpacing.xl),
-                        )
+                    header = headerRows,
+                    empty = emptyText,
+                    rows = if (comments) {
+                        { userCommentRows(state.comments, navigation, actions, views.onCommentLikeToggle, views.signedIn, emptyText) }
+                    } else {
+                        null
                     },
                 )
             }
@@ -240,6 +282,13 @@ fun ProfileContent(
             }
         }
     }
+}
+
+private fun emptyTextOf(view: ProfileView, own: Boolean): Int = when (view) {
+    ProfileView.Posts -> if (own) R.string.profile_own_posts_empty else R.string.profile_posts_empty
+    ProfileView.CommentedPosts -> if (own) R.string.profile_own_commented_empty else R.string.profile_commented_empty
+    ProfileView.LikedPosts -> if (own) R.string.profile_own_liked_empty else R.string.profile_liked_empty
+    ProfileView.Comments -> if (own) R.string.profile_own_comments_empty else R.string.profile_comments_empty
 }
 
 @PreviewLightDark

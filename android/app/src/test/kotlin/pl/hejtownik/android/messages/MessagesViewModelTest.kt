@@ -21,6 +21,7 @@ import pl.hejtownik.android.interact.SnackbarActionLabel
 import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.editor.KnownPeople
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
@@ -61,6 +62,7 @@ class MessagesViewModelTest {
     private val unread = UnreadMessagesStore()
     private val access = MessagingAccessStore(clock)
     private val blocked = BlockedUsersStore()
+    private val known = KnownPeople()
     private val snack = SnackbarController()
     private val viewer = ViewerStore().apply { set("kasia") }
     private val seenState = MemoryMessagingState(MessagingState(account = "kasia"))
@@ -77,6 +79,7 @@ class MessagesViewModelTest {
         clock = clock,
         zone = { ZoneId.of("Europe/Warsaw") },
         seen = MessageSeen(seenState),
+        knownPeople = known,
     )
 
     private val MessagesViewModel.current get() = state.value
@@ -217,6 +220,15 @@ class MessagesViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("anna_test", "celina_test"), vm.names())
         assertTrue(vm.current.rows.last().muted)
+    }
+
+    @Test
+    fun conversationPartnersAreRememberedForSuggestionsButNeverABlockedOne() = runTest(dispatcher) {
+        fill("anna_test", "bartek_test")
+        blocked.set("Bartek_Test", true)
+        viewModel(loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(listOf("anna_test"), known.matching("test", 10).map { it.name })
     }
 
     @Test

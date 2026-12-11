@@ -22,6 +22,12 @@ import pl.hejtownik.android.ComposeTestRules
 import pl.hejtownik.android.comment.CommentComposerUiState
 import pl.hejtownik.android.editor.MarkupPreview
 import pl.hejtownik.android.newpost.ComposePostUiState
+import pl.hejtownik.android.newpost.ComposeField
+import pl.hejtownik.android.newpost.FieldProblem
+import pl.hejtownik.android.newpost.PollDraft
+import pl.hejtownik.android.ui.newpost.PollActions
+import pl.hejtownik.android.ui.newpost.PollSection
+import pl.hejtownik.core.repo.PollProblem
 import pl.hejtownik.android.ui.newpost.ComposePostContent
 import pl.hejtownik.android.ui.detail.CommentBar
 import pl.hejtownik.designsystem.component.FormatAction
@@ -144,4 +150,25 @@ class EditorScreenshotTest {
             onKeepEditing = {},
         )
     }
+
+    @Composable
+    private fun PollForm(poll: PollDraft, problem: PollProblem? = null) {
+        val state = ComposePostUiState(
+            text = "Co pijecie rano?",
+            poll = poll,
+            fieldProblems = if (problem == null) emptyMap() else mapOf(ComposeField.Poll to FieldProblem.PollInvalid(problem)),
+        )
+        Column(Modifier.padding(HejtoSpacing.l)) { PollSection(state = state, actions = PollActions(onToggle = {}, onChange = {}), enabled = true) }
+    }
+
+    private val filledPoll = PollDraft("Kawa czy herbata?", listOf("Kawa", "Herbata", ""))
+
+    @Test
+    fun pollFormLight() = capture("editor-poll-form", ThemeMode.Light) { PollForm(filledPoll, PollProblem.OptionEmpty) }
+
+    @Test
+    fun pollFormDark() = capture("editor-poll-form", ThemeMode.Dark) { PollForm(filledPoll) }
+
+    @Test
+    fun pollFormLargeFont() = capture("editor-poll-form-font2", ThemeMode.Light, fontScale = 2f) { PollForm(filledPoll) }
 }

@@ -10,11 +10,15 @@ class ContentNavigation(
     val openProfile: (username: String) -> Unit,
     val openTag: (name: String) -> Unit,
 
+    val openComment: (slug: String, commentUuid: String) -> Unit = { slug, _ -> openPost(slug) },
+
     val openCommunity: (slug: String) -> Unit = {},
 
     val openReactions: (ReactionTarget) -> Unit = {},
 
     val openSummon: (pl.hejtownik.android.summon.SummonRequest) -> Unit = {},
+
+    val openEditPost: (slug: String) -> Unit = {},
 ) {
     companion object {
 

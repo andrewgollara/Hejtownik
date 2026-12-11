@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import pl.hejtownik.android.editor.rememberCompletionController
 import pl.hejtownik.android.R
 import pl.hejtownik.android.comment.CommentComposerViewModel
 import pl.hejtownik.android.ui.messages.rememberPickedPictures
@@ -76,9 +77,9 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.repo.ReportTarget
 import pl.hejtownik.android.moderation.ContentModerationViewModel
 import pl.hejtownik.designsystem.component.HejtoPoll
+import pl.hejtownik.designsystem.component.HejtoQuotableSelection
 import pl.hejtownik.android.owncontent.DeleteTarget
 import pl.hejtownik.android.ui.owncontent.DeleteOwnContentDialog
-import pl.hejtownik.android.ui.owncontent.EditPostDialog
 import pl.hejtownik.android.moderation.ModerationEffectTexts
 import pl.hejtownik.android.moderation.ModerationTarget
 import pl.hejtownik.android.ui.SecureWindowWhile
@@ -88,6 +89,7 @@ import pl.hejtownik.core.moderation.DecisionTarget
 import pl.hejtownik.core.moderation.ModerationFlowState
 import pl.hejtownik.designsystem.component.CommentUi
 import pl.hejtownik.android.detail.CommentsSection
+import pl.hejtownik.android.detail.FocusComment
 import pl.hejtownik.android.detail.SimilarPostsUiState
 import pl.hejtownik.android.detail.SimilarPostsViewModel
 import pl.hejtownik.android.detail.CommentAnchor
@@ -173,8 +175,15 @@ fun PostDetailScreen(
     onRequireLogin: () -> Unit,
     modifier: Modifier = Modifier,
     fromNotification: Boolean = false,
+    commentUuid: String? = null,
     viewModel: PostDetailViewModel = koinViewModel(
-        parameters = { if (fromNotification) parametersOf(slug, true) else parametersOf(slug) },
+        parameters = {
+            when {
+                commentUuid != null -> parametersOf(slug, FocusComment(commentUuid))
+                fromNotification -> parametersOf(slug, true)
+                else -> parametersOf(slug)
+            }
+        },
     ),
     composer: CommentComposerViewModel = koinViewModel(parameters = { parametersOf(slug) }),
     similarViewModel: SimilarPostsViewModel = koinViewModel(parameters = { parametersOf(slug) }),
@@ -186,6 +195,7 @@ fun PostDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composerState by composer.state.collectAsStateWithLifecycle()
+    val commentCompletion = rememberCompletionController()
     val pickedPictures = rememberPickedPictures()
     val openPicker = rememberCommentImagePicker(remaining = composerState.imageLimit - composerState.imageCount, onPicked = composer::addImages)
     val similar by similarViewModel.state.collectAsStateWithLifecycle()
@@ -202,12 +212,12 @@ fun PostDetailScreen(
     val isOwnPost = viewerName != null && post != null && viewerName.equals(post.authorName, ignoreCase = true)
     val ownCommentIds = remember(viewerName, state.comments.items) { ownCommentIdsOf(viewerName, state.comments.items) }
     var summonOpen by rememberSaveable(slug) { mutableStateOf(false) }
-    val reports = remember(reportViewModel, viewerName, loggedIn is SessionState.LoggedIn, slug, onRequireLogin, moderatorLevel, postTarget, commentTargets, isOwnPost, ownCommentIds, state.own) {
+    val reports = remember(reportViewModel, viewerName, loggedIn is SessionState.LoggedIn, slug, onRequireLogin, moderatorLevel, postTarget, commentTargets, isOwnPost, ownCommentIds, state.own, navigation) {
         DetailReportActions(
             onModeratePost = postTarget?.takeIf { moderationViewModel.offered(it) }?.let { t -> { moderationViewModel.open(t) } },
             onModeratableComments = commentTargets.filterValues { moderationViewModel.offered(it) }.keys,
             onModerateComment = if (commentTargets.values.any { moderationViewModel.offered(it) }) { id -> commentTargets[id]?.let(moderationViewModel::open) } else null,
-            onEditPost = if (isOwnPost && state.own.postEditable) ({ viewModel.own.startEditPost(onRequireLogin) }) else null,
+            onEditPost = if (isOwnPost && state.own.postEditable) ({ openPostEditor(loggedIn is SessionState.LoggedIn, slug, navigation, onRequireLogin) }) else null,
             onDeletePost = if (isOwnPost) ({ viewModel.own.askDelete(DeleteTarget.ThePost, onRequireLogin) }) else null,
             ownComments = ownCommentIds,
             editableOwnComments = ownCommentIds.filterTo(HashSet()) { it in state.own.editableComments },
@@ -245,12 +255,23 @@ fun PostDetailScreen(
                 onPickImages = openPicker,
                 onRemoveImage = composer::removeImage,
                 onRemoveKeptImage = composer::removeKeptImage,
+                completion = commentCompletion,
             )
         },
         onReply = { commentId, authorName ->
 
             val place = commentPlaceIn(state.comments.items, commentId)
             if (place != null) composer.reply(commentId, authorName, onRequireLogin, depth = place.depth, threadRootId = place.rootId)
+        },
+        onQuote = { commentId, authorName, text ->
+
+            if (commentId == null) {
+                composer.quote(text, authorName, commentId = null, onRequireLogin = onRequireLogin)
+            } else {
+                commentPlaceIn(state.comments.items, commentId)?.let { place ->
+                    composer.quote(text, authorName, commentId = commentId, onRequireLogin = onRequireLogin, depth = place.depth, threadRootId = place.rootId)
+                }
+            }
         },
         onScrollHandled = viewModel::scrollHandled,
         onAnchorHandled = viewModel::anchorHandled,
@@ -284,15 +305,6 @@ fun PostDetailScreen(
             deleting = state.own.deleting,
             onConfirm = { viewModel.own.confirmDelete(onRequireLogin = onRequireLogin) },
             onCancel = viewModel.own::cancelDelete,
-        )
-    }
-    state.own.postEdit?.let { edit ->
-        EditPostDialog(
-            edit = edit,
-            onTitleChange = viewModel.own::onEditTitle,
-            onTextChange = viewModel.own::onEditText,
-            onSave = { viewModel.own.saveEdit(onRequireLogin) },
-            onCancel = viewModel.own::cancelEdit,
         )
     }
     val moderationStep by moderationViewModel.step.collectAsStateWithLifecycle()
@@ -393,6 +405,8 @@ fun PostDetailContent(
     modifier: Modifier = Modifier,
     onAnchorHandled: (anchorId: Int) -> Unit = {},
     onPollVote: (option: Int) -> Unit = {},
+
+    onQuote: ((commentId: String?, authorName: String, text: String) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     reports: DetailReportActions = DetailReportActions.None,
     signedIn: Boolean = true,
@@ -544,6 +558,7 @@ fun PostDetailContent(
                         onSaveImage = if (saveMedia) ({ url -> savePendingUrl = url }) else null,
                         reports = reports,
                         onPollVote = onPollVote,
+                        onQuote = onQuote,
                     )
 
                     state.unread?.takeIf { post?.maskReason == null }?.let { bar ->
@@ -616,10 +631,13 @@ private fun PostDetailList(
     onSaveImage: ((url: String) -> Unit)?,
     reports: DetailReportActions,
     onPollVote: (option: Int) -> Unit,
+    onQuote: ((commentId: String?, authorName: String, text: String) -> Unit)?,
 ) {
     val uriHandler = LocalUriHandler.current
     val onLinkClick: (HejtoLink) -> Unit = { link -> uriHandler.openHejtoLink(link, navigation) }
     val post = checkNotNull(state.post) { "the list is only shown with a post" }
+
+    val quote = onQuote.takeIf { post.commentsEnabled }
 
     val playback = rememberMediaPlayback()
     val rows = remember(state.comments.items, state.collapsed) { flattenComments(state.comments.items, state.collapsed) }
@@ -659,7 +677,7 @@ private fun PostDetailList(
                 HejtoMaskedPanel(reason = maskReason, onReveal = onReveal, modifier = Modifier.padding(SectionPadding))
             }
         } else {
-            itemsOfBody(blocks, onLinkClick)
+            itemsOfBody(blocks, onLinkClick, onQuote = quote?.let { q -> { text: String -> q(null, post.authorName, text) } })
             post.poll?.let { poll ->
                 item(key = "#poll", contentType = "poll") {
                     HejtoPoll(
@@ -747,18 +765,22 @@ private fun PostDetailList(
                 postAuthorName = post.authorName,
                 commentCount = post.commentCount,
                 onJumpToParent = jumpToParent,
+                onQuote = quote,
             )
         }
     }
 }
 
-private fun LazyListScope.itemsOfBody(blocks: List<String>, onLinkClick: (HejtoLink) -> Unit) {
+private fun LazyListScope.itemsOfBody(blocks: List<String>, onLinkClick: (HejtoLink) -> Unit, onQuote: ((text: String) -> Unit)?) {
     items(count = blocks.size, key = { "#body-$it" }, contentType = { "body" }) { index ->
-        HejtoMarkdown(
-            content = blocks[index],
-            onLinkClick = onLinkClick,
-            modifier = Modifier.fillMaxWidth().padding(TextPadding),
-        )
+        val whole = if (index == 0 && onQuote != null) remember(blocks) { blocks.joinToString("\n\n") } else null
+        HejtoQuotableSelection(onQuote = onQuote, wholeMarkdown = whole) {
+            HejtoMarkdown(
+                content = blocks[index],
+                onLinkClick = onLinkClick,
+                modifier = Modifier.fillMaxWidth().padding(TextPadding),
+            )
+        }
     }
 }
 
@@ -782,6 +804,7 @@ private fun LazyListScope.commentsSection(
     postAuthorName: String,
     commentCount: Int,
     onJumpToParent: (parentId: String) -> Unit,
+    onQuote: ((commentId: String?, authorName: String, text: String) -> Unit)?,
 ) {
     item(key = "#comments-header", contentType = "comments-header") {
         CommentsHeader(order = state.order, onOrderChange = onOrderChange, count = commentCount)
@@ -824,6 +847,7 @@ private fun LazyListScope.commentsSection(
                         else -> null
                     },
                     onJumpToParent = onJumpToParent,
+                    onQuote = onQuote?.let { q -> { id: String, author: String, text: String -> q(id, author, text) } },
                     modifier = Modifier.padding(horizontal = HejtoSpacing.m),
                     mediaContent = { media, number ->
 
@@ -1028,4 +1052,8 @@ private fun LoadNextNearTheEnd(listState: LazyListState, state: PostDetailUiStat
     LaunchedEffect(nearEnd, state.comments.items.size, state.comments.appending, state.comments.appendError, state.comments.fetch) {
         if (nearEnd) onLoadMore()
     }
+}
+
+internal fun openPostEditor(loggedIn: Boolean, slug: String, navigation: ContentNavigation, onRequireLogin: () -> Unit) {
+    if (loggedIn) navigation.openEditPost(slug) else onRequireLogin()
 }

@@ -4,6 +4,7 @@ import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.feed.PostListState
 import pl.hejtownik.android.interact.RelationState
 import pl.hejtownik.android.useractions.ActionRefusal
+import pl.hejtownik.core.repo.ProfileOrder
 
 sealed interface ProfileTarget {
     data class User(val username: String) : ProfileTarget
@@ -35,4 +36,17 @@ data class ProfileUiState(
     val relation: RelationState = RelationState(),
     val list: PostListState = PostListState(),
     val noteEditor: NoteEditorUi? = null,
-)
+    val view: ProfileView = ProfileView.Posts,
+    val order: ProfileOrder = ProfileOrder.Newest,
+    val commentedList: PostListState = PostListState(),
+    val likedList: PostListState = PostListState(),
+    val comments: UserCommentsState = UserCommentsState(),
+) {
+
+    val shownList: PostListState
+        get() = when (view) {
+            ProfileView.Posts, ProfileView.Comments -> list
+            ProfileView.CommentedPosts -> commentedList
+            ProfileView.LikedPosts -> likedList
+        }
+}

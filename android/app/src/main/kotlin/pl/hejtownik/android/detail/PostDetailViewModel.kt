@@ -26,6 +26,8 @@ import pl.hejtownik.android.interact.toFailureReason
 import pl.hejtownik.android.interact.PostFlags
 import pl.hejtownik.android.comment.CommentEditDraft
 import pl.hejtownik.android.comment.KeptImage
+import pl.hejtownik.android.editor.KnownPeople
+import pl.hejtownik.android.editor.noteUser
 import pl.hejtownik.android.profile.hejtoImageOrNull
 import pl.hejtownik.android.owncontent.OwnContentActions
 import pl.hejtownik.core.repo.EditableText
@@ -70,6 +72,8 @@ class PostDetailViewModel(
     private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val blocked: BlockedUsersStore = BlockedUsersStore(),
+    private val focusComment: String? = null,
+    private val knownPeople: KnownPeople = KnownPeople(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(restoredState())
@@ -261,6 +265,7 @@ class PostDetailViewModel(
 
         val post = interactions.store.seed(fetched, asked)
         rawPost = post
+        if (!blocked.isBlocked(post.author.username)) knownPeople.noteUser(post.author)
         postRefreshing = false
         val ui = mapPost(post)
         _state.update { it.copy(loadState = PostLoadState.Content, post = ui, refreshing = commentsRefreshing) }
@@ -360,6 +365,7 @@ class PostDetailViewModel(
     }
 
     private fun decideAnchor() {
+        if (focusComment != null) return focusOnRequestedComment(focusComment)
         if (!fromNotification || anchorDecided || !firstCommentsShown) return
         val fresh = newNotifiedComments ?: return
         fresh.firstOrNull { it in seen }?.let { return anchorAt(it) }
@@ -376,6 +382,16 @@ class PostDetailViewModel(
         }
         anchorDecided = true
         read.firstOrNull { it in seen }?.let { anchorAt(it) }
+    }
+
+    private fun focusOnRequestedComment(commentId: String) {
+        if (anchorDecided || !firstCommentsShown) return
+        anchorDecided = true
+        viewModelScope.launch {
+            if (loadUntilFound(commentId, MAX_FOCUS_PAGES) != StepLoad.Found) return@launch
+            openAncestorsOf(commentId)
+            _state.update { it.copy(anchor = CommentAnchor(id = ++scrollRequests, commentId = commentId)) }
+        }
     }
 
     private fun anchorAt(commentId: String) {
@@ -429,12 +445,12 @@ class PostDetailViewModel(
 
     private enum class StepLoad { Found, Missing, Unavailable }
 
-    private suspend fun loadUntilFound(commentId: String): StepLoad {
+    private suspend fun loadUntilFound(commentId: String, maxPages: Int = MAX_STEP_PAGES): StepLoad {
         var pages = 0
         while (findComment(_state.value.comments.items, commentId) == null) {
             val comments = _state.value.comments
             if (comments.endReached) return StepLoad.Missing
-            if (pages >= MAX_STEP_PAGES) return StepLoad.Missing
+            if (pages >= maxPages) return StepLoad.Missing
             if (comments.appending) {
 
                 _state.first { !it.comments.appending }
@@ -726,6 +742,7 @@ class PostDetailViewModel(
         while (pending.isNotEmpty()) {
             val comment = pending.removeAt(pending.lastIndex)
             createdAt.putIfAbsent(comment.uuid, comment.createdAt)
+            if (!blocked.isBlocked(comment.author.username)) knownPeople.noteUser(comment.author)
             rawComments[comment.uuid] = comment
             pending.addAll(comment.replies)
         }
@@ -749,6 +766,8 @@ class PostDetailViewModel(
         internal const val KEY_REVEALED = "detail_revealed"
 
         const val MAX_STEP_PAGES = 5
+
+        const val MAX_FOCUS_PAGES = 25
 
         const val MAX_JUMP_PAGES = 15
 

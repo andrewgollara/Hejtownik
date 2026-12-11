@@ -17,6 +17,7 @@ import pl.hejtownik.android.feed.toFeedError
 import pl.hejtownik.android.interact.InteractionRunner
 import pl.hejtownik.android.interact.Toggle
 import pl.hejtownik.android.interact.WriteKind
+import pl.hejtownik.android.media.EmbedConsentEpoch
 import pl.hejtownik.android.profile.ViewerAccount
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.community.CommunityPick
@@ -61,6 +62,8 @@ class SettingsViewModel(
     private val viewer: ViewerStore,
     private val runner: InteractionRunner,
     private val reportAccount: (AccountSettings) -> Unit = {},
+
+    private val forgetTinder: suspend () -> Unit = {},
 ) : ViewModel() {
 
     private var sessionName: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
@@ -116,7 +119,11 @@ class SettingsViewModel(
 
     fun setThrobber(style: ThrobberStyle) = local.update { it.copy(throbber = style) }
 
-    fun setEmbedPolicy(policy: EmbedPolicy) = local.update { it.copy(embedPolicy = policy) }
+    fun setEmbedPolicy(policy: EmbedPolicy) {
+
+        EmbedConsentEpoch.bump()
+        local.update { it.copy(embedPolicy = policy) }
+    }
 
     fun setHomeView(choice: HomeChoice) = local.update { it.copy(homeView = choice) }
 
@@ -190,6 +197,11 @@ class SettingsViewModel(
             sessionManager.forgetPassword()
             _state.update { it.copy(passwordStored = sessionManager.hasStoredPassword()) }
         }
+    }
+
+    fun setHejtoTinder(enabled: Boolean) {
+        local.update { it.copy(hejtoTinder = enabled) }
+        if (!enabled) viewModelScope.launch { forgetTinder() }
     }
 
     fun lockElite() = local.update { it.withEliteLocked() }

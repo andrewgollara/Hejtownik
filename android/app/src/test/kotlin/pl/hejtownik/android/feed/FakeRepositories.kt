@@ -15,6 +15,7 @@ import pl.hejtownik.core.repo.CommentOrder
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.ProfileOrder
 import pl.hejtownik.core.repo.PostSearchQuery
 import pl.hejtownik.core.repo.TagRepository
 import pl.hejtownik.core.repo.UploadTarget
@@ -85,6 +86,23 @@ class FakePostRepository : PostRepository {
 
     override suspend fun post(slug: String): ApiResult<Post> = unused()
     override suspend fun comments(slug: String, page: Int, order: CommentOrder, pageSize: Int): ApiResult<Page<Comment>> = unused()
+
+    val userCommentPages = mutableMapOf<Int, List<Comment>>()
+    val userCommentCalls = mutableListOf<String>()
+    var userCommentsFailure: ApiError? = null
+    var userCommentsGate: CompletableDeferred<Unit>? = null
+
+    var lastCommentPage: Int? = null
+
+    override suspend fun userComments(username: String, page: Int, order: ProfileOrder, pageSize: Int): ApiResult<Page<Comment>> {
+        userCommentCalls += "$username:$page:$order"
+        val failure = userCommentsFailure
+        val items = userCommentPages[page] ?: emptyList()
+        val pages = lastCommentPage ?: 1
+        userCommentsGate?.await()
+        failure?.let { return ApiResult.Err(it) }
+        return ApiResult.Ok(Page(page = page, limit = pageSize, pages = pages, total = pages * pageSize, embedded = Embedded(items)))
+    }
     override suspend fun favorite(slug: String) = writeCall("favorite:$slug")
     override suspend fun unfavorite(slug: String) = writeCall("unfavorite:$slug")
     override suspend fun follow(slug: String) = writeCall("follow:$slug")
@@ -96,8 +114,8 @@ class FakePostRepository : PostRepository {
         return likeResult
     }
 
-    override suspend fun likeComment(slug: String, commentUuid: String): ApiResult<Unit> = unused()
-    override suspend fun unlikeComment(slug: String, commentUuid: String): ApiResult<Unit> = unused()
+    override suspend fun likeComment(slug: String, commentUuid: String): ApiResult<Unit> = writeCall("likeComment:$slug:$commentUuid")
+    override suspend fun unlikeComment(slug: String, commentUuid: String): ApiResult<Unit> = writeCall("unlikeComment:$slug:$commentUuid")
     override suspend fun createComment(slug: String, content: String, parent: String?, imageUuids: List<String>): ApiResult<Unit> = unused()
     override suspend fun createPost(post: NewPost): ApiResult<Unit> = unused()
     override suspend fun votePoll(pollUuid: String, option: Int): ApiResult<Unit> = unused()

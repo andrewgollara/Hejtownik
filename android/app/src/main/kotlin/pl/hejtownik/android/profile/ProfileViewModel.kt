@@ -17,8 +17,10 @@ import pl.hejtownik.android.feed.ContentPreferencesSource
 import pl.hejtownik.android.feed.FeedStrings
 import pl.hejtownik.android.feed.FeedViewModel
 import pl.hejtownik.android.feed.PostListLoader
+import pl.hejtownik.android.feed.PostListState
 import pl.hejtownik.android.feed.toFeedError
 import pl.hejtownik.android.interact.InteractionRunner
+import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.interact.RelationActions
 import pl.hejtownik.android.interact.RelationState
@@ -40,29 +42,37 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Account
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.ProfileOrder
 import pl.hejtownik.core.repo.UserRepository
+import pl.hejtownik.designsystem.component.CommentUi
 import java.time.ZoneId
 import kotlin.time.Clock
 
 class ProfileViewModel(
     private val target: ProfileTarget,
     private val users: UserRepository,
-    posts: PostRepository,
+    private val posts: PostRepository,
     private val sessionManager: SessionManager,
     private val viewer: ViewerStore,
-    interactions: PostInteractions,
+    private val interactions: PostInteractions,
     private val runner: InteractionRunner,
     private val messages: SnackbarController,
-    strings: FeedStrings,
+    private val strings: FeedStrings,
     private val savedState: SavedStateHandle,
-    contentPreferences: ContentPreferencesSource = ContentPreferencesSource.None,
-    clock: Clock = Clock.System,
+    private val contentPreferences: ContentPreferencesSource = ContentPreferencesSource.None,
+    private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val blocked: BlockedUsersStore = BlockedUsersStore(),
     private val viewerResolver: ViewerResolver? = null,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(ProfileUiState(isOwn = isTheViewers()))
+    private val _state = MutableStateFlow(
+        ProfileUiState(
+            isOwn = isTheViewers(),
+            view = savedState.get<String>(KEY_VIEW)?.let { name -> ProfileView.entries.firstOrNull { it.name == name } } ?: ProfileView.Posts,
+            order = savedState.get<String>(KEY_ORDER)?.let { name -> ProfileOrder.entries.firstOrNull { it.name == name } } ?: ProfileOrder.Newest,
+        ),
+    )
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
     private var postsOf: String = (target as? ProfileTarget.User)?.username.orEmpty()
@@ -73,7 +83,31 @@ class ProfileViewModel(
     private var noteEpoch = 0
     private var headerGeneration = 0
 
-    private val list = PostListLoader(
+    private val loaders: Map<ProfileView, PostListLoader<ProfileUiState>> = mapOf(
+        ProfileView.Posts to postLoader(ProfileView.Posts, KEY_REVEALED) { state, list -> state.copy(list = list) },
+        ProfileView.CommentedPosts to postLoader(ProfileView.CommentedPosts, "$KEY_REVEALED-commented") { state, list -> state.copy(commentedList = list) },
+        ProfileView.LikedPosts to postLoader(ProfileView.LikedPosts, "$KEY_REVEALED-liked") { state, list -> state.copy(likedList = list) },
+    )
+
+    private val commentsLoader = UserCommentsLoader(
+        scope = viewModelScope,
+        posts = posts,
+        sessionManager = sessionManager,
+        strings = strings,
+        clock = clock,
+        zone = zone,
+        holder = _state,
+        asked = { postsOf to _state.value.order },
+    )
+
+    private val loadedFor = HashMap<ProfileView, Pair<String, ProfileOrder>>()
+    private val startedViews = HashSet<ProfileView>()
+
+    private fun postLoader(
+        view: ProfileView,
+        revealedKey: String,
+        write: (ProfileUiState, PostListState) -> ProfileUiState,
+    ) = PostListLoader(
         scope = viewModelScope,
         posts = posts,
         sessionManager = sessionManager,
@@ -82,20 +116,48 @@ class ProfileViewModel(
         clock = clock,
         zone = zone,
         holder = _state,
-        read = { it.list },
-        write = { state, list -> state.copy(list = list) },
-        queryFor = { page -> FeedQuery(users = listOf(postsOf), page = page, pageSize = FeedViewModel.PAGE_SIZE) },
-        revealed = (savedState.get<Any?>(KEY_REVEALED) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
-        onRevealedChanged = { savedState[KEY_REVEALED] = ArrayList(it) },
+        read = {
+            when (view) {
+                ProfileView.CommentedPosts -> it.commentedList
+                ProfileView.LikedPosts -> it.likedList
+                else -> it.list
+            }
+        },
+        write = write,
+        queryFor = { page -> view.posts!!.query(postsOf, _state.value.order, page, FeedViewModel.PAGE_SIZE) },
+        revealed = (savedState.get<Any?>(revealedKey) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
+        onRevealedChanged = { savedState[revealedKey] = ArrayList(it) },
         blurNsfw = { contentPreferences.preferences.value.blurNsfw },
         blurChanges = contentPreferences.preferences.map { it.blurNsfw },
     )
+
+    private val activeLoader: PostListLoader<ProfileUiState>? get() = loaders[_state.value.view]
 
     init {
         loadHeader(keepContent = false)
         reloadWhenTheSessionChanges()
         followWhoTheViewerIs()
         learnWhoTheViewerIs()
+        refreshWhenOwnContentChanges()
+    }
+
+    private fun refreshWhenOwnContentChanges() {
+        viewModelScope.launch {
+            interactions.ownContentChanged.collect { event ->
+                val affected = when (event.change) {
+                    OwnChange.CommentEdited, OwnChange.CommentDeleted -> listOf(ProfileView.Comments)
+                    OwnChange.PostEdited, OwnChange.PostDeleted -> listOf(ProfileView.Posts, ProfileView.CommentedPosts, ProfileView.LikedPosts)
+                }
+                for (view in affected) {
+                    if (view !in startedViews) continue
+                    if (view == _state.value.view) {
+                        if (view == ProfileView.Comments) commentsLoader.refresh() else loaders.getValue(view).refresh()
+                    } else {
+                        loadedFor.remove(view)
+                    }
+                }
+            }
+        }
     }
 
     private fun learnWhoTheViewerIs() {
@@ -149,12 +211,9 @@ class ProfileViewModel(
                             relation = RelationState(followed = profile.isFollowed, blocked = profile.isBlocked),
                         )
                     }
-                    if (!listStarted) {
-                        listStarted = true
-                        list.start()
-                    } else if (anotherUser) {
-                        list.loadFirstPage(refreshing = false)
-                    }
+                    listStarted = true
+                    if (anotherUser) loadedFor.clear()
+                    showContentOf(_state.value.view)
                 }
                 is ApiResult.Err -> if (generation == headerGeneration) showHeaderError(result.error, keepContent)
             }
@@ -212,34 +271,92 @@ class ProfileViewModel(
         headerGeneration++
         postsOf = ""
         relations = null
-        list.clear()
+        loaders.values.forEach { it.clear() }
+        commentsLoader.clear()
+        loadedFor.clear()
         _state.update { it.copy(header = ProfileHeaderState.Loading, relation = RelationState(), noteEditor = null) }
     }
 
     fun refresh() {
         if (_state.value.header is ProfileHeaderState.Content) {
             loadHeader(keepContent = true)
-            list.refresh()
+            if (_state.value.view == ProfileView.Comments) commentsLoader.refresh() else activeLoader?.refresh()
         } else {
             loadHeader(keepContent = false)
         }
     }
 
     fun retry() {
-        if (_state.value.header is ProfileHeaderState.Content) list.retry() else loadHeader(keepContent = false)
+        if (_state.value.header !is ProfileHeaderState.Content) {
+            loadHeader(keepContent = false)
+        } else if (_state.value.view == ProfileView.Comments) {
+            commentsLoader.retry()
+        } else {
+            activeLoader?.retry()
+        }
     }
 
-    fun loadNext() = list.loadNext()
+    fun selectView(view: ProfileView) {
+        if (_state.value.view == view) return
+        savedState[KEY_VIEW] = view.name
+        _state.update { it.copy(view = view) }
+        showContentOf(view)
+    }
 
-    fun relabel() = list.relabel()
+    fun selectOrder(order: ProfileOrder) {
+        if (_state.value.order == order) return
+        savedState[KEY_ORDER] = order.name
+        _state.update { it.copy(order = order) }
+        showContentOf(_state.value.view)
+    }
 
-    fun toggleLike(slug: String, wantsLiked: Boolean, onRequireLogin: () -> Unit) = list.toggleLike(slug, wantsLiked, onRequireLogin)
+    private fun showContentOf(view: ProfileView) {
+        if (!listStarted) return
+        val wanted = postsOf to _state.value.order
+        if (loadedFor[view] == wanted) return
+        loadedFor[view] = wanted
+        if (view == ProfileView.Comments) {
+            if (startedViews.add(view)) commentsLoader.start() else commentsLoader.loadFirstPage(refreshing = false)
+        } else {
+            val loader = loaders.getValue(view)
+            if (startedViews.add(view)) loader.start() else loader.loadFirstPage(refreshing = false)
+        }
+    }
 
-    fun toggleFavorite(slug: String, wantsFavorited: Boolean, onRequireLogin: () -> Unit) = list.toggleFavorite(slug, wantsFavorited, onRequireLogin)
+    fun loadNext() {
+        if (_state.value.view == ProfileView.Comments) commentsLoader.loadNext() else activeLoader?.loadNext()
+    }
 
-    fun toggleFollowPost(slug: String, wantsFollowed: Boolean, onRequireLogin: () -> Unit) = list.toggleFollow(slug, wantsFollowed, onRequireLogin)
+    fun relabel() {
+        loaders.values.forEach { it.relabel() }
+        commentsLoader.relabel()
+    }
 
-    fun reveal(slug: String) = list.reveal(slug)
+    fun toggleLike(slug: String, wantsLiked: Boolean, onRequireLogin: () -> Unit) = activeLoader?.toggleLike(slug, wantsLiked, onRequireLogin) ?: Unit
+
+    fun toggleFavorite(slug: String, wantsFavorited: Boolean, onRequireLogin: () -> Unit) = activeLoader?.toggleFavorite(slug, wantsFavorited, onRequireLogin) ?: Unit
+
+    fun toggleFollowPost(slug: String, wantsFollowed: Boolean, onRequireLogin: () -> Unit) = activeLoader?.toggleFollow(slug, wantsFollowed, onRequireLogin) ?: Unit
+
+    fun reveal(slug: String) = activeLoader?.reveal(slug) ?: Unit
+
+    fun toggleCommentLike(commentId: String, wantsLiked: Boolean, onRequireLogin: () -> Unit) {
+        val row = commentsLoader.find(commentId) ?: return
+        var countBefore = 0
+        interactions.toggleCommentLike(
+            slug = row.postSlug,
+            commentId = commentId,
+            wantsLiked = wantsLiked,
+            apply = apply@{
+                val comment = commentsLoader.find(commentId)?.comment ?: return@apply false
+                if (!comment.likesEnabled || comment.liked == wantsLiked) return@apply false
+                countBefore = comment.likeCount
+                commentsLoader.update(commentId) { it.withLike(wantsLiked, (countBefore + if (wantsLiked) 1 else -1).coerceAtLeast(0)) }
+            },
+            rollback = { commentsLoader.update(commentId) { if (it.liked == wantsLiked) it.withLike(!wantsLiked, countBefore) else it } },
+            onRequireLogin = onRequireLogin,
+        )
+    }
 
     fun toggleFollow(wantsFollowed: Boolean, onRequireLogin: () -> Unit) {
         if (_state.value.isOwn) return
@@ -348,7 +465,11 @@ class ProfileViewModel(
 
     private companion object {
         const val KEY_REVEALED = "profile_revealed"
+        const val KEY_VIEW = "profile_view"
+        const val KEY_ORDER = "profile_order"
 
         const val NOTE_DRAFT_MAX_CHARS = USER_NOTE_MAX_LENGTH * 2
     }
 }
+
+private fun CommentUi.withLike(liked: Boolean, count: Int): CommentUi = copy(liked = liked, likeCount = count)

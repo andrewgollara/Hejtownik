@@ -43,6 +43,13 @@ interface PostRepository {
         pageSize: Int = 20,
     ): ApiResult<Page<Comment>>
 
+    suspend fun userComments(
+        username: String,
+        page: Int = 1,
+        order: ProfileOrder = ProfileOrder.Newest,
+        pageSize: Int = 20,
+    ): ApiResult<Page<Comment>>
+
     suspend fun like(slug: String): ApiResult<Unit>
 
     suspend fun unlike(slug: String): ApiResult<Unit>
@@ -147,6 +154,17 @@ internal class HejtoPostRepository(private val api: HejtoApi) : PostRepository {
         return api.getPage(path, query, Comment.serializer(), AuthMode.IfAvailable).map { it.withReplyParents() }
     }
 
+    override suspend fun userComments(username: String, page: Int, order: ProfileOrder, pageSize: Int): ApiResult<Page<Comment>> {
+        val name = cleanUsernameOrNull(username) ?: return ApiResult.Err(ApiError.Validation("not a username"))
+        val query = listOf(
+            "author" to name,
+            "orderDir" to order.orderDir,
+            "page" to page.coerceAtLeast(1).toString(),
+            "limit" to pageSize.coerceIn(1, ProfileContent.MAX_COMMENTS_PAGE_SIZE).toString(),
+        )
+        return api.getPage("/post-comments", query, Comment.serializer(), AuthMode.IfAvailable)
+    }
+
     override suspend fun like(slug: String) = api.write(HttpMethod.Post, "posts", slug, "likes")
 
     override suspend fun unlike(slug: String) = api.write(HttpMethod.Delete, "posts", slug, "likes")
@@ -183,6 +201,7 @@ internal class HejtoPostRepository(private val api: HejtoApi) : PostRepository {
     override suspend fun createPost(post: NewPost): ApiResult<Unit> {
 
         if (post.community.isBlank()) return ApiResult.Err(ApiError.Validation("community is required", mapOf("community" to emptyList())))
+        (post as? NewPost.Discussion)?.poll?.problem()?.let { return ApiResult.Err(ApiError.Validation("the poll is not valid: $it", mapOf("poll" to emptyList()))) }
         val first = api.callNoContent(HttpMethod.Post, "/posts", jsonBody = post.toJson(), authMode = AuthMode.Required)
 
         val error = (first as? ApiResult.Err)?.error
@@ -201,7 +220,9 @@ internal class HejtoPostRepository(private val api: HejtoApi) : PostRepository {
     override suspend fun editPost(slug: String, post: NewPost): ApiResult<Unit> {
         val path = apiPath("posts", slug) ?: return PATH_REJECTED
         if (post is NewPost.Discussion && post.content.isBlank()) return ApiResult.Err(ApiError.Validation("the post text is empty"))
-        return api.callNoContent(HttpMethod.Put, path, jsonBody = post.toJson(), authMode = AuthMode.Required)
+
+        val body = if (post is NewPost.Discussion) post.copy(poll = null) else post
+        return api.callNoContent(HttpMethod.Put, path, jsonBody = body.toJson(), authMode = AuthMode.Required)
     }
 
     override suspend fun editComment(

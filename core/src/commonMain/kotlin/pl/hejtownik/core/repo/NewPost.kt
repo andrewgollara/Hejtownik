@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import pl.hejtownik.core.markup.MarkupSanitizer
 import pl.hejtownik.core.model.Post
 import pl.hejtownik.core.model.PostType
 
@@ -19,6 +20,7 @@ sealed interface NewPost {
         override val content: String,
         override val imageUuids: List<String> = emptyList(),
         override val nsfw: Boolean = false,
+        val poll: NewPoll? = null,
     ) : NewPost
 
     data class Link(
@@ -30,6 +32,56 @@ sealed interface NewPost {
         override val nsfw: Boolean = false,
     ) : NewPost
 }
+
+data class NewPoll(val title: String, val options: List<String>) {
+
+    val question: String get() = cleanText(title)
+
+    val answers: List<String> get() = options.map(::cleanText)
+
+    fun problem(): PollProblem? {
+        val question = question
+        val texts = answers
+        return when {
+            question.isEmpty() -> PollProblem.QuestionEmpty
+            question.length > MAX_TEXT -> PollProblem.QuestionTooLong
+            texts.size < MIN_OPTIONS -> PollProblem.TooFewOptions
+            texts.size > MAX_OPTIONS -> PollProblem.TooManyOptions
+            texts.any { it.isEmpty() } -> PollProblem.OptionEmpty
+            texts.any { it.length > MAX_TEXT } -> PollProblem.OptionTooLong
+            texts.map { it.lowercase() }.toSet().size != texts.size -> PollProblem.OptionsRepeat
+            else -> null
+        }
+    }
+
+    companion object {
+
+        fun cleanText(raw: String): String {
+            val sb = StringBuilder(raw.length)
+            for (c in MarkupSanitizer.normalise(raw)) {
+                when {
+                    c == '\n' || c == '\t' || c == '\u2028' || c == '\u2029' -> sb.append(' ')
+                    MarkupSanitizer.isBidi(c) || c in '\u200B'..'\u200F' || c in '\u2060'..'\u2064' || c == '\uFEFF' || c == '\u00AD' || c.isISOControl() -> Unit
+                    else -> sb.append(c)
+                }
+            }
+            return sb.toString().trim()
+        }
+
+        fun cut(text: String, max: Int): String {
+            if (text.length <= max) return text
+            var end = max
+            if (end > 0 && text[end - 1].isHighSurrogate()) end--
+            return text.substring(0, end)
+        }
+
+        const val MIN_OPTIONS: Int = 2
+        const val MAX_OPTIONS: Int = 10
+        const val MAX_TEXT: Int = 191
+    }
+}
+
+enum class PollProblem { QuestionEmpty, QuestionTooLong, TooFewOptions, TooManyOptions, OptionEmpty, OptionTooLong, OptionsRepeat }
 
 internal val NewPost.wireType: String
     get() = when (this) {
@@ -48,6 +100,15 @@ internal fun NewPost.toJson(emptyVideo: Boolean = false): JsonObject = buildJson
     put("tags", JsonArray(emptyList()))
     put("images", imagesJson(imageUuids))
     put("nsfw", nsfw)
+    (this@toJson as? NewPost.Discussion)?.poll?.let { poll ->
+        put(
+            "poll",
+            buildJsonObject {
+                put("title", poll.question)
+                put("options", buildJsonArray { poll.answers.forEach { add(buildJsonObject { put("title", it) }) } })
+            },
+        )
+    }
 
     if (emptyVideo) put("video", "")
 }

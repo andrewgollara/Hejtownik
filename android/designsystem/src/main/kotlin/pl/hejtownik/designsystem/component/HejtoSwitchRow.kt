@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -37,8 +38,9 @@ fun HejtoSwitchRow(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     keywords: String = "",
+    infoNote: String? = null,
 ) {
-    if (!settingsRowShown(label, supportingText, keywords)) return
+    if (!settingsRowShown(label, supportingText, keywords, infoNote)) return
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -52,16 +54,13 @@ fun HejtoSwitchRow(
         val dimmed = if (enabled) 1f else 0.38f
         if (icon != null) HejtoSettingsLeadingIcon(icon, dimmed)
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = dimmed),
-            )
+            HejtoTitleWithInfo(title = label, note = infoNote, color = MaterialTheme.colorScheme.onSurface.copy(alpha = dimmed))
             if (supportingText != null) {
                 Text(
                     text = supportingText,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dimmed),
+                    modifier = Modifier.testTag(SettingsCaptionTag),
                 )
             }
         }

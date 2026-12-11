@@ -1,6 +1,10 @@
 # Lore: przewodnik po polskim internecie, Wykopie i Hejto
 
-Witaj w bibliotece lore! Poniżej opowieść o miejscu, w którym właśnie siedzisz, oparta na publicznych źródłach. Wpisy są pogrupowane w kategorie, a pole wyszukiwania znajdzie je po słowie. Pod każdym wpisem podajemy źródło i status: „potwierdzone” znaczy, że napisała o tym prasa albo serwis, a „historia, którą opowiada społeczność” znaczy, że to internetowa opowieść bez potwierdzenia. „Niezweryfikowane” oznacza ogólną wiedzę o kulturze internetu, której nie sprawdziliśmy w konkretnym źródle.
+Witaj w bibliotece lore! Poniżej opowieść o miejscu, w którym właśnie siedzisz, oparta na publicznych źródłach.
+
+Status pod wpisem: potwierdzone (prasa lub serwis), historia społeczności (bez potwierdzenia), niezweryfikowane (ogólna wiedza).
+
+**Informacja:** Wpisy są pogrupowane w kategorie, a pole wyszukiwania znajdzie je po słowie. Pod każdym wpisem podajemy źródło i status: „potwierdzone” znaczy, że napisała o tym prasa albo serwis, a „historia, którą opowiada społeczność” znaczy, że to internetowa opowieść bez potwierdzenia. „Niezweryfikowane” oznacza ogólną wiedzę o kulturze internetu, której nie sprawdziliśmy w konkretnym źródle.
 
 ## Pochodzenie
 
@@ -10,7 +14,7 @@ Polski internet miał życie przed wykopywaniem. Gadu-Gadu ruszyło 15 sierpnia 
 
 Kultowe były emotikony Gadu-Gadu, a dźwięk nowej wiadomości, według Wikipedii, pochodził z jednej z kompozycji pulpitu Windows 98. Nie wszystko przetrwało: Grono zamknięto w 2012 roku, a Nasza Klasa zgasła 27 lipca 2021 o 23:59.
 
-**Ciekawostka:** Według Wikipedii Gadu-Gadu było pierwszym komunikatorem na świecie użytym do publicznej rozmowy na orbicie: 27 czerwca 2008 użytkownicy rozmawiali z kosmonautami na ISS.
+**Informacja:** Według Wikipedii Gadu-Gadu było pierwszym komunikatorem na świecie użytym do publicznej rozmowy na orbicie: 27 czerwca 2008 użytkownicy rozmawiali z kosmonautami na ISS.
 
 Źródło: Wikipedia (Gadu-Gadu, Fotka, Grono.net, Nasza Klasa). Status: potwierdzone w jednym źródle.
 
@@ -20,7 +24,7 @@ Kultowe były emotikony Gadu-Gadu, a dźwięk nowej wiadomości, według Wikiped
 
 Zasada była prosta: zamiast lajków były wykopy, a zamiast „nie lubię” zakopy. Ktoś wrzucał znalezisko, reszta głosowała, a to, co zebrało dość głosów, przenosiło się z wykopaliska na stronę główną.
 
-**Ciekawostka:** Wykop próbowano zdetronizować: Onet miał Wyczaj.to, Agora miała Gwar. W 2012 roku Spider's Web nazwał oba projekty spektakularnymi porażkami.
+**Informacja:** Wykop próbowano zdetronizować: Onet miał Wyczaj.to, Agora miała Gwar. W 2012 roku Spider's Web nazwał oba projekty spektakularnymi porażkami.
 
 Źródło: Spider's Web, 16.10.2012; Wikipedia (Wykop.pl). Status: potwierdzone.
 
@@ -30,7 +34,7 @@ Obok znalezisk rósł mikroblog oparty na tagach, a jego mieszkańców nazywano 
 
 Wykopowicze lubili akcje. WykopPoczta wysyłała kartki i niespodzianki losowo wybranej osobie, a do 2015 roku odbyło się osiem jej edycji. Z kolei prośba o naprawienie tagów stała się legendarnym memem.
 
-**Ciekawostka:** Jeden z wykopowiczów postanowił przejechać autostopem całą Polskę, odwiedzając znajomych z Wykopu, a jego akcję na bieżąco komentowano na mikroblogu.
+**Informacja:** Jeden z wykopowiczów postanowił przejechać autostopem całą Polskę, odwiedzając znajomych z Wykopu, a jego akcję na bieżąco komentowano na mikroblogu.
 
 Źródło: Spider's Web, 16.10.2012 i 28.12.2015; NowyMarketing, 18.01.2023. Status: potwierdzone.
 
@@ -42,7 +46,7 @@ Jeszcze wcześniej, w 2007 roku, według Wikipedii wykopowicze prowadzili akcję
 
 Zdarzało się też, że wykopowicze protestowali, zalewając stronę główną znaleziskami na jeden temat. W 2013 roku spór o moderację wywołał potop znalezisk o zbożu, a browar Ciechan opublikował zdjęcia dostawy słodu.
 
-**Ciekawostka:** Gdy nakładka na odtwarzacz YouTube zdenerwowała społeczność, stronę główną zasypała lawina znalezisk o odtwarzaczach.
+**Informacja:** Gdy nakładka na odtwarzacz YouTube zdenerwowała społeczność, stronę główną zasypała lawina znalezisk o odtwarzaczach.
 
 Źródło: Spider's Web, 16.10.2012 i 28.12.2015; Wikipedia (Wykop.pl). Status: potwierdzone (rok afery zbożowej tylko z Wikipedii).
 
@@ -50,7 +54,7 @@ Zdarzało się też, że wykopowicze protestowali, zalewając stronę główną 
 
 17 stycznia 2023 Wykop przywitał użytkowników nową wersją. Media pisały o wolniejszym działaniu i narzekaniach na wygodę obsługi, a część użytkowników zaczęła się przenosić na inne serwisy, głównie na Hejto. Według NowyMarketing Hejto zebrało wtedy w niecałą dobę ponad 100 nowych patronów na Patronite.
 
-**Ciekawostka:** Historia lubi się powtarzać: Digg, od którego wywodzi się Wykop, wypuścił w 2010 roku źle przyjętą wersję 4, po której wielu użytkowników odpłynęło na Reddita (tak opisuje to NowyMarketing).
+**Informacja:** Historia lubi się powtarzać: Digg, od którego wywodzi się Wykop, wypuścił w 2010 roku źle przyjętą wersję 4, po której wielu użytkowników odpłynęło na Reddita (tak opisuje to NowyMarketing).
 
 Źródło: Benchmark.pl, 17.01.2023; NowyMarketing, 18.01.2023. Status: data potwierdzona dwukrotnie, skala przeprowadzki to dane jednego artykułu.
 
@@ -62,7 +66,7 @@ Po dobie portal ruszył, a po tygodniu miał ponad 3000 użytkowników z potwie
 
 Zespół pisze o początkach: „Tamto stare Hejto to był bardziej mem, niż społeczność”. Dopiero po wielu wiadomościach od użytkowników postanowił zbudować pełnoprawny portal.
 
-**Ciekawostka:** Społeczność Wykopu zostawiła przy nowym portalu serię memów, „niczym truskawkę na torcie”, jak to ujął Just Join IT.
+**Informacja:** Społeczność Wykopu zostawiła przy nowym portalu serię memów, „niczym truskawkę na torcie”, jak to ujął Just Join IT.
 
 Źródło: Just Join IT, 05.02.2021 (wywiad z zespołem); Patronite (opis zespołu). Status: potwierdzone.
 
@@ -600,7 +604,7 @@ Ta pasta zaczyna się od zdania „Mój stary to fanatyk wędkarstwa”. To saty
 
 Historia wyszła daleko poza internet: do października 2016 roku zebrano 110 tysięcy złotych na krótkometrażową ekranizację, a film „Fanatyk” w reżyserii Michała Tylki trafił potem do Showmaxa i Netflixa. Powstały też liczne przeróbki, na przykład „Mój stary jest fanatykiem IKEA”.
 
-**Ciekawostka:** Gdzie dokładnie pasta pojawiła się po raz pierwszy, prasa nie podaje. Wykop wymieniają jako jedno z miejsc, gdzie żyła.
+**Informacja:** Gdzie dokładnie pasta pojawiła się po raz pierwszy, prasa nie podaje. Wykop wymieniają jako jedno z miejsc, gdzie żyła.
 
 Źródło: Spider's Web, 28.10.2016 i 12.02.2020; naTemat, 20.06.2017. Status: potwierdzone (miejsce pierwszej publikacji nieustalone).
 
@@ -899,7 +903,8 @@ AMA („Ask Me Anything”, „zapytaj mnie o cokolwiek”) to format wywiadu, w
 Poniedziałek, 29 lutego 2016 roku (AMA zapowiedziano na około godzinę 10.00). Przez mniej więcej godzinę Lech Wałęsa odpowiadał na Wykopie na pytania użytkowników; według dyrektora Wykopu Michała Białka padło prawie trzy tysiące pytań i odpowiedzi. Tło było gorące: od kilku dni media żyły sprawą dokumentów znalezionych w domu Czesława Kiszczaka, a Wałęsa od ponad dwóch lat prowadził mikroblog na Wykopie.
 
 Pytano o te dokumenty i o jego przeszłość, ale też o rzeczy prywatne: jakie miasto lubi najbardziej, jaki klub piłkarski i jak gotuje jego żona. Z AMA zapamiętano nagłówek „Nie gniewajcie się, byłem za odważny” oraz zapowiedź, że prezydent spodziewa się ostrych pytań.
-**Ciekawostka:** Białek mówił, że Wałęsa udzielił jednego z pierwszych wywiadów po ujawnieniu dokumentów właśnie na Wykopie.
+
+**Informacja:** Białek mówił, że Wałęsa udzielił jednego z pierwszych wywiadów po ujawnieniu dokumentów właśnie na Wykopie.
 
 Źródło: PRoto.pl, 01.03.2016; Dziennik.pl, 29.02.2016; Admonkey.pl; Spider's Web, 02.03.2016. Status: potwierdzone (treść pojedynczych odpowiedzi nie jest tu cytowana).
 
@@ -1349,7 +1354,7 @@ Krótkie wpisy w ciągłym strumieniu, często z tagami. Na Wykopie działa na z
 
 Jest ich 26, a każdą zdobywa się za pioruny. Progi (w punktach): Statysta 0, Debiutant 6, Praktykant 30, Kompan 50, Specjalista 200, Zawodowiec 400, Twórca 600, Koneser 800, Gwiazdor 1000, Wirtuoz 1250, Inspirator 1500, Mocarz 2000, Sum 2500, Tytan 3000, Kosmonauta 4000, Osobistość 5000, Fenomen 10000, Autorytet 15000, Gruba ryba 20000, Fanatyk 50000, GURU 100000, LIDER 200000, MISTRZ 400000, IKONA 800000, LEGENDA 1500000, Ω 3000000.
 
-**Ciekawostka:** Ostatnia, 26. ranga to nie słowo, tylko litera: Ω, od 3 000 000 punktów.
+**Informacja:** Ostatnia, 26. ranga to nie słowo, tylko litera: Ω, od 3 000 000 punktów.
 
 Źródło: Poradnik Hejto (stan z listopada 2026). Status: potwierdzone.
 
@@ -2143,37 +2148,37 @@ Regulamin definiuje użytkownika jako osobę fizyczną lub organizację. Rozró�
 
 Nieoficjalna aplikacja na Androida do czytania i pisania na Hejto, robiona dla frajdy i bez związku z zespołem serwisu. Czytanie nie wymaga konta.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Tryb gościa
 
 Na ekranie logowania jest przycisk „Przeglądaj jako gość”, bo hejto jest publiczne. Gość czyta wpisy i komentarze, a konto jest potrzebne do pisania i reakcji.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Owca, która tańczy
 
 Na ekranie logowania stoi spokojna owca w czarnych okularach, z jednym łokciem wysuniętym jak u kierowcy BMW; w „O aplikacji” i jako animacja ładowania tańczy (też w okularach). W ustawieniach jest wybór „Animacja ładowania”: standardowa, owca albo kosmonauta; zastąpił dawny przełącznik „Taniec owcy”.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Astronauta z banera
 
 Baner logowania to kosmos: duży astronauta unosi się wśród gwiazd z podpisem „Ale fruwam….”, obok leci statek „Orzeł 3” (szary, nitowany, z rekinią paszczą i pomarańczowymi statecznikami), a dawne pomarańczowe plamy są mgławicami. Obrazek to dekoracja i żart, więc czytniki ekranu go pomijają; podpis czytają.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Ruchome awatary i GIF-y
 
 Awatary i obrazki w formacie GIF mogą się ruszać, a w ustawieniach można to wyłączyć, żeby oszczędzać baterię i transfer. Przy wyłączonych animacjach w telefonie zostaje pierwsza klatka.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Biblioteka lore
 
 To, co czytasz: ukryta w aplikacji biblioteka krótkich wpisów o historii i zwyczajach. Tekst leży w repozytorium projektu i można go poprawiać jak każdy dokument.
 
-Źródło: kod aplikacji. Status: potwierdzone.
+Źródło: dokumentacja projektu Hejtownik. Status: potwierdzone.
 
 ### Kosmonauci wszędzie
 
@@ -2187,4 +2192,4 @@ Według Spider's Web wykopowicze odnaleźli na YouTube kierowcę BMW, który je�
 
 Źródło: Spider's Web, 16.10.2012; dokumentacja projektu Hejtownik. Status: potwierdzone.
 
-Źródła: publiczne artykuły, Wikipedia i oficjalne strony Hejto.
+Źródła: publiczne artykuły, Wikipedia i oficjalne strony Hejto. Pełna lista jest w repozytorium projektu (docs/lore/sources.md).
