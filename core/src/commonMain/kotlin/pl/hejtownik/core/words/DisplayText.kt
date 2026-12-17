@@ -4,7 +4,7 @@ object DisplayText {
     const val RANK_MAX = 24
     const val CHIP_MAX = 30
     const val TITLE_MAX = 120
-    const val NAME_MAX = 40
+    const val NAME_LIMIT = 40
 
     fun sanitize(text: String?, maxChars: Int): String {
         if (text == null || maxChars <= 0) return ""

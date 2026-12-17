@@ -54,7 +54,7 @@ sealed interface TinderLoad {
     data object Ready : TinderLoad
 }
 
-enum class TinderNoticeKind { ColdStart, NoWords, Offline, RateLimited, Cooldown, DailyCap, Refused }
+enum class TinderNoticeKind { ColdStart, NoWords, Offline, RateLimited, Cooldown, DailyCap, Refused, RefusedSeveral, Rejected }
 
 data class TinderNotice(val kind: TinderNoticeKind, val untilMillis: Long? = null)
 

@@ -143,9 +143,9 @@ class WordMatchRepositoryTest {
         val read = w.repo.refine("Wysoka", "ja", setOf("wysoka"), flags)
         val refined = assertNotNull(read.value)
         assertEquals(2, w.requests.size)
-        assertEquals(15, w.requests[0].url.parameters["limit"]?.toInt())
+        assertEquals(20, w.requests[0].url.parameters["limit"]?.toInt())
         assertEquals("Wysoka", w.requests[0].url.parameters["users[]"])
-        assertEquals(40, w.requests[1].url.parameters["limit"]?.toInt())
+        assertEquals(50, w.requests[1].url.parameters["limit"]?.toInt())
         assertEquals(3, refined.latest.size)
         assertTrue(refined.profile.stems.isNotEmpty())
     }

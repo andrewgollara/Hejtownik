@@ -11,6 +11,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import pl.hejtownik.core.api.jsonHeaders
+import pl.hejtownik.core.words.WordProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -136,19 +137,178 @@ class WordRequestGateTest {
     }
 
     @Test
-    fun aStringOfRefusalsOfSinglePeopleTripsTheBreakerWithTheSameCooldown() = runTest {
-        for (status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.BadRequest)) {
-            val time = VirtualTime()
-            val w = wired(time = time) { respond("""{"message":"nie"}""", status, jsonHeaders) }
+    fun aStringOfForbiddenAnswersAboutSinglePeopleTripsTheBreakerWithTheSameCooldown() = runTest {
+        val time = VirtualTime()
+        val w = wired(time = time) { respond("""{"message":"nie"}""", HttpStatusCode.Forbidden, jsonHeaders) }
+        var stop: Stop? = null
+        var people = 0
+        while (stop == null && people < 10) {
+            stop = w.repo.refine("osoba$people", "ja", emptySet(), flags).stop
+            people++
+        }
+        assertEquals(StopReason.RefusedSeveral, stop?.reason)
+        assertTrue(w.requests.size <= WordMatchLimits.REFUSALS_IN_A_ROW, "${w.requests.size} requests")
+        assertEquals((time.millis / WordMatchLimits.DAY_MILLIS + 1) * WordMatchLimits.DAY_MILLIS, w.limits.budget.cooldownUntilMillis)
+        assertEquals(StopReason.RefusedSeveral, w.limits.budget.cooldownReason)
+    }
+
+    @Test
+    fun theAppsOwnBadRequestsNeverStartACooldownButEndTheRun() = runTest {
+        val w = wired { respond("""{"title":"Bad Request"}""", HttpStatusCode.BadRequest, jsonHeaders) }
+        var stop: Stop? = null
+        var people = 0
+        while (stop == null && people < 2 * WordMatchLimits.REJECTIONS_IN_A_ROW) {
+            stop = w.repo.refine("osoba$people", "ja", emptySet(), flags).stop
+            people++
+        }
+        assertEquals(StopReason.Rejected, stop?.reason)
+        assertTrue(w.requests.size <= WordMatchLimits.REJECTIONS_IN_A_ROW, "the run ends instead of asking on: ${w.requests.size}")
+        assertEquals(0L, w.limits.budget.cooldownUntilMillis, "no cooldown for the app's own fault")
+        assertNull(w.repo.cooldownUntilMillis())
+    }
+
+    @Test
+    fun peopleWhoAreGoneAreNeitherARefusalNorABadRequest() = runTest {
+        val w = wired { respond("""{"message":"nie"}""", HttpStatusCode.NotFound, jsonHeaders) }
+        repeat(12) { assertNull(w.repo.refine("osoba$it", "ja", emptySet(), flags).stop) }
+        assertEquals(0L, w.limits.budget.cooldownUntilMillis)
+    }
+
+    @Test
+    fun aLimitTheServerDoesNotAcceptIsNeverSent() = runTest {
+        val w = wired { json(envelope(1, 1, emptyList())) }
+        val gate = WordRequestGate(w.harness.api, w.limits, w.time.now, kotlin.random.Random(1), w.time.pause)
+        for (bad in listOf("15", "30", "40", "0", "100", "")) {
+            val result = gate.page("/posts", listOf("limit" to bad), pl.hejtownik.core.model.Post.serializer())
+            assertTrue(result is Gated.Failed && result.error is pl.hejtownik.core.api.ApiError.Validation, "limit=$bad")
+        }
+        assertEquals(0, w.requests.size)
+        for (good in listOf("5", "10", "20", "50")) {
+            assertTrue(gate.page("/posts", listOf("limit" to good), pl.hejtownik.core.model.Post.serializer()) is Gated.Ok, "limit=$good")
+        }
+        assertEquals(4, w.requests.size)
+    }
+
+    @Test
+    fun rejectionsInARowAreResetByASuccessAndByANewRun() = runTest {
+        val n = WordMatchLimits.REJECTIONS_IN_A_ROW - 1
+        var answer = HttpStatusCode.BadRequest
+        val w = wired { if (answer == HttpStatusCode.OK) json(empty) else respond("{}", answer, jsonHeaders) }
+        fun refineMany(times: Int): Stop? {
             var stop: Stop? = null
-            var people = 0
-            while (stop == null && people < 10) {
-                stop = w.repo.refine("osoba$people", "ja", emptySet(), flags).stop
-                people++
+            kotlinx.coroutines.runBlocking { repeat(times) { stop = stop ?: w.repo.refine("osoba$it", "ja", emptySet(), flags).stop } }
+            return stop
+        }
+        assertNull(refineMany(n))
+        answer = HttpStatusCode.OK
+        w.repo.refine("ok", "ja", emptySet(), flags)
+        answer = HttpStatusCode.BadRequest
+        assertNull(refineMany(n), "a success between resets the count")
+        w.repo.beginRun()
+        assertNull(refineMany(n), "a new run starts from zero")
+    }
+
+    @Test
+    fun afterRejectedARetryIsHeldOffForAWhileWithoutADateOrACooldown() = runTest {
+        val time = VirtualTime()
+        val w = wired(time = time) { respond("{}", HttpStatusCode.BadRequest, jsonHeaders) }
+        var stop: Stop? = null
+        var i = 0
+        while (stop == null && i < 10) stop = w.repo.refine("osoba${i++}", "ja", emptySet(), flags).stop
+        assertEquals(StopReason.Rejected, stop?.reason)
+        assertEquals(0L, w.limits.budget.cooldownUntilMillis)
+        assertNull(stop?.untilMillis, "no date is shown for it")
+        val asked = w.requests.size
+        w.repo.beginRun()
+        val again = w.repo.refine("nowa", "ja", emptySet(), flags)
+        assertEquals(StopReason.Rejected, again.stop?.reason)
+        assertEquals(asked, w.requests.size, "reopening cannot retry the same requests at once")
+        time.millis += WordMatchLimits.REJECTED_BACKOFF_MILLIS + 1_000
+        w.repo.beginRun()
+        w.repo.refine("nowa", "ja", emptySet(), flags)
+        assertTrue(w.requests.size > asked, "after the pause it may ask again")
+    }
+
+    @Test
+    fun aRefusedBlockListOrFollowedTagsEndsNothingAndStartsNoNextDayCooldown() = runTest {
+        for (status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest)) {
+            val w = wired { r ->
+                val optional = r.url.encodedPath == "/users" && r.url.parameters["blocked"] == "1" || r.url.encodedPath == "/tags"
+                if (optional) respond("{}", status, jsonHeaders) else json(envelope(1, 1, listOf(postJson("p1", "anna", "Gwiazdor"))))
             }
-            assertEquals(StopReason.Refused, stop?.reason, "$status")
-            assertTrue(w.requests.size <= WordMatchLimits.REFUSALS_IN_A_ROW, "$status: ${w.requests.size} requests")
-            assertEquals((time.millis / WordMatchLimits.DAY_MILLIS + 1) * WordMatchLimits.DAY_MILLIS, w.limits.budget.cooldownUntilMillis)
+            w.repo.beginRun()
+            val own = w.repo.ownWords("ja", emptySet(), flags)
+            assertNull(own.stop, "$status: followed tags")
+            val harvest = w.repo.harvest("ja", null, emptySet(), flags, force = true)
+            assertNull(harvest.stop, "$status: block list")
+            assertTrue(harvest.value.candidates.any { it.username == "anna" }, "$status: the rest of the harvest still ran")
+            assertEquals(0L, w.limits.budget.cooldownUntilMillis, "$status")
+        }
+    }
+
+    @Test
+    fun theDirectoryFallsBackToItsDefaultOrderWhenTheOrderIsRejected() = runTest {
+        val w = wired { r ->
+            if (r.url.encodedPath == "/users" && r.url.parameters["orderBy"] != null) respond("{}", HttpStatusCode.BadRequest, jsonHeaders)
+            else if (r.url.encodedPath == "/users" && r.url.parameters["blocked"] == null) json(envelope(1, 1, listOf(userJson("dora", "Gwiazdor"))))
+            else json(envelope(1, 1, emptyList()))
+        }
+        val harvest = w.repo.harvest("ja", null, emptySet(), flags, force = true)
+        assertNull(harvest.stop)
+        assertTrue(harvest.value.candidates.any { it.username == "dora" })
+        assertEquals(0L, w.limits.budget.cooldownUntilMillis)
+        assertTrue(w.requests.any { it.url.encodedPath == "/users" && it.url.parameters["orderBy"] == null && it.url.parameters["blocked"] == null })
+    }
+
+    @Test
+    fun aSuccessBetweenRefusalsResetsTheBreaker() = runTest {
+        var n = 0
+        val w = wired { if (++n % 3 == 0) json(empty) else respond("""{"message":"nie"}""", HttpStatusCode.Forbidden, jsonHeaders) }
+        repeat(8) { assertNull(w.repo.refine("osoba$it", "ja", emptySet(), flags).stop) }
+    }
+
+    @Test
+    fun theReasonOfACooldownIsKeptWithItAndComesBackWhenItIsMetAgain() = runTest {
+        val time = VirtualTime()
+        val limits = MemoryLimitsStore()
+        val limited = wired(limits, time) { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "1")) }
+        limited.read()
+        assertEquals(StopReason.RateLimited, limits.budget.cooldownReason)
+        val after = wired(limits, time) { json(empty) }
+        after.repo.beginRun()
+        val stop = after.read().stop
+        assertEquals(StopReason.Cooldown, stop?.reason)
+        assertEquals(StopReason.RateLimited, stop?.startedBy)
+        val challenge = MemoryLimitsStore()
+        wired(challenge, VirtualTime()) { respond("<html>Just a moment</html>", HttpStatusCode.Forbidden, jsonHeaders) }.read()
+        assertEquals(StopReason.Refused, challenge.budget.cooldownReason)
+    }
+
+    @Test
+    fun aCooldownFromBeforeTheReasonWasKeptStaysAsItIsAndIsNeverShortenedOrReset() = runTest {
+        val time = VirtualTime()
+        val until = (time.millis / WordMatchLimits.DAY_MILLIS + 1) * WordMatchLimits.DAY_MILLIS
+        val limits = MemoryLimitsStore(RequestBudget(day = time.millis / WordMatchLimits.DAY_MILLIS, count = 3, cooldownUntilMillis = until, strikesToday = 1))
+        val w = wired(limits, time) { json(empty) }
+        val stop = w.read().stop
+        assertEquals(StopReason.Cooldown, stop?.reason)
+        assertNull(stop?.startedBy)
+        assertEquals(until, limits.budget.cooldownUntilMillis)
+        assertEquals(0, w.requests.size)
+    }
+
+    @Test
+    fun everyRequestOfADeckRunUsesAPageSizeTheServerAccepts() = runTest {
+        val w = wired { json(envelope(1, 1, listOf(postJson("p1", "anna", "Gwiazdor"), postJson("p2", "beata", "Gwiazdor")))) }
+        w.repo.beginRun()
+        w.repo.ownWords("ja", emptySet(), flags)
+        w.repo.harvest("ja", OwnWords(WordProfile.Empty, listOf("rower"), listOf("kuchnia"), true), emptySet(), flags, force = true)
+        w.repo.refine("anna", "ja", emptySet(), flags)
+        w.repo.latestPosts("anna", flags)
+        assertTrue(w.requests.isNotEmpty())
+        for (request in w.requests) {
+            val limit = request.url.parameters["limit"]
+            assertTrue(limit in setOf("5", "10", "20", "50"), "limit=$limit in ${request.describe()}")
         }
     }
 
@@ -171,13 +331,6 @@ class WordRequestGateTest {
         w.repo.beginRun()
         w.repo.harvest("ja", null, emptySet(), flags)
         assertTrue(w.requests.size > afterForce)
-    }
-
-    @Test
-    fun aSuccessBetweenRefusalsResetsTheBreaker() = runTest {
-        var n = 0
-        val w = wired { if (++n % 3 == 0) json(empty) else respond("""{"message":"nie"}""", HttpStatusCode.NotFound, jsonHeaders) }
-        repeat(8) { assertNull(w.repo.refine("osoba$it", "ja", emptySet(), flags).stop) }
     }
 
     @Test

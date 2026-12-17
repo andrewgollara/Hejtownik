@@ -280,7 +280,10 @@ class HejtoApi(
     private fun isChallenge(status: HttpStatusCode, body: String?): Boolean {
         if (!(status.isSuccess() || status == HttpStatusCode.Forbidden || status.value in 500..599)) return false
         val first = body?.firstOrNull { !it.isWhitespace() } ?: return false
-        return first != '{' && first != '['
+        if (first == '{' || first == '[') return false
+
+        if (status.value in 500..599) return BOT_CHECK_MARKERS.any { body.contains(it, ignoreCase = true) }
+        return true
     }
 
     private fun usableToken(token: String?, method: HttpMethod, logPath: String): String? {
@@ -371,6 +374,7 @@ class HejtoApi(
 
     private companion object {
         const val API_HOST = "api.hejto.pl"
+        val BOT_CHECK_MARKERS = listOf("just a moment", "cloudflare", "challenge", "captcha", "attention required", "cf-ray")
         const val HTTPS_PORT = 443
         const val MAX_BODY_BYTES = 1_048_576
         const val MAX_DETAIL = 200

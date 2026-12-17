@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import pl.hejtownik.core.repo.CachedCandidate
 import pl.hejtownik.core.repo.CachedViewer
 import pl.hejtownik.core.repo.RequestBudget
+import pl.hejtownik.core.repo.StopReason
 import pl.hejtownik.core.repo.WordMatchLimits
 import pl.hejtownik.core.words.StemCount
 import pl.hejtownik.core.words.WordProfile
@@ -89,5 +90,33 @@ class WordCacheStoreTest {
         assertEquals(RequestBudget(), limits.load())
         limits.save(RequestBudget(day = 20_000, count = 120, cooldownUntilMillis = 99_000, strikesToday = 2))
         assertEquals(RequestBudget(day = 20_000, count = 120, cooldownUntilMillis = 99_000, strikesToday = 2), limits.load())
+    }
+
+    @Test
+    fun theReasonOfACooldownAndTheBackoffRoundTrip() = runBlocking {
+        val limits = DataStoreTinderLimits(InMemoryPreferences())
+        val budget = RequestBudget(day = 20_000, count = 5, cooldownUntilMillis = 99_000, strikesToday = 1, lastHarvestMillis = 7, cooldownReason = StopReason.RefusedSeveral, backoffUntilMillis = 55_000)
+        limits.save(budget)
+        assertEquals(budget, limits.load())
+        limits.save(budget.copy(cooldownReason = null, backoffUntilMillis = 0))
+        assertEquals(budget.copy(cooldownReason = null, backoffUntilMillis = 0), limits.load())
+    }
+
+    @Test
+    fun aFileFromBeforeTheReasonWasKeptStillLoadsWithAnUnknownReason() = runBlocking {
+        val disk = InMemoryPreferences()
+        disk.updateData { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[androidx.datastore.preferences.core.longPreferencesKey("day")] = 20_000L
+                this[androidx.datastore.preferences.core.intPreferencesKey("count")] = 9
+                this[androidx.datastore.preferences.core.longPreferencesKey("cooldown_until")] = 99_000L
+                this[androidx.datastore.preferences.core.intPreferencesKey("strikes")] = 1
+            }
+        }
+        val loaded = DataStoreTinderLimits(disk).load()
+        assertEquals(99_000L, loaded.cooldownUntilMillis)
+        assertNull(loaded.cooldownReason)
+        assertEquals(0L, loaded.backoffUntilMillis)
+        assertEquals(9, loaded.count)
     }
 }

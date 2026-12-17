@@ -22,6 +22,8 @@ object WordMatchLimits {
     const val EXPLORATION_SLOTS = 8
     const val RATE_LIMIT_PAUSES = 3
     const val REFUSALS_IN_A_ROW = 4
+    const val REJECTIONS_IN_A_ROW = 4
+    const val REJECTED_BACKOFF_MILLIS = 15 * 60_000L
     const val HARVEST_MIN_INTERVAL_MILLIS = 3 * 3_600_000L
     const val FIRST_COOLDOWN_MILLIS = 15 * 60_000L
     const val DAY_MILLIS = 86_400_000L
@@ -30,8 +32,8 @@ object WordMatchLimits {
     const val MAX_CANDIDATES = 150
     const val OWN_POST_PAGES = 2
     const val OWN_COMMENT_PAGES = 3
-    const val PROFILE_POSTS = 15
-    const val PROFILE_COMMENTS = 40
+    const val PROFILE_POSTS = 20
+    const val PROFILE_COMMENTS = 50
     const val MATCH_POSTS = 5
 }
 
@@ -41,6 +43,8 @@ data class RequestBudget(
     val cooldownUntilMillis: Long = 0,
     val strikesToday: Int = 0,
     val lastHarvestMillis: Long = 0,
+    val cooldownReason: StopReason? = null,
+    val backoffUntilMillis: Long = 0,
 )
 
 interface LimitsStore {
@@ -55,9 +59,9 @@ class MemoryLimitsStore(var budget: RequestBudget = RequestBudget()) : LimitsSto
     }
 }
 
-enum class StopReason { Cooldown, DailyCap, RunCeiling, RateLimited, Refused }
+enum class StopReason { Cooldown, DailyCap, RunCeiling, RateLimited, Refused, RefusedSeveral, Rejected }
 
-data class Stop(val reason: StopReason, val untilMillis: Long? = null)
+data class Stop(val reason: StopReason, val untilMillis: Long? = null, val startedBy: StopReason? = null)
 
 internal sealed interface Gated<out T> {
     data class Ok<T>(val value: T) : Gated<T>
@@ -77,11 +81,13 @@ internal class WordRequestGate(
     private var lastStart = Long.MIN_VALUE / 2
     private var halted: Stop? = null
     private var refusalsInARow = 0
+    private var rejectionsInARow = 0
 
     fun beginRun() {
         runCount = 0
         halted = null
         refusalsInARow = 0
+        rejectionsInARow = 0
     }
 
     suspend fun harvestedRecently(): Boolean {
@@ -96,6 +102,11 @@ internal class WordRequestGate(
     suspend fun cooldownUntil(): Long? {
         val budget = fresh(limits.load())
         return budget.cooldownUntilMillis.takeIf { it > now() }
+    }
+
+    suspend fun cooldownReason(): StopReason? {
+        val budget = fresh(limits.load())
+        return budget.cooldownReason.takeIf { budget.cooldownUntilMillis > now() }
     }
 
     suspend fun <T> get(
@@ -121,7 +132,8 @@ internal class WordRequestGate(
         while (true) {
             var budget = fresh(limits.load())
             val stop = when {
-                budget.cooldownUntilMillis > now() -> Stop(StopReason.Cooldown, budget.cooldownUntilMillis)
+                budget.cooldownUntilMillis > now() -> Stop(StopReason.Cooldown, budget.cooldownUntilMillis, budget.cooldownReason)
+                budget.backoffUntilMillis > now() -> Stop(StopReason.Rejected)
                 budget.count >= WordMatchLimits.MAX_REQUESTS_PER_DAY -> Stop(StopReason.DailyCap, nextDay())
                 runCount >= WordMatchLimits.MAX_REQUESTS_PER_RUN -> Stop(StopReason.RunCeiling)
                 else -> null
@@ -134,6 +146,7 @@ internal class WordRequestGate(
             when (val result = api.get(path, query, serializer, auth, detectChallenge = true)) {
                 is ApiResult.Ok -> {
                     refusalsInARow = 0
+                    rejectionsInARow = 0
                     return Gated.Ok(result.value)
                 }
                 is ApiResult.Err -> when (val error = result.error) {
@@ -145,7 +158,7 @@ internal class WordRequestGate(
                     }
                     ApiError.Challenge -> return halt(refuse(budget))
                     ApiError.Forbidden -> return if (refusalEndsRun) halt(refuse(budget)) else softRefusal(budget, error)
-                    ApiError.NotFound, is ApiError.Validation -> return softRefusal(budget, error)
+                    is ApiError.Validation -> return rejection(budget, error)
                     else -> return Gated.Failed(error)
                 }
             }
@@ -162,7 +175,14 @@ internal class WordRequestGate(
 
     private suspend fun softRefusal(budget: RequestBudget, error: ApiError): Gated<Nothing> {
         refusalsInARow++
-        return if (refusalsInARow >= WordMatchLimits.REFUSALS_IN_A_ROW) halt(refuse(budget)) else Gated.Failed(error)
+        return if (refusalsInARow >= WordMatchLimits.REFUSALS_IN_A_ROW) halt(refuse(budget, StopReason.RefusedSeveral)) else Gated.Failed(error)
+    }
+
+    private suspend fun rejection(budget: RequestBudget, error: ApiError): Gated<Nothing> {
+        rejectionsInARow++
+        if (rejectionsInARow < WordMatchLimits.REJECTIONS_IN_A_ROW) return Gated.Failed(error)
+        limits.save(budget.copy(backoffUntilMillis = now() + WordMatchLimits.REJECTED_BACKOFF_MILLIS))
+        return halt(Stop(StopReason.Rejected))
     }
 
     private fun halt(stop: Stop): Gated.Halted {
@@ -173,14 +193,14 @@ internal class WordRequestGate(
     private suspend fun strike(budget: RequestBudget): Stop {
         val strikes = budget.strikesToday + 1
         val until = if (strikes >= 2) nextDay() else now() + WordMatchLimits.FIRST_COOLDOWN_MILLIS
-        limits.save(budget.copy(strikesToday = strikes, cooldownUntilMillis = until))
+        limits.save(budget.copy(strikesToday = strikes, cooldownUntilMillis = until, cooldownReason = StopReason.RateLimited))
         return Stop(StopReason.RateLimited, until)
     }
 
-    private suspend fun refuse(budget: RequestBudget): Stop {
+    private suspend fun refuse(budget: RequestBudget, reason: StopReason = StopReason.Refused): Stop {
         val until = nextDay()
-        limits.save(budget.copy(strikesToday = budget.strikesToday + 1, cooldownUntilMillis = until))
-        return Stop(StopReason.Refused, until)
+        limits.save(budget.copy(strikesToday = budget.strikesToday + 1, cooldownUntilMillis = until, cooldownReason = reason))
+        return Stop(reason, until)
     }
 
     private suspend fun pace() {
@@ -200,7 +220,7 @@ internal class WordRequestGate(
     private fun allowed(path: String, query: List<Pair<String, String>>): Boolean {
         if (path !in PATHS) return false
         return query.all { (key, value) ->
-            key in KEYS && (key !in NAME_KEYS || cleanUsernameOrNull(value) == value) && value.length <= MAX_VALUE
+            key in KEYS && (key !in NAME_KEYS || cleanUsernameOrNull(value) == value) && (key != "limit" || value in PAGE_SIZES) && value.length <= MAX_VALUE
         }
     }
 
@@ -208,6 +228,8 @@ internal class WordRequestGate(
         const val BACKOFF_BASE_SECONDS = 2
         val BACKOFF_MAX = 30.seconds
         const val MAX_VALUE = 200
+
+        val PAGE_SIZES = setOf("5", "10", "20", "50")
         val PATHS = setOf("/posts", "/post-comments", "/users", "/tags")
         val NAME_KEYS = setOf("users[]", "author", "likedBy")
         val KEYS = setOf(

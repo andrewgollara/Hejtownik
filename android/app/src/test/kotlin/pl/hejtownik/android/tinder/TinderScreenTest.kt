@@ -302,6 +302,24 @@ class TinderScreenTest {
     }
 
     @Test
+    fun aNoticeWithATimeNamesTheReasonAndWhenReadingResumes() {
+        val cases = mapOf(
+            TinderNoticeKind.RateLimited to "Hejto prosiło o przerwę; wznowię czytanie po ",
+            TinderNoticeKind.DailyCap to "Dzienny limit czytania Hejto wyczerpany; wznowię po ",
+            TinderNoticeKind.Refused to "Hejto nie odpowiedziało jak zwykle; wznowię czytanie po ",
+            TinderNoticeKind.RefusedSeveral to "Hejto odmówiło kilku zapytań; wznowię czytanie po ",
+            TinderNoticeKind.Cooldown to "Czytanie Hejto wznowię po ",
+        )
+        var notice by mutableStateOf(TinderNotice(TinderNoticeKind.Cooldown, 1_800_000_000_000))
+        compose.setContent { HejtownikTheme(dynamicColor = false) { Surface { TinderContent(state = ready(notice = notice), actions = TinderActions(), onBack = {}) } } }
+        for ((kind, prefix) in cases) {
+            notice = TinderNotice(kind, 1_800_000_000_000)
+            compose.waitForIdle()
+            compose.onNode(hasText(prefix, substring = true)).assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun everyNoticeSaysItInPlainPolish() {
         val cases = mapOf(
             TinderNoticeKind.ColdStart to "Masz mało własnych słów. Talia opiera się na tym, co obserwujesz i lubisz.",
@@ -309,6 +327,9 @@ class TinderScreenTest {
             TinderNoticeKind.Offline to "Brak połączenia; pokazuję zapisane osoby",
             TinderNoticeKind.RateLimited to "Hejto prosi o przerwę",
             TinderNoticeKind.DailyCap to "Na dziś dosyć czytania Hejto",
+            TinderNoticeKind.Refused to "Hejto nie odpowiedziało jak zwykle; wracam jutro",
+            TinderNoticeKind.RefusedSeveral to "Hejto odmówiło kilku zapytań; wracam jutro",
+            TinderNoticeKind.Rejected to "Hejto nie przyjęło zapytań aplikacji; spróbuj później",
         )
         var notice by mutableStateOf(TinderNotice(TinderNoticeKind.ColdStart))
         compose.setContent { HejtownikTheme(dynamicColor = false) { Surface { TinderContent(state = ready(anna, notice = notice), actions = TinderActions(), onBack = {}) } } }

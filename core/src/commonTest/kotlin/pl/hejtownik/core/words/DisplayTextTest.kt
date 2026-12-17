@@ -24,7 +24,7 @@ class DisplayTextTest {
         assertEquals(24, DisplayText.RANK_MAX)
         assertEquals(30, DisplayText.CHIP_MAX)
         assertEquals(120, DisplayText.TITLE_MAX)
-        assertEquals(40, DisplayText.NAME_MAX)
+        assertEquals(40, DisplayText.NAME_LIMIT)
         assertEquals(24, DisplayText.sanitize("x".repeat(100), DisplayText.RANK_MAX).length)
     }
 }

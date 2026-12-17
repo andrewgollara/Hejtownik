@@ -65,6 +65,8 @@ interface WordMatchRepository {
 
     suspend fun cooldownUntilMillis(): Long?
 
+    suspend fun cooldownReason(): StopReason? = null
+
     suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords>
 
     suspend fun harvest(viewer: String, own: OwnWords?, localBlocked: Set<String>, flags: ContentFlags, force: Boolean = false): WordRead<Harvest>
@@ -87,6 +89,8 @@ internal class HejtoWordMatchRepository(
     override fun beginRun() = gate.beginRun()
 
     override suspend fun cooldownUntilMillis(): Long? = gate.cooldownUntil()
+
+    override suspend fun cooldownReason(): StopReason? = gate.cooldownReason()
 
     override suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords> {
         val me = cleanUsernameOrNull(viewer)?.takeIf { it == viewer } ?: return WordRead(emptyOwn(), error = ApiError.Validation("not a username"))
@@ -140,8 +144,9 @@ internal class HejtoWordMatchRepository(
         if (WordSimilarity.viewerHasEnoughText(profile)) return finish(false)
 
 
-        val followed = readPage(gate.page("/tags", listOf("followed" to "1", "page" to "1", "limit" to "50"), Tag.serializer(), AuthMode.Required))
-        if (followed.failed) {
+
+        val followed = readPage(gate.page("/tags", listOf("followed" to "1", "page" to "1", "limit" to "50"), Tag.serializer(), AuthMode.Required, refusalEndsRun = false))
+        if (followed.failed && !followed.optionalSkip) {
             stop = followed.stop
             error = followed.error
             return finish(true)
@@ -171,7 +176,9 @@ internal class HejtoWordMatchRepository(
 
         for (page in 1..BLOCK_PAGES) {
             val query = listOf("blocked" to "1", "page" to page.toString(), "limit" to "50")
-            val r = readPage(gate.page("/users", query, UserSummary.serializer(), AuthMode.Required, refusalEndsRun = true))
+            val r = readPage(gate.page("/users", query, UserSummary.serializer(), AuthMode.Required, refusalEndsRun = false))
+
+            if (r.failed && r.optionalSkip) break
             if (r.failed) return result(r.stop, r.error)
             val p = r.page ?: break
             p.items.forEach { name -> cleanUsernameOrNull(name.username)?.let { blocked += it.lowercase() } }
@@ -185,7 +192,7 @@ internal class HejtoWordMatchRepository(
             return null
         }
 
-        for (page in 1..HOT_PAGES) posts(FeedQuery(sort = FeedSort.Hot, period = Period.Week, pageSize = 30, page = page))?.let { return result(it.stop, it.error) }
+        for (page in 1..HOT_PAGES) posts(FeedQuery(sort = FeedSort.Hot, period = Period.Week, pageSize = 20, page = page))?.let { return result(it.stop, it.error) }
 
         for (page in 1..COMMENT_PAGES) {
             val query = listOf("orderBy" to "c.numLikes", "orderDir" to "desc", "page" to page.toString(), "limit" to "50")
@@ -198,15 +205,28 @@ internal class HejtoWordMatchRepository(
         }
 
         for (tag in own?.topTags.orEmpty().take(3)) {
-            posts(FeedQuery(tags = listOf(tag), period = Period.Month, sort = FeedSort.Hot, pageSize = 30))?.let { return result(it.stop, it.error) }
+            posts(FeedQuery(tags = listOf(tag), period = Period.Month, sort = FeedSort.Hot, pageSize = 20))?.let { return result(it.stop, it.error) }
         }
         for (slug in own?.communities.orEmpty().take(2)) {
-            posts(FeedQuery(community = slug, pageSize = 30))?.let { return result(it.stop, it.error) }
+            posts(FeedQuery(community = slug, pageSize = 20))?.let { return result(it.stop, it.error) }
         }
 
-        for (page in 1..DIRECTORY_PAGES) {
-            val query = listOf("orderBy" to "u.numFollows", "orderDir" to "desc", "page" to page.toString(), "limit" to "50")
+
+        var directoryOrder = true
+        var page = 1
+        while (page <= DIRECTORY_PAGES) {
+            val query = buildList {
+                if (directoryOrder) add("orderBy" to "u.numFollows")
+                add("orderDir" to "desc")
+                add("page" to page.toString())
+                add("limit" to "50")
+            }
             val r = readPage(gate.page("/users", query, UserProfile.serializer()))
+            if (r.error is ApiError.Validation && directoryOrder) {
+                directoryOrder = false
+                continue
+            }
+            page++
             if (r.skippable) break
             if (r.failed) return result(r.stop, r.error)
             val p = r.page ?: break
@@ -275,6 +295,8 @@ internal class HejtoWordMatchRepository(
     private class PageRead<T>(val page: Page<T>?, val stop: Stop?, val error: ApiError?) {
         val dropCandidate: Boolean
             get() = error is ApiError.Forbidden || error is ApiError.NotFound || error is ApiError.Validation
+
+        val optionalSkip: Boolean get() = error is ApiError.Forbidden || error is ApiError.Unauthorized || skippable
 
         val skippable: Boolean get() = error is ApiError.NotFound || error is ApiError.Validation
 

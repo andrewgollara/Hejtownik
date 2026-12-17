@@ -24,6 +24,15 @@ class HejtoApiChallengeTest {
     }
 
     @Test
+    fun aPlainGatewayErrorPageIsAServerErrorNotAChallenge() = runTest {
+        for (status in listOf(HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout)) {
+            val page = "<html><head><title>${status.value} ${status.description}</title></head><body><center>nginx</center></body></html>"
+            assertEquals(ApiError.Server(status.value), answer(status, page, detect = true), "$status")
+        }
+        assertEquals(ApiError.Challenge, answer(HttpStatusCode.ServiceUnavailable, "<html>Attention Required! | Cloudflare</html>", detect = true))
+    }
+
+    @Test
     fun withoutTheFlagNothingChangesForEveryoneElse() = runTest {
         assertEquals(ApiError.Forbidden, answer(HttpStatusCode.Forbidden, "<html>x</html>", detect = false))
         assertEquals(ApiError.Server(502), answer(HttpStatusCode.BadGateway, "<html>x</html>", detect = false))

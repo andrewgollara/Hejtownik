@@ -137,10 +137,18 @@ class TinderViewModel(
             else -> null
         }
         val cooldown = repository.cooldownUntilMillis()
+
+        val why = if (outcome.stop?.reason == StopReason.Cooldown) outcome.stop?.startedBy else null
+        val reason = when (val r = outcome.stop?.reason) {
+            StopReason.Cooldown, null -> why ?: if (cooldown != null) repository.cooldownReason() else null
+            else -> r
+        }
         val notice = when {
-            outcome.stop?.reason == StopReason.DailyCap -> TinderNotice(TinderNoticeKind.DailyCap, outcome.stop?.untilMillis)
-            outcome.stop?.reason == StopReason.Refused -> TinderNotice(TinderNoticeKind.Refused, outcome.stop?.untilMillis)
-            outcome.stop?.reason == StopReason.RateLimited -> TinderNotice(TinderNoticeKind.RateLimited, outcome.stop?.untilMillis)
+            reason == StopReason.DailyCap -> TinderNotice(TinderNoticeKind.DailyCap, outcome.stop?.untilMillis)
+            reason == StopReason.Refused -> TinderNotice(TinderNoticeKind.Refused, outcome.stop?.untilMillis ?: cooldown)
+            reason == StopReason.RefusedSeveral -> TinderNotice(TinderNoticeKind.RefusedSeveral, outcome.stop?.untilMillis ?: cooldown)
+            reason == StopReason.RateLimited -> TinderNotice(TinderNoticeKind.RateLimited, outcome.stop?.untilMillis ?: cooldown)
+            reason == StopReason.Rejected -> TinderNotice(TinderNoticeKind.Rejected)
             outcome.stop?.reason == StopReason.Cooldown || cooldown != null -> TinderNotice(TinderNoticeKind.Cooldown, cooldown ?: outcome.stop?.untilMillis)
             outcome.error is ApiError.Network -> TinderNotice(TinderNoticeKind.Offline)
             outcome.state == WordsState.NoWords -> TinderNotice(TinderNoticeKind.NoWords)

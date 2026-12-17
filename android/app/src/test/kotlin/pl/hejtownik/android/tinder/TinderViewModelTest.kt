@@ -47,6 +47,7 @@ internal class FakeWordRepository(private val people: Int = 10) : WordMatchRepos
     var harvests = 0
     var runs = 0
     var cooldown: Long? = null
+    var cooldownWhy: StopReason? = null
     var stop: Stop? = null
     var error: ApiError? = null
     var latest: WordRead<List<LatestPost>> = WordRead(listOf(LatestPost("wpis-a", "Pierwszy wpis", 1_000, listOf("rower"))))
@@ -58,6 +59,8 @@ internal class FakeWordRepository(private val people: Int = 10) : WordMatchRepos
     }
 
     override suspend fun cooldownUntilMillis(): Long? = cooldown
+
+    override suspend fun cooldownReason(): StopReason? = cooldownWhy
 
     override suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords> {
         ownCalls++
@@ -249,6 +252,35 @@ class TinderViewModelTest {
         repo.cooldown = 500_000
         val vm = opened()
         assertEquals(TinderNotice(TinderNoticeKind.Cooldown, 500_000), vm.current.notice)
+    }
+
+    @Test
+    fun aCooldownMetAgainSaysWhyItWasStartedAndOneWithoutAKnownReasonOnlyWhenItEnds() = runTest(dispatcher) {
+        val cases = mapOf(
+            StopReason.RateLimited to TinderNoticeKind.RateLimited,
+            StopReason.Refused to TinderNoticeKind.Refused,
+            StopReason.RefusedSeveral to TinderNoticeKind.RefusedSeveral,
+        )
+        for ((why, kind) in cases) {
+            repo.cooldown = 500_000
+            repo.cooldownWhy = why
+            repo.stop = Stop(StopReason.Cooldown, 500_000, why)
+            val vm = opened()
+            assertEquals(TinderNotice(kind, 500_000), vm.current.notice, "$why")
+        }
+        repo.cooldownWhy = null
+        repo.stop = Stop(StopReason.Cooldown, 500_000)
+        assertEquals(TinderNotice(TinderNoticeKind.Cooldown, 500_000), opened().current.notice)
+    }
+
+    @Test
+    fun theDailyCapAndTheRunsOwnRefusalsEachSayTheirOwnReason() = runTest(dispatcher) {
+        repo.stop = Stop(StopReason.DailyCap, 700_000)
+        assertEquals(TinderNotice(TinderNoticeKind.DailyCap, 700_000), opened().current.notice)
+        repo.stop = Stop(StopReason.RefusedSeveral, 800_000)
+        assertEquals(TinderNotice(TinderNoticeKind.RefusedSeveral, 800_000), opened().current.notice)
+        repo.stop = Stop(StopReason.Rejected)
+        assertEquals(TinderNotice(TinderNoticeKind.Rejected), opened().current.notice)
     }
 
     @Test

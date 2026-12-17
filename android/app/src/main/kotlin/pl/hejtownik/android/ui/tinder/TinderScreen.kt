@@ -312,10 +312,12 @@ private fun NoticeLine(notice: TinderNotice) {
         TinderNoticeKind.ColdStart -> stringResource(R.string.tinder_notice_cold_start)
         TinderNoticeKind.NoWords -> stringResource(R.string.tinder_notice_no_words)
         TinderNoticeKind.Offline -> stringResource(R.string.tinder_notice_offline)
-        TinderNoticeKind.RateLimited -> stringResource(R.string.tinder_notice_rate_limited)
+        TinderNoticeKind.RateLimited -> if (until != null) stringResource(R.string.tinder_notice_rate_limited_until, until) else stringResource(R.string.tinder_notice_rate_limited)
         TinderNoticeKind.Cooldown -> if (until != null) stringResource(R.string.tinder_notice_cooldown, until) else stringResource(R.string.tinder_notice_rate_limited)
-        TinderNoticeKind.DailyCap -> stringResource(R.string.tinder_notice_daily_cap)
-        TinderNoticeKind.Refused -> stringResource(R.string.tinder_notice_refused)
+        TinderNoticeKind.DailyCap -> if (until != null) stringResource(R.string.tinder_notice_daily_cap_until, until) else stringResource(R.string.tinder_notice_daily_cap)
+        TinderNoticeKind.Refused -> if (until != null) stringResource(R.string.tinder_notice_refused_until, until) else stringResource(R.string.tinder_notice_refused)
+        TinderNoticeKind.RefusedSeveral -> if (until != null) stringResource(R.string.tinder_notice_refused_several_until, until) else stringResource(R.string.tinder_notice_refused_several)
+        TinderNoticeKind.Rejected -> stringResource(R.string.tinder_notice_rejected)
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
