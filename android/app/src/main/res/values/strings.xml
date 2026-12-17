@@ -10,7 +10,6 @@
 
     <string name="login_headline">Hejtownik</string>
     <string name="login_subtitle">Nieoficjalna aplikacja do Hejto. Czytanie nie wymaga konta.</string>
-
     <string name="login_astronaut_caption">Ale fruwam....</string>
     <string name="login_username_label">Login lub e-mail</string>
     <string name="login_password_label">Hasło</string>
@@ -20,7 +19,6 @@
     <string name="login_submitting">Logowanie…</string>
     <string name="login_browse_as_guest">Przeglądaj jako gość</string>
     <string name="login_session_expired">Sesja wygasła — zaloguj się ponownie</string>
-
     <string name="login_error_invalid_credentials">Nieprawidłowy login lub hasło</string>
     <string name="login_error_flow_changed">Logowanie przestało działać — zaktualizuj aplikację</string>
     <string name="login_error_bot_protection">Hejto prosi o dodatkową weryfikację — spróbuj później</string>
@@ -43,7 +41,6 @@
     <string name="feed_period_week">Tydzień</string>
     <string name="feed_period_month">Miesiąc</string>
     <string name="feed_period_all">Wszystko</string>
-
     <string name="feed_filters_button">Filtry</string>
     <string name="feed_filters_button_active">Filtry, aktywne: %1$s</string>
 
@@ -79,7 +76,6 @@
     <string name="feed_empty_body">Odśwież albo zmień widok.</string>
     <string name="feed_retry">Spróbuj ponownie</string>
     <string name="feed_error_network">Internet poszedł na piwo. Sprawdź połączenie i spróbuj ponownie.</string>
-
     <string name="feed_error_network_title">Internet poszedł na piwo</string>
     <string name="feed_error_network_body">Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="feed_error_title">Coś się zacięło</string>
@@ -116,7 +112,6 @@
     <string name="detail_back">Wróć</string>
     <string name="detail_comments_heading">Komentarze</string>
     <string name="detail_comments_heading_count">Komentarze (%1$d)</string>
-
     <string name="detail_badge_post_author">Autor wpisu</string>
     <string name="detail_badge_you">Ty</string>
     <string name="detail_order_label">Kolejność komentarzy</string>
@@ -128,7 +123,6 @@
     <string name="detail_comments_empty_hint">Napisz pierwszy komentarz.</string>
     <string name="detail_comments_disabled">Komentarze wyłączone</string>
     <string name="detail_comments_error">Nie udało się wczytać komentarzy.</string>
-
     <string name="comment_bar_login">Zaloguj się, aby komentować</string>
     <string name="comment_bar_disabled">Komentarze są wyłączone dla tego wpisu</string>
     <string name="comment_attach">Dodaj zdjęcie do komentarza</string>
@@ -148,17 +142,14 @@
     <string name="feed_time_hours">%1$s godz. temu</string>
     <string name="feed_time_yesterday">wczoraj</string>
     <string name="feed_time_days">%1$s dni temu</string>
-
     <string name="feed_mask_nsfw">Treści 18+</string>
     <string name="feed_mask_war">Treści o wojnie</string>
     <string name="feed_mask_controversial">Treści kontrowersyjne</string>
     <string name="feed_mask_hidden">Treść ukryta</string>
-
     <string name="feed_currency">%1$s zł</string>
 
     <string name="notifications_guest_title">Tu pojawią się polubienia i komentarze</string>
     <string name="notifications_guest_body">Zaloguj się, żeby ktoś mógł Cię zagadać.</string>
-
     <string name="notifications_guest_sample_title">Nowy komentarz</string>
     <string name="notifications_guest_sample_excerpt">Dobry wpis, podpisuję się pod tym.</string>
     <string name="notifications_guest_sample_time">5 min temu</string>
@@ -177,13 +168,10 @@
     <string name="notifications_empty_followed">Gdy coś się wydarzy w tym, co obserwujesz, zobaczysz to tutaj.</string>
     <string name="notifications_error_decoding">Nie udało się odczytać powiadomień.</string>
     <string name="notifications_unread">Nieprzeczytane</string>
-
     <string name="notifications_day_today">Dzisiaj</string>
     <string name="notifications_day_yesterday">Wczoraj</string>
     <string name="notifications_day_earlier">Wcześniej</string>
-
     <string name="notifications_swipe_read">Przeczytane</string>
-
     <string name="notifications_meta_group">%1$s · %2$s</string>
     <string name="notifications_group_count_one">%1$s nowe powiadomienie</string>
     <string name="notifications_group_count_few">%1$s nowe powiadomienia</string>
@@ -219,7 +207,6 @@
     <string name="profile_meta_separator">" · "</string>
     <string name="profile_not_found">Użytkownik nie istnieje</string>
     <string name="profile_back">Wróć</string>
-
     <string name="profile_member_since">W Hejto od %1$s %2$s</string>
     <string-array name="months_genitive">
         <item>stycznia</item>
@@ -235,7 +222,6 @@
         <item>listopada</item>
         <item>grudnia</item>
     </string-array>
-
     <string name="count_with_label">%1$s: %2$s</string>
     <string name="profile_rank_description">Ranga: %1$s</string>
     <string name="profile_badge_verified">Zweryfikowany</string>
@@ -258,12 +244,10 @@
     <string name="profile_blocked_notice">Ten użytkownik jest przez Ciebie zablokowany.</string>
     <string name="profile_banner_description">Tło profilu @%1$s</string>
     <string name="profile_userbar_description">Userbar użytkownika @%1$s</string>
-
     <string name="profile_rank_next_label">Następna ranga</string>
     <string name="profile_rank_progress_label">Postęp do następnej rangi</string>
     <string name="profile_rank_progress_percent">%1$d%%</string>
     <string name="profile_rank_progress_description">%1$s: %2$d%%</string>
-
     <string name="profile_achievements_heading">Osiągnięcia</string>
     <string name="profile_achievements_heading_count">Osiągnięcia (%1$d)</string>
     <string name="profile_achievements_empty">Ten użytkownik nie zdobył jeszcze żadnego osiągnięcia.</string>
@@ -275,7 +259,6 @@
     <string name="profile_achievement_count_description">Zdobyte razy: %1$d</string>
     <string name="profile_achievement_earned_heading">Zdobyto</string>
     <string name="profile_achievement_no_date">Brak daty zdobycia</string>
-
     <string name="profile_achievement_date">%1$d %2$s %3$s</string>
     <string name="profile_achievement_close">Zamknij</string>
     <string name="saved_posts_title">Zapisane wpisy</string>
@@ -340,7 +323,6 @@
     <string name="snackbar_failed_mark_read">Nie udało się oznaczyć powiadomień jako przeczytane</string>
     <string name="snackbar_failed_mark_one_read">Nie udało się oznaczyć powiadomienia jako przeczytane</string>
     <string name="snackbar_failed_setting">Nie udało się zapisać ustawienia</string>
-
     <string name="snackbar_failed_with_reason">%1$s — %2$s</string>
     <string name="snackbar_reason_network">brak połączenia</string>
     <string name="snackbar_reason_rate_limited">za dużo zapytań</string>
@@ -372,14 +354,11 @@
     <string name="ban_row_until">Do %1$s</string>
     <string name="ban_row_no_end">Bez określonego końca</string>
     <string name="settings_warnings">Ostrzeżenia</string>
-    <string name="settings_warnings_note">Ostrzeżenia od moderatorów dla Twojego konta.</string>
     <string name="settings_bans">Bany</string>
-    <string name="settings_bans_hint">Historia banów Twojego konta.</string>
     <string name="profile_status_banned">Zbanowany</string>
     <string name="profile_status_locked">Konto zablokowane</string>
     <string name="profile_status_deleted">Konto usunięte</string>
     <string name="ban_refused">Twoje konto jest zbanowane, więc nie możesz tego zrobić.</string>
-
     <string name="snackbar_reason_user_forbidden">możliwe, że ten użytkownik Cię zablokował</string>
     <string name="snackbar_favorite_added">Zapisano wpis</string>
     <string name="snackbar_favorite_removed">Usunięto z zapisanych</string>
@@ -437,7 +416,6 @@
     <string name="community_role_admin">Administrator</string>
     <string name="community_role_moderator">Moderator</string>
     <string name="settings_tag_lists">Obserwowane i blokowane tagi</string>
-    <string name="settings_tag_lists_note">Przejrzyj listy i cofnij obserwowanie lub blokadę.</string>
     <string name="taglists_title">Obserwowane i blokowane tagi</string>
     <string name="taglists_followed">Obserwowane</string>
     <string name="taglists_blocked">Blokowane</string>
@@ -484,7 +462,6 @@
     <string name="snackbar_tag_block_removed">Odblokowano #%1$s</string>
     <string name="snackbar_notification_marked_read">Oznaczono jako przeczytane</string>
     <string name="snackbar_notifications_marked_read">Wszystkie powiadomienia oznaczono jako przeczytane</string>
-
     <string name="snackbar_comment_unconfirmed">Brak połączenia — nie wiadomo, czy komentarz został dodany. Sprawdź wątek, zanim wyślesz ponownie.</string>
     <string name="snackbar_action_retry">Ponów</string>
     <string name="snackbar_action_undo">Cofnij</string>
@@ -514,7 +491,6 @@
     <string name="compose_images_count">%1$s z %2$s</string>
     <string name="compose_images_add">Dodaj zdjęcia</string>
     <string name="compose_image_description">Zdjęcie %1$s z %2$s</string>
-
     <string name="compose_kind_label">Rodzaj wpisu</string>
     <string name="compose_kind_discussion">Wpis</string>
     <string name="compose_kind_link">Znalezisko</string>
@@ -532,7 +508,6 @@
     <string name="compose_link_images_hint">Znalezisko wymaga jednego zdjęcia.</string>
     <string name="compose_community_dropped_hint">„%1$s” nie przyjmuje takich wpisów. Wybierz inną społeczność.</string>
     <string name="compose_community_forget">Usuń z zapamiętanych społeczności</string>
-
     <string name="compose_problem_community_required">Wybierz społeczność, do której trafi wpis.</string>
     <string name="compose_problem_community_kind">Ta społeczność nie przyjmuje takich wpisów. Wybierz inną.</string>
     <string name="compose_problem_text_required">Napisz treść wpisu.</string>
@@ -562,7 +537,6 @@
     <string name="compose_poll_problem_repeat">Odpowiedzi nie mogą się powtarzać.</string>
     <string name="compose_problem_server">Serwer odrzucił to pole: %1$s</string>
     <string name="compose_problem_server_empty">Serwer odrzucił to pole.</string>
-
     <string name="community_picker_title">Wybierz społeczność</string>
     <string name="community_picker_search_label">Szukaj społeczności</string>
     <string name="community_picker_pinned_heading">Domyślna i ostatnio używane</string>
@@ -585,7 +559,6 @@
     <string name="compose_edit_error_rejected_empty">Serwer odrzucił zmiany.</string>
     <string name="compose_edit_error_network">Brak połączenia — nie wiadomo, czy zmiany zostały zapisane. Odśwież wpis, zanim spróbujesz ponownie.</string>
     <string name="compose_edit_error_other">Nie udało się zapisać zmian.</string>
-
     <string name="compose_error_rejected">Serwer odrzucił wpis: %1$s</string>
     <string name="compose_error_rejected_empty">Serwer odrzucił wpis.</string>
     <string name="compose_error_image_unreadable">Nie udało się odczytać zdjęcia %1$s. Usuń je albo wybierz ponownie.</string>
@@ -594,7 +567,6 @@
     <string name="compose_error_image_server">Nie udało się przesłać zdjęcia %1$s — serwer ma problem.</string>
     <string name="compose_error_image_rejected">Serwer nie przyjął zdjęcia %1$s.</string>
     <string name="compose_error_image_unconfirmed">Nie udało się potwierdzić przesłania zdjęcia %1$s. Usuń je albo spróbuj ponownie.</string>
-
     <string name="compose_error_network_unconfirmed">Brak połączenia — nie wiadomo, czy wpis został opublikowany. Sprawdź swój profil, zanim spróbujesz ponownie.</string>
     <string name="compose_error_rate_limited">Za dużo zapytań — spróbuj za chwilę.</string>
     <string name="compose_error_server">Serwer Hejto ma teraz problem — spróbuj później.</string>
@@ -651,17 +623,12 @@
     <string name="settings_title">Ustawienia</string>
     <string name="settings_loading_account">Wczytywanie ustawień konta…</string>
 
-    <string name="settings_section_home">Start aplikacji</string>
-    <string name="settings_section_posting">Publikowanie</string>
     <string name="settings_default_community">Domyślna społeczność do publikowania</string>
-    <string name="settings_default_community_note">Nowy wpis zaczyna się od niej. Tylko na tym telefonie.</string>
     <string name="settings_default_community_none">Brak (ostatnio używana)</string>
-    <string name="settings_home_view">Strona główna</string>
-    <string name="settings_home_view_note">Od tego widoku zaczyna się aplikacja.</string>
+    <string name="settings_home_view">Widok na starcie</string>
     <string name="settings_home_view_account">Jak na koncie</string>
 
     <string name="settings_font_size_label">Rozmiar czcionki</string>
-    <string name="settings_font_size_note">Wybrany rozmiar zastępuje ustawienie telefonu.</string>
     <string name="settings_font_size_system">Jak w telefonie</string>
     <string name="settings_font_size_small">Mała</string>
     <string name="settings_font_size_normal">Normalna</string>
@@ -679,26 +646,20 @@
     <string name="settings_appearance_size">Rozmiar</string>
     <string name="settings_appearance_cards">Karty i menu</string>
     <string name="settings_theme_label">Motyw</string>
-    <string name="settings_theme_hint">Jasny, ciemny lub systemowy.</string>
-    <string name="settings_theme_system">Jak w telefonie</string>
+    <string name="settings_theme_system">Systemowy</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
-    <string name="settings_theme_keywords">tryb nocny dzienny ciemny jasny</string>
+    <string name="settings_theme_keywords">tryb nocny dzienny ciemny jasny systemowy</string>
     <string name="settings_search_hint">Szukaj w ustawieniach</string>
     <string name="settings_search_clear">Wyczyść wyszukiwanie</string>
     <string name="settings_search_empty">Nic nie znaleziono</string>
     <string name="settings_group_fold">Zwiń</string>
     <string name="settings_group_unfold">Rozwiń</string>
     <string name="settings_theme_amoled_switch">Czarne tło (AMOLED)</string>
-    <string name="settings_theme_amoled_note">Czysta czerń w ciemnym motywie, także z telefonu.</string>
     <string name="settings_theme_amoled_keywords">czarny czerń ciemny tryb nocny oled</string>
     <string name="settings_dynamic_color">Kolory z tapety</string>
-    <string name="settings_dynamic_color_hint">Wyłączone: paleta Hejto.</string>
-
     <string name="settings_palette_label">Paleta kolorów</string>
-    <string name="settings_palette_hint">Kolor wyróżnień w całej aplikacji.</string>
-    <string name="settings_palette_wallpaper_active_note">Wybranie palety to wyłączy kolory z tapety.</string>
-    <string name="settings_palette_wallpaper_active">Teraz kolory biorą się z tapety.</string>
+    <string name="settings_palette_wallpaper_active">Z tapety. Wybór palety je wyłączy.</string>
     <string name="settings_palette_hejto">Hejto</string>
     <string name="settings_palette_amber">Bursztyn</string>
     <string name="settings_palette_forest">Las</string>
@@ -706,53 +667,40 @@
     <string name="settings_palette_violet">Fiolet</string>
     <string name="settings_palette_graphite">Grafit</string>
     <string name="settings_card_density_label">Gęstość kart</string>
-    <string name="settings_card_density_hint">Ile wpisów mieści się na ekranie.</string>
     <string name="settings_card_density_compact">Zwarta</string>
     <string name="settings_card_density_comfortable">Przestronna</string>
     <string name="settings_corner_style_label">Zaokrąglenie rogów</string>
-    <string name="settings_corner_style_hint">Karty, okna i menu.</string>
     <string name="settings_corner_style_sharper">Ostre</string>
     <string name="settings_corner_style_standard">Standard</string>
     <string name="settings_corner_style_rounder">Okrągłe</string>
     <string name="settings_avatar_shape_label">Kształt awatarów</string>
-    <string name="settings_avatar_shape_hint">W kartach, komentarzach i menu.</string>
     <string name="settings_avatar_shape_circle">Koło</string>
     <string name="settings_avatar_shape_squircle">Zaokrąglony kwadrat</string>
     <string name="settings_animated_avatars">Ruchome awatary</string>
     <string name="settings_animated_avatars_note">Awatary GIF się ruszają. Wyłączone: pierwsza klatka, taniej dla baterii i transferu.</string>
     <string name="settings_animated_avatars_keywords">awatary ruchome animowane gif animacja zdjęcie profilowe</string>
     <string name="settings_throbber_label">Animacja ładowania</string>
-    <string name="settings_throbber_note">Przy ładowaniu i na przyciskach.</string>
-    <string name="settings_throbber_hint">Kółko, owca albo kosmonauta.</string>
     <string name="settings_throbber_keywords">owca owieczka taniec kosmonauta astronauta animacja ładowanie wczytywanie odświeżanie kółko throbber spinner</string>
     <string name="settings_throbber_standard">Standardowa</string>
     <string name="settings_throbber_sheep">Owca</string>
     <string name="settings_throbber_astronaut">Kosmonauta</string>
     <string name="settings_animated_images_label">Ruchome obrazki (GIF)</string>
     <string name="settings_animated_images_note">„Tylko Wi-Fi” działa w sieci bez limitu; poza nią pierwsza klatka.</string>
-    <string name="settings_animated_images_hint">GIF-y w wpisach i komentarzach.</string>
     <string name="settings_animated_images_keywords">gify gif animacje ruchome obrazki animowane wifi bateria</string>
     <string name="settings_animated_images_always">Zawsze</string>
     <string name="settings_animated_images_wifi">Tylko Wi-Fi</string>
     <string name="settings_animated_images_never">Wcale</string>
     <string name="settings_show_counters">Liczniki polubień i komentarzy</string>
-    <string name="settings_show_counters_note">Liczby przy piorunie i komentarzach.</string>
     <string name="settings_show_rank_badges">Rangi autorów</string>
     <string name="settings_show_rank_badges_note">Wymaga też ustawienia konta.</string>
-    <string name="settings_show_rank_badges_hint">Ranga autora w komentarzach.</string>
-    <string name="settings_natural_feed_images">Zdjęcia w całej szerokości</string>
-    <string name="settings_natural_feed_images_note">Zdjęcia we wpisach bez przycinania do 16:9.</string>
+    <string name="settings_natural_feed_images">Zdjęcia we wpisach bez przycinania</string>
     <string name="settings_compact_bars">Mniejsze paski i przyciski</string>
-    <string name="settings_compact_bars_note">Niższe paski oraz mniejsze polubienia i komentarze.</string>
     <string name="settings_mirror_bottom_bar">Dolny pasek dla leworęcznych</string>
-    <string name="settings_mirror_bottom_bar_note">Zakładki po prawej, przyciski szukania i pisania po lewej.</string>
-    <string name="settings_double_tap_like">Polubienie podwójnym stuknięciem</string>
-    <string name="settings_double_tap_like_note">Dwa stuknięcia we wpis lub komentarz go polubią.</string>
+    <string name="settings_double_tap_like">Polub podwójnym stuknięciem</string>
     <string name="settings_banner_source_label">Baner w menu</string>
     <string name="settings_banner_source_own">Mój</string>
     <string name="settings_banner_source_default">Domyślny</string>
     <string name="settings_banner_source_none">Brak</string>
-    <string name="settings_banner_source_note">Mój to tło Twojego profilu na Hejto; bez niego menu ma baner Hejtownika.</string>
     <string name="settings_look_preview_title">Podgląd</string>
     <string name="settings_look_preview_author">hejtownik</string>
     <string name="settings_look_preview_post_title">Tak wygląda wpis</string>
@@ -760,10 +708,8 @@
     <string name="settings_look_preview_time">2 godz. temu</string>
     <string name="settings_look_reset">Przywróć domyślny wygląd</string>
     <string name="settings_look_reset_note">Motyw i strona główna zostają bez zmian.</string>
-
     <string name="settings_section_tracking">Prywatność i śledzenie</string>
     <string name="settings_privacy_intro">Hejto ma na stronie zewnętrznych partnerów reklamowych. Ta aplikacja ich nie ładuje; poniżej co robi i gdzie zgłosić sprzeciw.</string>
-    <string name="settings_privacy_sub_embeds">Filmy z innych serwisów</string>
     <string name="settings_privacy_embeds">Osadzenia z zewnątrz</string>
     <string name="settings_privacy_embeds_note">Pytam raz na serwis na ekran. Odtwarzacz to strona serwisu z cookies.</string>
     <string name="settings_privacy_embeds_ask">Pytaj przed odtworzeniem</string>
@@ -785,7 +731,6 @@
     <string name="settings_privacy_rodo_note">Szkic maila: aplikacja niczego nie wysyła. Adres z polityki hejto.pl wpiszesz sam.</string>
     <string name="settings_privacy_rodo_subject">Sprzeciw wobec przetwarzania danych osobowych (art. 21 RODO)</string>
     <string name="settings_privacy_rodo_body">Dzień dobry,\n\nna podstawie art. 21 RODO wnoszę sprzeciw wobec przetwarzania moich danych osobowych w celach reklamowych, analitycznych i profilowania, w tym przez Państwa partnerów zewnętrznych. Proszę o potwierdzenie zaprzestania takiego przetwarzania oraz o informację, którym podmiotom moje dane zostały udostępnione (art. 15 RODO).\n\nNazwa użytkownika na hejto.pl: \n\nZ poważaniem</string>
-    <string name="settings_section_privacy">Linki i prywatność</string>
     <string name="settings_previews_other_sites">Podglądy z innych stron</string>
     <string name="settings_previews_other_sites_note">Obrazki i ikony z innych stron niż Hejto i serwisy wideo.</string>
     <string name="settings_previews_other_sites_hint">Łączy się z innymi stronami</string>
@@ -795,23 +740,14 @@
 
     <string name="settings_section_content">Treści</string>
     <string name="settings_content_intro">Zapisują się na koncie Hejto i działają też na hejto.pl. W Obserwowane i Zapisane widać zawsze wszystko.</string>
-    <string name="settings_content_hint">Zapisywane na koncie Hejto</string>
     <string name="settings_flag_show_nsfw">Pokazuj treści NSFW</string>
-    <string name="settings_flag_show_nsfw_note">Wpisy oznaczone jako dla dorosłych.</string>
     <string name="settings_flag_blur_nsfw">Rozmywaj treści NSFW</string>
-    <string name="settings_flag_blur_nsfw_note">Wpisy NSFW są zasłonięte, dopóki ich nie odsłonisz.</string>
     <string name="settings_flag_show_controversial">Pokazuj wpisy kontrowersyjne</string>
-    <string name="settings_flag_show_controversial_note">Wpisy oznaczone jako kontrowersyjne.</string>
     <string name="settings_flag_show_war_content">Pokazuj treści wojenne</string>
-    <string name="settings_flag_show_war_content_note">Wpisy z materiałami z wojny, także drastycznymi.</string>
     <string name="settings_flag_censor_swear_words">Cenzuruj wulgaryzmy</string>
-    <string name="settings_flag_show_similar_posts">Podobne wpisy</string>
-    <string name="settings_flag_show_similar_posts_note">Pod wpisem pokazuj przewijaną listę podobnych wpisów.</string>
-    <string name="settings_flag_censor_swear_words_note">Przekleństwa w tekstach są zasłaniane gwiazdkami.</string>
+    <string name="settings_flag_show_similar_posts">Pokazuj podobne wpisy</string>
     <string name="settings_flag_show_ranks_in_comments">Pokazuj rangi w komentarzach</string>
-    <string name="settings_flag_show_ranks_in_comments_hint">Ranga autora obok jego nazwy.</string>
     <string name="settings_flag_automatically_run_gifs">Odtwarzaj GIF-y automatycznie</string>
-    <string name="settings_flag_automatically_run_gifs_hint">Animacje ruszają bez klikania.</string>
     <string name="settings_default_sort">Domyślne sortowanie</string>
     <string name="settings_default_sort_note">Ustawienie konta. Od niego zaczyna się Strona główna, gdy wybrano „Jak na koncie”.</string>
     <string name="settings_default_post_type">Domyślny rodzaj wpisów</string>
@@ -840,13 +776,11 @@
     <string name="settings_notifications_on_account">Na koncie</string>
     <string name="settings_notifications_email">E-mail</string>
     <string name="settings_flag_subscribe_user_mention">Wzmianki o Tobie</string>
-    <string name="settings_flag_subscribe_user_mention_hint">Ktoś oznaczył Cię przez @.</string>
     <string name="settings_flag_subscribe_post_comment">Komentarze pod Twoimi wpisami</string>
     <string name="settings_flag_subscribe_post_like">Polubienia Twoich wpisów</string>
     <string name="settings_flag_subscribe_comment_like">Polubienia Twoich komentarzy</string>
     <string name="settings_flag_subscribe_new_follower">Nowi obserwujący</string>
     <string name="settings_flag_subscribe_reflink_used">Użycie Twojego linku polecającego</string>
-    <string name="settings_flag_subscribe_reflink_used_note">Ktoś zarejestrował się z Twojego linku.</string>
     <string name="settings_flag_subscribe_followed_user_post">Wpisy obserwowanych użytkowników</string>
     <string name="settings_flag_subscribe_followed_tag_post">Wpisy w obserwowanych tagach</string>
     <string name="settings_flag_subscribe_followed_community_post">Wpisy w obserwowanych społecznościach</string>
@@ -861,9 +795,7 @@
     <string name="settings_section_account">Konto</string>
     <string name="settings_account_signed_in_as">Zalogowano jako @%1$s</string>
     <string name="settings_logout">Wyloguj się</string>
-    <string name="settings_logout_note">Usuwa sesję i zapamiętane hasło z tego urządzenia.</string>
     <string name="settings_forget_password">Zapomnij zapisane hasło</string>
-    <string name="settings_forget_password_note">Sesja nie będzie odnawiać się sama: gdy wygaśnie, zalogujesz się ponownie.</string>
     <string name="settings_password_not_stored">Hasło nie jest zapisane</string>
     <string name="settings_password_not_stored_note">Sesja nie odnawia się sama: gdy wygaśnie, zalogujesz się ponownie.</string>
     <string name="settings_forget_password_dialog_title">Zapomnieć zapisane hasło?</string>
@@ -871,28 +803,39 @@
     <string name="settings_forget_password_dialog_confirm">Zapomnij</string>
 
     <string name="settings_section_about">O aplikacji</string>
-    <string name="settings_version">Wersja</string>
+    <string name="settings_version_title">Wersja</string>
     <string name="settings_version_value">%1$s (%2$s)</string>
     <string name="settings_hidden_countdown_one">Jeszcze %1$s kliknięcie…</string>
     <string name="settings_hidden_countdown_few">Jeszcze %1$s kliknięcia…</string>
     <string name="settings_hidden_countdown_many">Jeszcze %1$s kliknięć…</string>
     <string name="settings_licences">Licencje open source</string>
-    <string name="settings_licences_note">Biblioteki i czcionki, z których zbudowano aplikację.</string>
     <string name="settings_source_code">Kod źródłowy</string>
-    <string name="settings_source_code_note">Otwiera repozytorium projektu w przeglądarce.</string>
     <string name="settings_hejto_site">Hejto.pl</string>
     <string name="settings_hejto_site_hint">Otwiera serwis w przeglądarce.</string>
 
     <string name="settings_section_elite">Opcje elitarne</string>
     <string name="settings_elite_memorial_texts">Teksty pamiątkowe</string>
     <string name="settings_elite_memorial_texts_note">Napisy, które dryfują nad profilem usuniętego konta.</string>
+    <string name="settings_elite_unlocked">Opcje elitarne odblokowane. Są na dole listy.</string>
     <string name="settings_elite_lock">Zablokuj opcje elitarne</string>
     <string name="settings_elite_lock_note">Ukrywa je ponownie; wrócą po siedmiu kliknięciach w wersję.</string>
-    <string name="settings_tinder">Hejto Tinder</string>
-    <string name="settings_tinder_note">Żartobliwa talia osób, z którymi piszesz. Nic nie wysyła, dopasowania zostają na telefonie.</string>
+    <string name="settings_section_tinder">Hejto Tinder</string>
+    <string name="settings_tinder">Włącz Hejto Tinder</string>
+    <string name="settings_tinder_off_hint">Talia według słów, które piszą</string>
+    <string name="settings_tinder_on_hint">Wyłączenie usuwa dane z telefonu</string>
+    <string name="settings_tinder_note">Osoby powyżej rangi Kompan, ułożone według słów, które piszą. Aplikacja czyta publiczne wpisy zwykłymi zapytaniami do Hejto. Nic nie publikuje, nie obserwuje, nie lajkuje i nie pisze do nikogo. Słowa są liczone i zapisane tylko na tym telefonie.</string>
+    <string name="settings_tinder_keywords">tinder dopasowania słowa osoby talia swipe</string>
+    <string name="settings_tinder_words">Moje słowa</string>
+    <string name="settings_tinder_delete">Usuń dane Hejto Tindera</string>
+    <string name="settings_tinder_delete_title">Usunąć dane Hejto Tindera?</string>
+    <string name="settings_tinder_delete_body">Dopasowania, odrzucone osoby, wykluczone słowa i policzone słowa znikną z tego telefonu. Hejto Tinder zostaje włączony i zacznie liczyć od nowa.</string>
+    <string name="settings_tinder_delete_confirm">Usuń</string>
+    <string name="settings_tinder_consent_title">Włączyć Hejto Tindera?</string>
+    <string name="settings_tinder_consent_body">Hejto Tinder pokazuje osoby z rangą powyżej Kompan, ułożone według tego, jak podobne słowa piszecie.\n\nŻeby to policzyć, aplikacja pobiera z Hejto publiczne wpisy i komentarze (Twoje i innych osób) zwykłymi zapytaniami, takimi jak przy otwieraniu profilu, po jednym naraz, z przerwami i najwyżej kilkaset dziennie. Czyta tylko wtedy, gdy ekran Hejto Tindera jest otwarty. Nic nie publikuje, nie obserwuje, nie lajkuje i nie pisze do nikogo. Do Hejto trafiają wyłącznie te zwykłe zapytania o odczyt.\n\nNa telefonie zostają tylko liczby wystąpień słów, Twoje odrzucenia i dopasowania (do 90 dni), bez żadnych tekstów. Nic z tego nie trafia do kopii zapasowej ani na nowy telefon. Wyłączenie Hejto Tindera albo wylogowanie usuwa te dane. Zostaje tylko licznik dzisiejszych zapytań i czas ewentualnej przerwy: to same liczby, bez danych o kimkolwiek.</string>
+    <string name="settings_tinder_consent_confirm">Włączam</string>
 
     <string name="settings_about_app">O aplikacji</string>
-    <string name="settings_about_app_note">Wersja, prywatność, licencje, kod źródłowy.</string>
+    <string name="settings_about_row">Wersja i informacje</string>
 
     <string name="about_title">O aplikacji</string>
     <string name="about_name">Hejtownik</string>
@@ -920,7 +863,6 @@
     <string name="about_privacy_title">Prywatność</string>
     <string name="about_privacy_body">Aplikacja nie zbiera danych o Tobie, nie ma analityki ani reklam. Do Hejto trafia tylko to, co robisz na koncie.</string>
     <string name="about_privacy_policy">Polityka prywatności</string>
-    <string name="about_privacy_policy_note">Co zapisujemy na telefonie i z czym łączy się aplikacja. Otwiera w przeglądarce.</string>
 
     <string name="licences_title">Licencje open source</string>
     <string name="licences_intro">Hejtownik jest zbudowany z otwartych bibliotek. Poniżej ich główne części; pełne teksty licencji są na stronach projektów.</string>
@@ -1035,7 +977,6 @@
     <string name="search_loading_users">Wczytywanie użytkowników</string>
     <string name="search_user_open">Otwórz profil użytkownika %1$s</string>
     <string name="search_user_posts">Wpisy: %1$s</string>
-
     <string name="search_post_open">Otwórz wpis</string>
     <string name="search_post_meta">%1$s · %2$s</string>
     <string name="search_post_likes_one">%1$s polubienie</string>
@@ -1044,7 +985,6 @@
     <string name="search_post_comments_one">%1$s komentarz</string>
     <string name="search_post_comments_few">%1$s komentarze</string>
     <string name="search_post_comments_many">%1$s komentarzy</string>
-
     <string name="user_actions_more">Więcej opcji profilu</string>
     <string name="user_menu_report">Zgłoś użytkownika</string>
     <string name="user_menu_note_add">Dodaj notatkę</string>
@@ -1111,7 +1051,6 @@
     <string name="report_already_sent">Zgłoszenie tego już wysłano. Dziękujemy.</string>
     <string name="report_close">Zamknij</string>
     <string name="settings_blocked_users">Zablokowani użytkownicy</string>
-    <string name="settings_blocked_users_note">Przejrzyj listę i odblokuj użytkowników.</string>
     <string name="blocked_title">Zablokowani użytkownicy</string>
     <string name="blocked_intro">Nie widzisz treści tych użytkowników, a oni nie widzą Twoich.</string>
     <string name="blocked_empty">Nie blokujesz nikogo.</string>
@@ -1228,7 +1167,6 @@
     <string name="conversation_access_body">Wróć do listy wiadomości: tam aplikacja sprawdza, czy to konto może z nich korzystać.</string>
     <string name="conversation_access_action">Wróć do listy</string>
     <string name="link_confirm_idn_warning">Nazwa tej strony zawiera znaki spoza zwykłego alfabetu łacińskiego (pokazujemy ją w zapisie ASCII), więc może udawać inną stronę.</string>
-
     <string name="notify_channel_messages_name">Wiadomości</string>
     <string name="notify_channel_messages_description">Nowe prywatne wiadomości od innych użytkowników</string>
     <string name="notify_channel_replies_name">Odpowiedzi i wzmianki</string>
@@ -1241,7 +1179,6 @@
     <string name="notify_replies_count_few">%1$s nowe odpowiedzi</string>
     <string name="notify_replies_count_many">%1$s nowych odpowiedzi</string>
     <string name="notify_me">Ty</string>
-
     <string name="notify_shortcut_label">Rozmowa</string>
     <string name="notify_test_bubble_line">Testowy dymek: jeśli go widzisz, dymki działają</string>
     <string name="notify_action_reply">Odpowiedz</string>
@@ -1253,7 +1190,6 @@
     <string name="notify_not_sent_with">Nie wysłano: %1$s</string>
     <string name="notify_not_confirmed_with">Nie wiadomo, czy wysłano: %1$s</string>
     <string name="notify_shortcut_disabled">Ta rozmowa jest niedostępna</string>
-
     <string name="bubble_test_title">Testowy dymek</string>
     <string name="bubble_test_body">Ten dymek jest lokalny: nie pobrano żadnej wiadomości i nic nie wysłano. Skoro go widzisz, dymki działają.</string>
     <string name="bubble_offer_title">Pokazywać nowe wiadomości jako dymki?</string>
@@ -1270,22 +1206,18 @@
     <string name="consent_card_not_now">Nie teraz</string>
     <string name="consent_denied_body">Powiadomienia są wyłączone w ustawieniach systemu, więc nowe wiadomości nie dojdą, gdy aplikacja jest zamknięta.</string>
     <string name="consent_denied_action">Ustawienia powiadomień</string>
-
     <string name="settings_section_messages">Wiadomości</string>
-    <string name="settings_messages_intro">Prywatne wiadomości i powiadomienia o nich. Te ustawienia dotyczą tylko tego telefonu.</string>
     <string name="settings_messages_sub_notifications">Powiadomienia</string>
     <string name="settings_messages_notify">Powiadomienia o wiadomościach</string>
     <string name="settings_messages_notify_note">To Twoja zgoda: bez niej niczego nie sprawdzamy w tle.</string>
-    <string name="settings_messages_notify_hint">Sprawdzane w tle, z opóźnieniem</string>
+    <string name="settings_messages_notify_hint">Sprawdzane z opóźnieniem</string>
     <string name="settings_messages_notify_no_access_hint">Niedostępne dla tego konta.</string>
     <string name="settings_messages_replies">Odpowiedzi i wzmianki</string>
-    <string name="settings_messages_replies_note">Jedno powiadomienie o odpowiedziach na Twoje wpisy i komentarze oraz o wzmiankach.</string>
     <string name="settings_messages_followed">Tylko od osób, które obserwuję</string>
     <string name="settings_messages_followed_note">Wiadomości od innych osób zobaczysz w aplikacji, bez powiadomienia.</string>
     <string name="settings_messages_rationale_note">Gdy aplikacja jest zamknięta, sprawdzimy wiadomości co jakiś czas, więc mogą dochodzić z opóźnieniem. Na Androidzie 13 i nowszym telefon zapyta o zgodę na powiadomienia.</string>
     <string name="settings_messages_sub_timing">Kiedy i jak często</string>
     <string name="settings_messages_quiet">Godziny ciszy</string>
-    <string name="settings_messages_quiet_note">W tym czasie powiadomienia nie przychodzą. Liczy się czas telefonu.</string>
     <string name="settings_messages_quiet_from">Od</string>
     <string name="settings_messages_quiet_to">Do</string>
     <string name="settings_messages_quiet_overnight">Cisza trwa przez północ, do rana.</string>
@@ -1298,7 +1230,6 @@
     <string name="settings_messages_interval_30">30 minut</string>
     <string name="settings_messages_interval_60">1 godzina</string>
     <string name="settings_messages_interval_120">2 godziny</string>
-    <string name="settings_messages_sub_text">Treść w powiadomieniu</string>
     <string name="settings_messages_text_group">Treść w powiadomieniu</string>
     <string name="settings_messages_text_always">Pokaż</string>
     <string name="settings_messages_text_hidden">Ukryj</string>
@@ -1314,8 +1245,6 @@
     <string name="settings_messages_bubbles">Dymki jak w Messengerze</string>
     <string name="settings_messages_bubbles_note">Nowa rozmowa unosi się nad aplikacjami. Najpierw wyjaśnimy, co widać w dymku.</string>
     <string name="settings_messages_bubbles_unavailable_hint">Dymki działają od Androida 11.</string>
-    <string name="settings_messages_bubbles_system_off_note">Dymki są wyłączone w systemie. Włączysz je w ustawieniach Androida.</string>
-    <string name="settings_messages_bubbles_system_off_hint">Dymki wyłączone w systemie.</string>
     <string name="settings_bubble_link_ready">Wszystko włączone. Dymek pojawi się przy kolejnej nowej wiadomości, gdy aplikacja nie jest na ekranie.</string>
     <string name="settings_bubble_link_messages_off">Brakuje: włącz powiadomienia o wiadomościach powyżej. Dymki pojawiają się tylko po nowej wiadomości.</string>
     <string name="settings_bubble_link_switch_off">Brakuje: włącz przełącznik „Dymki jak w Messengerze”.</string>
@@ -1323,30 +1252,26 @@
     <string name="settings_bubble_link_channel_off">W Androidzie kanał „Wiadomości” jest wyłączony, więc dymek się nie pojawi.</string>
     <string name="settings_bubble_link_system_off">W Androidzie dymki dla tej aplikacji są wyłączone.</string>
     <string name="settings_bubble_link_selected_only">W Androidzie dymki są włączone tylko dla wybranych rozmów, więc aplikacja nie może ich sama pokazać. Wybierz „Wszystkie rozmowy mogą być dymkami”.</string>
-    <string name="settings_messages_bubbles_test">Wyślij testowy dymek</string>
-    <string name="settings_messages_bubbles_test_note">Lokalne powiadomienie, bez sieci i bez żadnej wiadomości.</string>
+    <string name="settings_messages_bubbles_test">Pokaż testowy dymek</string>
     <string name="settings_messages_bubbles_test_sent">Wysłano. Jeśli nie widzisz dymka, rozwiń powiadomienie i dotknij ikony dymka, a potem sprawdź ustawienia systemu.</string>
     <string name="settings_messages_bubbles_test_failed">Nie wysłano testowego dymka.</string>
     <string name="settings_messages_bubbles_howto">Jak włączyć dymki w telefonie: Ustawienia, Powiadomienia, Ustawienia zaawansowane, Wyskakujące dymki (Samsung) lub Ustawienia, Aplikacje, Hejtownik, Powiadomienia, Dymki (inne telefony). Wybierz „Wszystkie rozmowy mogą być dymkami”.</string>
     <string name="settings_messages_bubbles_open_system">Ustawienia dymków w systemie</string>
     <string name="settings_messages_sub_system">Ustawienia systemu</string>
     <string name="settings_messages_system_app">Powiadomienia aplikacji w systemie</string>
-    <string name="settings_messages_system_app_note">Zezwolenie, ekran blokady, dźwięk i wibracje.</string>
+    <string name="settings_messages_blocked_hint">Zablokowane w systemie</string>
     <string name="settings_messages_system_off">Wyłączone w ustawieniach systemu</string>
     <string name="settings_messages_system_channel_messages">Kanał „Wiadomości” w systemie</string>
     <string name="settings_messages_system_channel_replies">Kanał „Odpowiedzi i wzmianki” w systemie</string>
-    <string name="settings_messages_system_channel_note">Dźwięk, wibracje i ważność tych powiadomień.</string>
     <string name="settings_messages_sub_data">Sprawdzanie i dane</string>
     <string name="settings_messages_check">Sprawdź teraz</string>
-    <string name="settings_messages_check_note">Jedno zapytanie o Twoje rozmowy, od razu.</string>
     <string name="settings_messages_check_busy">Sprawdzam…</string>
     <string name="settings_messages_check_none">Brak nowych wiadomości.</string>
     <string name="settings_messages_check_unread">Rozmowy z nowymi wiadomościami: %1$s.</string>
     <string name="settings_messages_check_unread_many">Rozmowy z nowymi wiadomościami: co najmniej %1$s.</string>
     <string name="settings_messages_unchecked_note">Nie sprawdziliśmy jeszcze dostępu do wiadomości. Użyj „Sprawdź teraz”.</string>
-    <string name="settings_messages_unchecked_hint">Dostęp jeszcze niesprawdzony.</string>
+    <string name="settings_messages_unchecked_hint">Dostęp niesprawdzony.</string>
     <string name="settings_messages_clear">Wyczyść dane wiadomości na tym telefonie</string>
-    <string name="settings_messages_clear_note">Powiadomienia, skróty, szkice i zapamiętany stan. Ustawienia zostają.</string>
     <string name="settings_messages_clear_title">Wyczyścić dane wiadomości?</string>
     <string name="settings_messages_clear_body">Usuniemy z tego telefonu powiadomienia o wiadomościach, skróty rozmów, niewysłane szkice i zapamiętany stan sprawdzania. Wiadomości na koncie Hejto i Twoje ustawienia zostają.</string>
     <string name="settings_messages_clear_confirm">Wyczyść</string>
@@ -1447,7 +1372,6 @@
     <string name="moderation_failure_not_found">Tej treści już nie ma.</string>
     <string name="moderation_failure_rejected">Serwer odrzucił te dane. Narzędzia moderatora mogły się zmienić: zaktualizuj aplikację.</string>
     <string name="moderation_failure_other">Nie udało się. Sprawdź połączenie i spróbuj ponownie.</string>
-
     <string name="moderation_decide_button">Rozstrzygnij zgłoszenia</string>
     <string name="moderation_decide_title">Rozstrzygnięcie zgłoszeń</string>
     <string name="moderation_decide_resolved">Uznaj</string>
@@ -1502,7 +1426,6 @@
     <string name="moderation_content_invalid">Uzupełnij pole poprawnie (powód usunięcia, niepuste pole, ostrzeżenie 3 do 1000 znaków).</string>
     <string name="moderation_result_done">Gotowe. Zmiana została wysłana.</string>
     <string name="moderation_result_ok">OK</string>
-
     <string name="drawer_section_gift">Akcja</string>
     <string name="gift_title">Prezent świąteczny</string>
     <string name="gift_loading">Sprawdzam akcję…</string>
@@ -1555,7 +1478,6 @@
     <string name="gift_msg_network">Brak połączenia. Spróbuj ponownie.</string>
     <string name="gift_msg_incomplete">Uzupełnij pola i zaznacz obie zgody.</string>
     <string name="gift_msg_bad_tracking">Numer InPost ma 24 cyfry.</string>
-
     <string name="editor_notice_spoiler_per_line">Spoiler działa w jednej linii: każda linia dostała własny.</string>
     <string name="editor_notice_spoiler_too_long">Spoiler może mieć do 500 znaków.</string>
     <string name="editor_notice_spoiler_marker">Tekst spoilera nie może zawierać znaków ||.</string>
@@ -1570,28 +1492,52 @@
 
     <string name="tinder_title">Hejto Tinder</string>
     <string name="tinder_matches_title">Dopasowania</string>
-    <string name="tinder_joke_note">To tylko żart. Dopasowanie nic nie wysyła: ta osoba nie dostanie ani wiadomości, ani obserwowania, ani powiadomienia. Wszystko zostaje na tym telefonie.</string>
-    <string name="tinder_card_description">%1$s, ranga: %2$s. Ostatnia wiadomość: %3$s</string>
-    <string name="tinder_card_description_no_rank">%1$s. Ostatnia wiadomość: %2$s</string>
-    <string name="tinder_last_message">Ostatnia wiadomość</string>
+    <string name="tinder_card_description">%1$s, ranga %2$s, %3$s</string>
+    <string name="tinder_card_description_no_level">%1$s, ranga %2$s</string>
+    <string name="tinder_card_description_no_rank">%1$s, %2$s</string>
+    <string name="tinder_card_description_words">%1$s. Wspólne słowa: %2$s</string>
+    <string name="tinder_level_strong">Bardzo podobne słowa</string>
+    <string name="tinder_level_good">Podobne słowa</string>
+    <string name="tinder_level_some">Trochę wspólnych słów</string>
+    <string name="tinder_shared_words">Wspólne słowa</string>
+    <string name="tinder_footer">Pobiera publiczne wpisy z Hejto (zwykłymi zapytaniami, jak ekran profilu), nic na Hejto nie publikuje ani nie obserwuje. Słowa liczone na tym telefonie i tylko tu zapisane.</string>
     <string name="tinder_action_match">Dopasuj</string>
     <string name="tinder_action_pass">Odrzuć</string>
     <string name="tinder_action_undo">Cofnij</string>
-    <string name="tinder_match_title">To match!</string>
-    <string name="tinder_match_note">Ty i %1$s. To tylko żart: nic nie zostało wysłane i nikt o niczym się nie dowie.</string>
-    <string name="tinder_match_close">Super</string>
+    <string name="tinder_building_own">Czytam Twoje słowa</string>
+    <string name="tinder_building_search">Szukam osób</string>
+    <string name="tinder_building_compare">Porównuję</string>
+    <string name="tinder_building_people">Przeczytane osoby: %1$d</string>
+    <string name="tinder_notice_cold_start">Masz mało własnych słów. Talia opiera się na tym, co obserwujesz i lubisz.</string>
+    <string name="tinder_notice_no_words">Brak słów do porównania; kolejność z aktywności społeczności</string>
+    <string name="tinder_notice_offline">Brak połączenia; pokazuję zapisane osoby</string>
+    <string name="tinder_notice_rate_limited">Hejto prosi o przerwę</string>
+    <string name="tinder_notice_cooldown">Czytanie Hejto wznowię po %1$s</string>
+    <string name="tinder_notice_daily_cap">Na dziś dosyć czytania Hejto</string>
+    <string name="tinder_notice_refused">Hejto nie odpowiedziało jak zwykle; wracam jutro</string>
+    <string name="tinder_match_title">Dopasowanie: @%1$s</string>
+    <string name="tinder_match_posts">Najnowsze wpisy</string>
+    <string name="tinder_match_no_posts">Ta osoba nie ma publicznych wpisów</string>
+    <string name="tinder_match_offline">Brak połączenia</string>
+    <string name="tinder_match_retry">Spróbuj ponownie</string>
+    <string name="tinder_match_profile">Otwórz profil</string>
+    <string name="tinder_match_next">Dalej</string>
     <string name="tinder_matches_action">Dopasowania: %1$d</string>
     <string name="tinder_matches_empty">Jeszcze nikogo nie dopasowano.</string>
-    <string name="tinder_matches_note">Dopasowania są tylko na tym telefonie: nie trafiają do Hejto ani do tych osób, a wylogowanie i wyłączenie Hejto Tindera je kasuje.</string>
+    <string name="tinder_matches_note">Dopasowania są tylko na tym telefonie i wygasają po 90 dniach. Wyłączenie Hejto Tindera i wylogowanie je kasują.</string>
     <string name="tinder_forget_match">Usuń dopasowanie: %1$s</string>
     <string name="tinder_forget_all">Usuń dopasowania i odrzucone</string>
-    <string name="tinder_end_title">To już wszyscy</string>
-    <string name="tinder_end_body">Nie ma więcej osób, z którymi rozmawiasz. Nowe pojawią się razem z nowymi rozmowami.</string>
+    <string name="tinder_end_title">Na razie to wszyscy</string>
+    <string name="tinder_end_body">Nie ma więcej osób do pokazania. Możesz poszukać dalej: to kolejne zapytania do Hejto.</string>
     <string name="tinder_end_again">Pokaż odrzuconych jeszcze raz</string>
-    <string name="tinder_needs_title">Najpierw Wiadomości</string>
-    <string name="tinder_needs_body">Talia powstaje z listy Twoich rozmów, a ta jeszcze nie była otwarta. Otwórz Wiadomości i wróć.</string>
-    <string name="tinder_needs_action">Otwórz Wiadomości</string>
+    <string name="tinder_end_further">Szukaj dalej</string>
     <string name="tinder_signed_out_title">Zaloguj się</string>
-    <string name="tinder_signed_out_body">Talia powstaje z Twoich prywatnych rozmów, więc bez konta jest pusta.</string>
-    <string name="tinder_loading">Wczytywanie talii…</string>
+    <string name="tinder_signed_out_body">Talia powstaje dla zalogowanej osoby, więc bez konta jest pusta.</string>
+    <string name="tinder_ranks_title">Hejto zmieniło rangi</string>
+    <string name="tinder_ranks_body">Hejto zmieniło rangi; zaktualizuj aplikację.</string>
+    <string name="tinder_words_title">Moje słowa</string>
+    <string name="tinder_words_note">Słowa, według których układana jest talia. Są liczone na tym telefonie i tylko tu zapisane.</string>
+    <string name="tinder_words_empty">Nie ma jeszcze słów: otwórz Hejto Tindera, żeby je policzyć.</string>
+    <string name="tinder_words_exclude">Wyklucz to słowo</string>
+    <string name="tinder_words_exclude_description">Wyklucz słowo %1$s</string>
 </resources>

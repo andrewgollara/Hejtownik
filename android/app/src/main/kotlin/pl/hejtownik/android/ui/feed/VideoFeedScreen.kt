@@ -53,6 +53,7 @@ import pl.hejtownik.android.feed.FeedItem
 import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.VideoFeedUiState
 import pl.hejtownik.android.feed.VideoFeedViewModel
+import pl.hejtownik.android.feed.headline
 import pl.hejtownik.android.feed.uploadedVideoOf
 import pl.hejtownik.android.nav.ContentNavigation
 import pl.hejtownik.android.nav.ReactionTarget
@@ -205,7 +206,7 @@ private fun VideoPage(item: FeedItem, playing: Boolean, muted: Boolean, navigati
                     Avatar(imageUrl = card.authorAvatarUrl, name = card.authorName, size = 40.dp, decorative = true)
                     Text(card.authorName, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                val headline = card.title.ifBlank { card.excerptMarkdown }
+                val headline = card.headline()
                 if (headline.isNotBlank()) {
                     Text(
                         text = headline,

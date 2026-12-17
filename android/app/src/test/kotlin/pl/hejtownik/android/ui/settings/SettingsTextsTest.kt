@@ -60,11 +60,9 @@ class SettingsTextsTest {
     fun everySettingHasItsOwnNameAndNoTwoShareOne() {
         val labels = AccountFlag.entries.map { it.labelRes }
         assertEquals(labels.size, labels.toSet().size)
-        val hints = AccountFlag.entries.mapNotNull { it.hintRes }
-        assertEquals(hints.size, hints.toSet().size)
         val notes = AccountFlag.entries.mapNotNull { it.noteRes }
         assertEquals(notes.size, notes.toSet().size)
-        for (flag in ContentFlags) assertTrue(flag.hintRes != null || flag.noteRes != null, "${flag.name}: a content setting gets a caption or a note")
+        assertEquals(setOf(AccountFlag.ShowNotificationsBox, AccountFlag.SubscribeWeeklyWrapped), AccountFlag.entries.filter { it.noteRes != null }.toSet(), "a switch gets a note only when its name does not say it all")
     }
 
     @Test
@@ -121,10 +119,10 @@ class SettingsTextsTest {
     fun theLineUnderARowFitsOneLineOfAPhoneAndTheRestIsInItsNote() {
         val texts = Regex("""<string name="(settings_[a-z0-9_]+|about_[a-z0-9_]+)">([^<]*)</string>""").findAll(strings).associate { it.groupValues[1] to it.groupValues[2] }
         val hints = texts.filterKeys { it.endsWith("_hint") }
-        assertTrue(hints.size > 15, "the hints were not read: ${hints.size}")
+        assertTrue(hints.size > 8, "the hints were not read: ${hints.size}")
         for ((name, text) in hints) assertTrue(text.length <= MaxCaptionLength, "$name is ${text.length} characters: a caption is one line under a row, the rest goes into a note: $text")
         val notes = texts.filterKeys { it.endsWith("_note") }
-        assertTrue(notes.size > 40, "the notes were not read: ${notes.size}")
+        assertTrue(notes.size > 15, "the notes were not read: ${notes.size}")
         for ((name, text) in notes) assertTrue(text.length <= MaxNoteLength, "$name is ${text.length} characters: a note is a few sentences: $text")
         for ((name, text) in texts.filterKeys { it.endsWith("_intro") || it == "settings_guest_body" }) {
             assertTrue(text.length <= 140, "$name is ${text.length} characters: $text")

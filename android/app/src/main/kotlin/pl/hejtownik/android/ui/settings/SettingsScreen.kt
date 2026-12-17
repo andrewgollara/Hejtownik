@@ -4,13 +4,8 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -19,18 +14,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import pl.hejtownik.designsystem.component.LocalSettingsQuery
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.text.SettingsSearch
-import pl.hejtownik.designsystem.theme.MinTouchTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -94,12 +86,15 @@ import pl.hejtownik.designsystem.component.HejtoChoice
 import pl.hejtownik.designsystem.component.HejtoChoiceDialog
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoSettingsGroupSurface
+import pl.hejtownik.designsystem.component.HejtoSettingsFold
 import pl.hejtownik.designsystem.component.HejtoSettingsHeader
 import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
 import pl.hejtownik.designsystem.theme.CornerStyle
+import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtoPalette
+import pl.hejtownik.designsystem.theme.HejtoSettingsMetrics
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 
@@ -114,6 +109,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
     onOpenBlockedUsers: () -> Unit = {},
+    onOpenTinderWords: () -> Unit = {},
     onOpenTagLists: () -> Unit = {},
     onOpenWarnings: () -> Unit = {},
     onOpenBans: () -> Unit = {},
@@ -125,6 +121,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val links = koinInject<SystemSettingsLinks>()
 
+
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { messagingViewModel.onSystemChanged() }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, messagingViewModel) {
@@ -133,75 +130,80 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val version = remember(context) { appVersionOf(context) }
-    val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenBlockedUsers, onOpenTagLists, onOpenWarnings, onOpenBans) {
-        SettingsActions(
-            messaging = MessagingActions(
-                onMessages = { on -> if (messagingViewModel.setMessagesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                onReplies = { on -> if (messagingViewModel.setRepliesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                onOnlyFromFollowed = messagingViewModel::setOnlyFromFollowed,
-                onQuietHours = messagingViewModel::setQuietHoursEnabled,
-                onQuietFrom = messagingViewModel::setQuietFrom,
-                onQuietTo = messagingViewModel::setQuietTo,
-                onInterval = messagingViewModel::setPollInterval,
-                onTextMode = messagingViewModel::setTextMode,
-                onBubbles = messagingViewModel::setBubbles,
-                onBubbleAnswer = messagingViewModel::answerBubbleOffer,
-                onBubbleDismiss = messagingViewModel::dismissBubbleOffer,
-                onCheckNow = messagingViewModel::checkNow,
-                onClear = messagingViewModel::clearData,
-                onOpenAppNotificationSettings = links::openAppNotificationSettings,
-                onOpenChannelSettings = links::openChannelSettings,
-                onOpenBubbleSettings = links::openBubbleSettings,
-                onTestBubble = messagingViewModel::sendTestBubble,
-            ),
-            onTheme = viewModel::setTheme,
-            onAmoled = viewModel::setAmoled,
-            onDynamicColor = viewModel::setDynamicColor,
-            onPreviewsFromOtherSites = viewModel::setPreviewsFromOtherSites,
-            onEmbedPolicy = viewModel::setEmbedPolicy,
-            onAnimatedAvatars = viewModel::setAnimatedAvatars,
-            onAnimatedImages = viewModel::setAnimatedImages,
-            onThrobber = viewModel::setThrobber,
-            onHomeView = viewModel::setHomeView,
-            onFontSize = viewModel::setFontSize,
-            onInterfaceSize = viewModel::setInterfaceSize,
-            onPalette = viewModel::setPalette,
-            onCardDensity = viewModel::setCardDensity,
-            onCornerStyle = viewModel::setCornerStyle,
-            onAvatarShape = viewModel::setAvatarShape,
-            onShowCounters = viewModel::setShowCounters,
-            onShowRankBadges = viewModel::setShowRankBadges,
-            onNaturalFeedImages = viewModel::setNaturalFeedImages,
-            onCompactBars = viewModel::setCompactBars,
-            onMirrorBottomBar = viewModel::setMirrorBottomBar,
-            onDoubleTapLike = viewModel::setDoubleTapLike,
-            onBannerSource = viewModel::setBannerSource,
-            onDefaultCommunity = viewModel::setDefaultCommunity,
-            onResetAppearance = viewModel::resetAppearance,
-            onFlag = { flag, value -> viewModel.setFlag(flag, value, onRequireLogin) },
-            onSort = { viewModel.setDefaultSort(it, onRequireLogin) },
-            onPostType = { viewModel.setDefaultPostType(it, onRequireLogin) },
-            onRetry = viewModel::retry,
-            onLogin = onRequireLogin,
-            onLogout = onLogout,
-            onForgetPassword = viewModel::forgetPassword,
-            onLockElite = viewModel::lockElite,
-            onHejtoTinder = viewModel::setHejtoTinder,
-            onOpenAbout = onOpenAbout,
-            onOpenLoreLibrary = onOpenLoreLibrary,
-            onOpenMemorialTexts = onOpenMemorialTexts,
-            onOpenBlockedUsers = onOpenBlockedUsers,
-            onOpenTagLists = onOpenTagLists,
-            onOpenWarnings = onOpenWarnings,
-            onOpenBans = onOpenBans,
-        )
-    }
-    Scaffold(
-        modifier = modifier,
-        topBar = { HejtoDetailTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
-        snackbarHost = { ShellSnackbarHost() },
-    ) { innerPadding ->
-        SettingsContent(state = state, version = version, actions = actions, modifier = Modifier.padding(innerPadding))
+    VersionTapHost(modifier = modifier, unlockedMessage = R.string.settings_elite_unlocked) { onVersionTap ->
+        val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onVersionTap, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenBlockedUsers, onOpenTinderWords, onOpenTagLists, onOpenWarnings, onOpenBans) {
+            SettingsActions(
+                messaging = MessagingActions(
+                    onMessages = { on -> if (messagingViewModel.setMessagesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    onReplies = { on -> if (messagingViewModel.setRepliesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    onOnlyFromFollowed = messagingViewModel::setOnlyFromFollowed,
+                    onQuietHours = messagingViewModel::setQuietHoursEnabled,
+                    onQuietFrom = messagingViewModel::setQuietFrom,
+                    onQuietTo = messagingViewModel::setQuietTo,
+                    onInterval = messagingViewModel::setPollInterval,
+                    onTextMode = messagingViewModel::setTextMode,
+                    onBubbles = messagingViewModel::setBubbles,
+                    onBubbleAnswer = messagingViewModel::answerBubbleOffer,
+                    onBubbleDismiss = messagingViewModel::dismissBubbleOffer,
+                    onCheckNow = messagingViewModel::checkNow,
+                    onClear = messagingViewModel::clearData,
+                    onOpenAppNotificationSettings = links::openAppNotificationSettings,
+                    onOpenChannelSettings = links::openChannelSettings,
+                    onOpenBubbleSettings = links::openBubbleSettings,
+                    onTestBubble = messagingViewModel::sendTestBubble,
+                ),
+                onTheme = viewModel::setTheme,
+                onAmoled = viewModel::setAmoled,
+                onDynamicColor = viewModel::setDynamicColor,
+                onPreviewsFromOtherSites = viewModel::setPreviewsFromOtherSites,
+                onEmbedPolicy = viewModel::setEmbedPolicy,
+                onAnimatedAvatars = viewModel::setAnimatedAvatars,
+                onAnimatedImages = viewModel::setAnimatedImages,
+                onThrobber = viewModel::setThrobber,
+                onHomeView = viewModel::setHomeView,
+                onFontSize = viewModel::setFontSize,
+                onInterfaceSize = viewModel::setInterfaceSize,
+                onPalette = viewModel::setPalette,
+                onCardDensity = viewModel::setCardDensity,
+                onCornerStyle = viewModel::setCornerStyle,
+                onAvatarShape = viewModel::setAvatarShape,
+                onShowCounters = viewModel::setShowCounters,
+                onShowRankBadges = viewModel::setShowRankBadges,
+                onNaturalFeedImages = viewModel::setNaturalFeedImages,
+                onCompactBars = viewModel::setCompactBars,
+                onMirrorBottomBar = viewModel::setMirrorBottomBar,
+                onDoubleTapLike = viewModel::setDoubleTapLike,
+                onBannerSource = viewModel::setBannerSource,
+                onDefaultCommunity = viewModel::setDefaultCommunity,
+                onResetAppearance = viewModel::resetAppearance,
+                onFlag = { flag, value -> viewModel.setFlag(flag, value, onRequireLogin) },
+                onSort = { viewModel.setDefaultSort(it, onRequireLogin) },
+                onPostType = { viewModel.setDefaultPostType(it, onRequireLogin) },
+                onRetry = viewModel::retry,
+                onLogin = onRequireLogin,
+                onLogout = onLogout,
+                onForgetPassword = viewModel::forgetPassword,
+                onLockElite = viewModel::lockElite,
+                onTinderEnable = viewModel::enableTinder,
+                onTinderDisable = viewModel::disableTinder,
+                onTinderDeleteData = viewModel::deleteTinderData,
+                onOpenTinderWords = onOpenTinderWords,
+                onOpenAbout = onOpenAbout,
+                onVersionTap = onVersionTap,
+                onOpenLoreLibrary = onOpenLoreLibrary,
+                onOpenMemorialTexts = onOpenMemorialTexts,
+                onOpenBlockedUsers = onOpenBlockedUsers,
+                onOpenTagLists = onOpenTagLists,
+                onOpenWarnings = onOpenWarnings,
+                onOpenBans = onOpenBans,
+            )
+        }
+        Scaffold(
+            topBar = { HejtoDetailTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
+            snackbarHost = { ShellSnackbarHost() },
+        ) { innerPadding ->
+            SettingsContent(state = state, version = version, actions = actions, modifier = Modifier.padding(innerPadding))
+        }
     }
 }
 
@@ -238,8 +240,12 @@ class SettingsActions(
     val onLogout: () -> Unit = {},
     val onForgetPassword: () -> Unit = {},
     val onLockElite: () -> Unit = {},
-    val onHejtoTinder: (Boolean) -> Unit = {},
+    val onTinderEnable: () -> Unit = {},
+    val onTinderDisable: () -> Unit = {},
+    val onTinderDeleteData: () -> Unit = {},
+    val onOpenTinderWords: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
+    val onVersionTap: () -> Unit = {},
     val onOpenLoreLibrary: () -> Unit = {},
     val onOpenMemorialTexts: () -> Unit = {},
     val onOpenBlockedUsers: () -> Unit = {},
@@ -248,6 +254,19 @@ class SettingsActions(
     val onOpenBans: () -> Unit = {},
     val messaging: MessagingActions = MessagingActions(),
 )
+
+internal fun groupHeaderIndex(groups: List<SettingsGroup>, id: String, pinPreviews: Boolean, flipped: List<String>): Int {
+    var index = 1
+    for (group in groups) {
+        if (group.id == id) return index
+        index++
+        if (group.openByDefault != (group.id in flipped)) {
+            if (!pinPreviews && group.pinnedPreview != null) index++
+            index++
+        }
+    }
+    return -1
+}
 
 private enum class Choosing { None, Sort, PostType, Home, Community }
 
@@ -273,6 +292,7 @@ fun SettingsContent(
     )
     val groups = settingsGroups(SettingsGroupScope(state, version, actions, dialogs))
 
+
     val density = LocalDensity.current
     val pinPreviews = shouldPinPreview(
         windowHeightDp = LocalWindowInfo.current.containerSize.height / density.density,
@@ -288,6 +308,21 @@ fun SettingsContent(
 
     var nothingFound by remember { mutableStateOf(false) }
     val groupCount = groups.size
+    val reducedMotion = LocalReducedMotion.current
+
+
+    val unlocked = state.local.elite.unlocked
+    var wasUnlocked by remember { mutableStateOf(unlocked) }
+    LaunchedEffect(unlocked) {
+        if (unlocked && !wasUnlocked && !searching) {
+            if (SettingsGroupIds.Elite in flipped) flipped = ArrayList(flipped - SettingsGroupIds.Elite)
+            val index = groupHeaderIndex(groups, SettingsGroupIds.Elite, pinPreviews, flipped)
+            if (index >= 0) {
+                if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+            }
+        }
+        wasUnlocked = unlocked
+    }
     LaunchedEffect(searching, groupCount) {
         snapshotFlow {
             val found = listState.layoutInfo.visibleItemsInfo.filter { (it.key as? String)?.startsWith(FoundKeyPrefix) == true }
@@ -317,13 +352,13 @@ fun SettingsContent(
         } else {
             for (group in groups) {
                 val preview = group.pinnedPreview
-                val open = !group.collapsible || group.openByDefault != (group.id in flipped)
+                val open = group.openByDefault != (group.id in flipped)
                 stickyHeader(key = "#header:${group.id}", contentType = "header") {
                     GroupHeader(
                         title = stringResource(group.titleRes),
                         infoNote = group.infoRes?.let { stringResource(it) },
                         preview = if (pinPreviews) preview else null,
-                        open = open.takeIf { group.collapsible },
+                        open = open,
                         onToggle = { flipped = if (group.id in flipped) ArrayList(flipped - group.id) else ArrayList(flipped + group.id) },
                     )
                 }
@@ -407,31 +442,12 @@ internal fun shouldPinPreview(windowHeightDp: Float, textScale: Float, interface
     windowHeightDp >= PinnedPreviewMinWindowHeightDp && textScale < PinnedPreviewMaxTextScale && interfaceSize != InterfaceSizeChoice.Comfortable
 
 @Composable
-private fun GroupHeader(title: String, infoNote: String?, preview: (@Composable () -> Unit)?, open: Boolean?, onToggle: () -> Unit) {
+private fun GroupHeader(title: String, infoNote: String?, preview: (@Composable () -> Unit)?, open: Boolean, onToggle: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
         Column {
-            if (open == null) {
-                HejtoSettingsHeader(title, infoNote = infoNote)
-            } else {
-                val action = stringResource(if (open) R.string.settings_group_fold else R.string.settings_group_unfold)
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClickLabel = action, role = Role.Button, onClick = onToggle),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    HejtoSettingsHeader(title, Modifier.weight(1f), infoNote)
-                    Icon(
-                        imageVector = if (open) HejtoIcons.ExpandLess else HejtoIcons.ExpandMore,
-                        contentDescription = action,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .padding(end = HejtoSpacing.l)
-                            .size(36.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-                            .padding(6.dp),
-                    )
-                }
-            }
-            if (preview != null) {
+            val action = stringResource(if (open) R.string.settings_group_fold else R.string.settings_group_unfold)
+            HejtoSettingsHeader(title, infoNote = infoNote, fold = HejtoSettingsFold(open = open, label = action, onToggle = onToggle))
+            if (preview != null && open) {
                 PreviewBlock(preview)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -447,7 +463,7 @@ private const val EmptyGroupSlackPx = 3
 private fun FoundGroup(group: SettingsGroup, query: String) {
     val nameMatches = SettingsSearch.matches(query, stringResource(group.titleRes))
 
-    val emptyHeight = with(LocalDensity.current) { (HejtoSpacing.xs * 2).roundToPx() + EmptyGroupSlackPx }
+    val emptyHeight = with(LocalDensity.current) { (HejtoSettingsMetrics.groupPaddingVertical * 2).roundToPx() + EmptyGroupSlackPx }
     CompositionLocalProvider(LocalSettingsQuery provides if (nameMatches) null else query) {
         Layout(
             content = {
@@ -495,7 +511,7 @@ private fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit) 
 
 @Composable
 private fun PreviewBlock(preview: @Composable () -> Unit) {
-    Box(Modifier.padding(start = HejtoSpacing.l, end = HejtoSpacing.l, bottom = HejtoSpacing.s)) { preview() }
+    Box(Modifier.padding(start = HejtoSettingsMetrics.groupMargin, end = HejtoSettingsMetrics.groupMargin, bottom = HejtoSpacing.s)) { preview() }
 }
 
 @Composable

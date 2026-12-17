@@ -1,20 +1,21 @@
 package pl.hejtownik.android.ui.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,13 +24,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.hejtownik.android.R
 import pl.hejtownik.android.feed.PostListState
-import pl.hejtownik.android.nav.ContentNavigation
 import pl.hejtownik.android.memorial.MemorialTexts
+import pl.hejtownik.android.nav.ContentNavigation
 import pl.hejtownik.android.profile.ProfileHeaderState
 import pl.hejtownik.android.profile.ProfileTarget
 import pl.hejtownik.android.profile.ProfileUiState
@@ -179,8 +182,29 @@ class ProfileViewActions(
     val onViewChange: (ProfileView) -> Unit = {},
     val onOrderChange: (ProfileOrder) -> Unit = {},
     val onCommentLikeToggle: (commentId: String, wantsLiked: Boolean) -> Unit = { _, _ -> },
-
     val signedIn: Boolean = true,
+)
+
+private fun ProfileViewActions.keepingPlaceIn(
+    view: ProfileView,
+    order: ProfileOrder,
+    listState: LazyListState,
+    scope: CoroutineScope,
+): ProfileViewActions = ProfileViewActions(
+    onViewChange = { chosen ->
+        if (chosen != view) {
+            onViewChange(chosen)
+            scope.launch { listState.scrollToItem(0) }
+        }
+    },
+    onOrderChange = { chosen ->
+        if (chosen != order) {
+            onOrderChange(chosen)
+            scope.launch { listState.scrollToItem(0) }
+        }
+    },
+    onCommentLikeToggle = onCommentLikeToggle,
+    signedIn = signedIn,
 )
 
 private fun ProfileViewModel.viewActions(signedIn: Boolean, onRequireLogin: () -> Unit) = ProfileViewActions(
@@ -219,30 +243,10 @@ fun ProfileContent(
         }
         is ProfileHeaderState.Content -> {
             val deleted = header.profile.isDeleted
-            val headerRows: LazyListScope.() -> Unit = {
-                item(key = "#profile", contentType = "profile") {
-                    ProfileHeader(
-                        profile = header.profile,
-                        relation = state.relation,
-                        isOwn = state.isOwn,
-                        onFollowToggle = onFollowToggle,
-                        onBlockToggle = onBlockToggle,
-                        onLogoutClick = onLogoutClick,
-                        onOpenSavedPosts = onOpenSavedPosts,
-                        userActions = userActions,
-                        modifier = if (deleted) Modifier.obituaryLook() else Modifier,
-                    )
-                }
-                item(key = "#views", contentType = "views") {
-                    ProfileViewSwitch(
-                        view = state.view,
-                        order = state.order,
-                        onViewChange = views.onViewChange,
-                        onOrderChange = views.onOrderChange,
-                        modifier = Modifier.padding(vertical = HejtoSpacing.s),
-                    )
-                }
-            }
+            val listState = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+            val collapsing = rememberSaveable(saver = CollapsingHeaderState.Saver) { CollapsingHeaderState() }
+            val keepPlace = views.keepingPlaceIn(state.view, state.order, listState, scope)
             val emptyText: @Composable () -> Unit = {
                 Text(
                     text = stringResource(emptyTextOf(state.view, state.isOwn)),
@@ -251,23 +255,51 @@ fun ProfileContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = HejtoSpacing.xxl, vertical = HejtoSpacing.xl),
                 )
             }
-
-            val listState = key(state.view) { rememberLazyListState() }
             val list: @Composable (Modifier) -> Unit = { listModifier ->
-                val comments = state.view == ProfileView.Comments
-                PostListSection(
-                    list = if (comments) state.comments.asListState() else state.shownList,
-                    navigation = navigation,
-                    actions = actions,
-                    modifier = listModifier,
+                CollapsingProfileLayout(
+                    state = collapsing,
                     listState = listState,
-                    bottomPadding = bottomPadding,
-                    header = headerRows,
-                    empty = emptyText,
-                    rows = if (comments) {
-                        { userCommentRows(state.comments, navigation, actions, views.onCommentLikeToggle, views.signedIn, emptyText) }
-                    } else {
-                        null
+                    modifier = listModifier.fillMaxSize(),
+                    header = {
+                        ProfileHeader(
+                            profile = header.profile,
+                            relation = state.relation,
+                            isOwn = state.isOwn,
+                            onFollowToggle = onFollowToggle,
+                            onBlockToggle = onBlockToggle,
+                            onLogoutClick = onLogoutClick,
+                            onOpenSavedPosts = onOpenSavedPosts,
+                            userActions = userActions,
+                            modifier = if (deleted) Modifier.obituaryLook() else Modifier,
+                        )
+                    },
+                    controls = {
+                        ProfileViewSwitch(
+                            view = state.view,
+                            order = state.order,
+                            onViewChange = keepPlace.onViewChange,
+                            onOrderChange = keepPlace.onOrderChange,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.background)
+                                .padding(vertical = HejtoSpacing.s),
+                        )
+                    },
+                    content = {
+                        val comments = state.view == ProfileView.Comments
+                        PostListSection(
+                            list = if (comments) state.comments.asListState() else state.shownList,
+                            navigation = navigation,
+                            actions = actions,
+                            listState = listState,
+                            bottomPadding = bottomPadding,
+                            empty = emptyText,
+                            rows = if (comments) {
+                                { userCommentRows(state.comments, navigation, actions, views.onCommentLikeToggle, views.signedIn, emptyText) }
+                            } else {
+                                null
+                            },
+                        )
                     },
                 )
             }

@@ -6,6 +6,7 @@ import pl.hejtownik.android.nav.DrawerTarget
 import pl.hejtownik.android.nav.MainBackStack
 import pl.hejtownik.android.nav.MainDestination
 import pl.hejtownik.android.nav.MainDrawer
+import pl.hejtownik.android.nav.TinderMyWordsPage
 import pl.hejtownik.android.nav.TinderPage
 import pl.hejtownik.android.nav.drawerSections
 import pl.hejtownik.android.nav.drawerSectionsFor
@@ -48,5 +49,13 @@ class TinderNavigationTest {
         assertEquals(listOf<NavKey>(MainDestination.Feed, TinderPage), stack)
         assertFalse(MainBackStack.openTinder(stack), "a double tap is one entry")
         assertEquals(2, stack.size)
+    }
+
+    @Test
+    fun theWordsPageIsPushedOnceOnTopOfWhateverIsShowing() {
+        val stack = mutableListOf<NavKey>(MainDestination.Feed, TinderPage)
+        assertTrue(MainBackStack.openTinderMyWords(stack))
+        assertEquals(listOf<NavKey>(MainDestination.Feed, TinderPage, TinderMyWordsPage), stack)
+        assertFalse(MainBackStack.openTinderMyWords(stack), "a double tap is one entry")
     }
 }

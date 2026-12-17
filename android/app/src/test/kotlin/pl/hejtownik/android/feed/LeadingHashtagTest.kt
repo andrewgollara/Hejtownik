@@ -11,7 +11,7 @@ class LeadingHashtagTest {
     private val rest = "Skoro benzyniaki dostają mandaty za włączony podczas odmrazania samochodu silnik, to co dostaną elektryki za używanie AC na postoju ?"
 
     private fun post(content: String, excerpt: String, title: String = excerpt.take(60) + "…") =
-        testPost(title = title, excerpt = excerpt, content = content, tags = listOf("przemyslenia", "autaelektryczne"))
+        testPost(title = title, excerpt = excerpt, content = content, tags = listOf("inne"))
 
     private fun card(content: String, excerpt: String, title: String = excerpt.take(60) + "…") =
         post(content, excerpt, title).toFeedItem(TestNow, warsaw, TestFeedStrings).card

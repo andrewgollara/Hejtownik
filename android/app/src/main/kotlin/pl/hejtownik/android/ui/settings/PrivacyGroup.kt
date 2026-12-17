@@ -22,11 +22,9 @@ import pl.hejtownik.designsystem.markdown.openExternalUrl
 internal fun privacyGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Privacy,
     titleRes = R.string.settings_section_tracking,
-    collapsible = true,
-    openByDefault = scope.state.local.tinderSwitchInPrivacy(),
+    openByDefault = false,
     infoRes = R.string.settings_privacy_intro,
     content = {
-        if (scope.state.local.tinderSwitchInPrivacy()) TinderSwitchRow(enabled = true, onChange = scope.actions.onHejtoTinder)
         PrivacyRows(scope.state.local.embedPolicy, scope.actions.onEmbedPolicy)
     },
 )
@@ -44,27 +42,26 @@ private fun ColumnScope.PrivacyRows(policy: EmbedPolicy, onEmbedPolicy: (EmbedPo
     val uriHandler = LocalUriHandler.current
     var choosing by rememberSaveable { mutableStateOf(false) }
 
-    HejtoSettingsSubheading(stringResource(R.string.settings_privacy_sub_embeds))
     HejtoSettingsRow(
         title = stringResource(R.string.settings_privacy_embeds),
         infoNote = stringResource(R.string.settings_privacy_embeds_note),
         value = stringResource(policy.labelRes),
         onClick = { choosing = true },
         onClickLabel = stringResource(R.string.settings_choice_change_action),
-        icon = HejtoIcons.Lock,
+        icon = HejtoIcons.Play,
     )
 
     HejtoSettingsRow(
         title = stringResource(R.string.settings_privacy_signals),
         supportingText = stringResource(R.string.settings_privacy_signals_hint),
         infoNote = listOf(R.string.settings_privacy_signals_note, R.string.settings_privacy_login_note).map { stringResource(it) }.joinToString("\n\n"),
-        icon = HejtoIcons.Info,
+        icon = HejtoIcons.Lock,
     )
     HejtoSettingsRow(
         title = stringResource(R.string.settings_privacy_card),
         supportingText = stringResource(R.string.settings_privacy_card_hint),
         infoNote = listOf(R.string.settings_privacy_card_does, R.string.settings_privacy_card_not).map { stringResource(it) }.joinToString("\n\n"),
-        icon = HejtoIcons.Info,
+        icon = HejtoIcons.Visibility,
     )
 
     HejtoSettingsSubheading(stringResource(R.string.settings_privacy_sub_optout))

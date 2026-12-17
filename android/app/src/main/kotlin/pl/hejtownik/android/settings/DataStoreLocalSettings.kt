@@ -81,6 +81,8 @@ class DataStoreLocalSettings private constructor(
     companion object {
         private val Theme = stringPreferencesKey("theme")
 
+
+
         private val DynamicColor = booleanPreferencesKey("wallpaper_colors")
         private val PreviewsFromOtherSites = booleanPreferencesKey("previews_from_other_sites")
         private val EmbedPolicyKey = stringPreferencesKey("embed_policy")
@@ -108,9 +110,14 @@ class DataStoreLocalSettings private constructor(
         private val RecentCommunitiesKey = stringPreferencesKey("recent_communities")
         private val CommunitySortKey = stringPreferencesKey("community_sort")
 
+
         private val EliteUnlockedKey = booleanPreferencesKey("elite_unlocked")
         private val MemorialTextsKey = stringPreferencesKey("memorial_texts")
-        private val HejtoTinderKey = booleanPreferencesKey("hejto_tinder")
+
+
+        private val HejtoTinderKey = booleanPreferencesKey("hejto_tinder_words")
+        private val OldHejtoTinderKey = booleanPreferencesKey("hejto_tinder")
+
 
         private val MsgEnabled = booleanPreferencesKey("msg_enabled")
         private val MsgReplies = booleanPreferencesKey("msg_replies")
@@ -226,6 +233,7 @@ class DataStoreLocalSettings private constructor(
             this[CommunitySortKey] = settings.communitySort.name
             this[EliteUnlockedKey] = settings.elite.unlocked
             this[HejtoTinderKey] = settings.hejtoTinder
+            remove(OldHejtoTinderKey)
             val memorialTexts = settings.elite.memorialTexts
             if (memorialTexts == null) remove(MemorialTextsKey) else this[MemorialTextsKey] = encodeMemorialTexts(memorialTexts)
             val messaging = settings.messaging

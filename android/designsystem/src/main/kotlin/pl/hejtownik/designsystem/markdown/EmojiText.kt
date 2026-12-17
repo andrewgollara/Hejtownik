@@ -64,3 +64,31 @@ private fun replaceInLine(line: String): String {
     }
     return result.append(line, last, line.length).toString()
 }
+
+private val CutShortcode = Regex("""(?<![\p{L}\p{N}_:/]):(?<name>[a-z0-9_+\-]{2,64})(?<dots>\.{3}|…)\s*$""")
+
+private val StrayColon = Regex("""(?<=[\p{So}\uFE0F\uDC00-\uDFFF]):(?<dots>\.{3}|…)\s*$""")
+
+private const val CUT_TAIL = 80
+
+private const val CUT_NAME_MIN = 4
+
+internal fun repairCutEmojiShortcode(text: String): String {
+    val end = text.trimEnd()
+    if (!end.endsWith("…") && !end.endsWith("...")) return text
+    val from = maxOf(0, end.length - CUT_TAIL)
+    val stray = StrayColon.find(text, from)
+    if (stray != null) return text.substring(0, stray.range.first) + stray.groups["dots"]!!.value
+    val match = CutShortcode.find(text, from) ?: return text
+    val name = match.groups["name"]!!.value
+    if (name.length < 3 && name.all { it.isLetter() }) return text
+    val before = text.substring(0, match.range.first)
+    val dots = match.groups["dots"]!!.value
+    val emoji = EmojiShortcodes.resolve(name, null)
+    return when {
+        emoji != null -> before + emoji + dots
+        before.isBlank() || name.length < CUT_NAME_MIN || name.none { it.isLetter() } -> text
+        EmojiShortcodes.hasNameStartingWith(name) -> before.trimEnd() + dots
+        else -> text
+    }
+}

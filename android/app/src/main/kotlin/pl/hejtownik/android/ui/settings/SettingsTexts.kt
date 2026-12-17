@@ -47,34 +47,15 @@ internal val AccountFlag.labelRes: Int
         AccountFlag.Newsletter -> R.string.settings_flag_newsletter
     }
 
-internal val AccountFlag.hintRes: Int?
-    @StringRes get() = when (this) {
-        AccountFlag.ShowRanksInComments -> R.string.settings_flag_show_ranks_in_comments_hint
-        AccountFlag.AutomaticallyRunGifs -> R.string.settings_flag_automatically_run_gifs_hint
-        AccountFlag.SubscribeUserMention -> R.string.settings_flag_subscribe_user_mention_hint
-        AccountFlag.ShowNsfw, AccountFlag.BlurNsfw, AccountFlag.ShowControversial, AccountFlag.ShowWarContent, AccountFlag.CensorSwearWords,
-        AccountFlag.ShowSimilarPosts, AccountFlag.ShowNotificationsBox, AccountFlag.SubscribeWeeklyWrapped, AccountFlag.SubscribeReflinkUsed,
-        AccountFlag.SubscribePostComment, AccountFlag.SubscribePostLike, AccountFlag.SubscribeCommentLike, AccountFlag.SubscribeNewFollower,
-        AccountFlag.SubscribeFollowedUserPost, AccountFlag.SubscribeFollowedTagPost, AccountFlag.SubscribeFollowedCommunityPost,
-        AccountFlag.EmailUnreadNotifications, AccountFlag.EmailUnreadConversations, AccountFlag.Newsletter,
-        -> null
-    }
-
 internal val AccountFlag.noteRes: Int?
     @StringRes get() = when (this) {
-        AccountFlag.ShowNsfw -> R.string.settings_flag_show_nsfw_note
-        AccountFlag.BlurNsfw -> R.string.settings_flag_blur_nsfw_note
-        AccountFlag.ShowControversial -> R.string.settings_flag_show_controversial_note
-        AccountFlag.ShowWarContent -> R.string.settings_flag_show_war_content_note
-        AccountFlag.CensorSwearWords -> R.string.settings_flag_censor_swear_words_note
-        AccountFlag.ShowSimilarPosts -> R.string.settings_flag_show_similar_posts_note
         AccountFlag.ShowNotificationsBox -> R.string.settings_flag_show_notifications_box_note
         AccountFlag.SubscribeWeeklyWrapped -> R.string.settings_flag_subscribe_weekly_wrapped_note
-        AccountFlag.SubscribeReflinkUsed -> R.string.settings_flag_subscribe_reflink_used_note
-        AccountFlag.ShowRanksInComments, AccountFlag.AutomaticallyRunGifs, AccountFlag.SubscribeUserMention,
-        AccountFlag.SubscribePostComment, AccountFlag.SubscribePostLike, AccountFlag.SubscribeCommentLike, AccountFlag.SubscribeNewFollower,
-        AccountFlag.SubscribeFollowedUserPost, AccountFlag.SubscribeFollowedTagPost, AccountFlag.SubscribeFollowedCommunityPost,
-        AccountFlag.EmailUnreadNotifications, AccountFlag.EmailUnreadConversations, AccountFlag.Newsletter,
+        AccountFlag.ShowNsfw, AccountFlag.BlurNsfw, AccountFlag.ShowControversial, AccountFlag.ShowWarContent, AccountFlag.CensorSwearWords,
+        AccountFlag.ShowSimilarPosts, AccountFlag.SubscribeReflinkUsed, AccountFlag.ShowRanksInComments, AccountFlag.AutomaticallyRunGifs,
+        AccountFlag.SubscribeUserMention, AccountFlag.SubscribePostComment, AccountFlag.SubscribePostLike, AccountFlag.SubscribeCommentLike,
+        AccountFlag.SubscribeNewFollower, AccountFlag.SubscribeFollowedUserPost, AccountFlag.SubscribeFollowedTagPost,
+        AccountFlag.SubscribeFollowedCommunityPost, AccountFlag.EmailUnreadNotifications, AccountFlag.EmailUnreadConversations, AccountFlag.Newsletter,
         -> null
     }
 

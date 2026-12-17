@@ -2,159 +2,203 @@ package pl.hejtownik.android.tinder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.hejtownik.android.account.ViewerStore
-import pl.hejtownik.android.feed.toFeedError
-import pl.hejtownik.android.messages.MessageMapper
-import pl.hejtownik.android.messages.MessageStrings
-import pl.hejtownik.android.messages.MessageText
-import pl.hejtownik.android.messages.MessagingAccessStore
-import pl.hejtownik.android.settings.LocalSettings
-import pl.hejtownik.android.settings.LocalSettingsStore
-import pl.hejtownik.android.settings.MemoryLocalSettings
+import pl.hejtownik.android.feed.ContentPreferencesSource
 import pl.hejtownik.android.useractions.BlockedUsersStore
-import pl.hejtownik.core.api.ApiResult
+import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
-import pl.hejtownik.core.model.Conversation
-import pl.hejtownik.core.model.ConversationStatus
-import pl.hejtownik.core.model.MessagingAccess
-import pl.hejtownik.core.model.counterpart
-import pl.hejtownik.core.repo.ConversationListStatus
-import pl.hejtownik.core.repo.ConversationRepository
-import java.time.ZoneId
-import kotlin.time.Clock
+import pl.hejtownik.core.link.isHejtoHttpsUrl
+import pl.hejtownik.core.repo.ContentFlags
+import pl.hejtownik.core.repo.LatestPost
+import pl.hejtownik.core.repo.OpenParams
+import pl.hejtownik.core.repo.SessionOutcome
+import pl.hejtownik.core.repo.SessionState as WordsState
+import pl.hejtownik.core.repo.SessionStep
+import pl.hejtownik.core.repo.StopReason
+import pl.hejtownik.core.repo.WordMatchLimits
+import pl.hejtownik.core.repo.WordMatchRepository
+import pl.hejtownik.core.repo.WordMatchSession
+import pl.hejtownik.core.words.DisplayText
 
 class TinderViewModel(
-    private val conversations: ConversationRepository,
+    private val session: WordMatchSession,
+    private val repository: WordMatchRepository,
     private val sessionManager: SessionManager,
     private val viewer: ViewerStore,
-    private val accessStore: MessagingAccessStore,
     private val blocked: BlockedUsersStore,
     private val store: TinderStore,
-    private val strings: MessageStrings,
-    private val clock: Clock = Clock.System,
-    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
-    private val settings: LocalSettingsStore = MemoryLocalSettings(LocalSettings(hejtoTinder = true)),
+    private val enabled: StateFlow<Boolean>,
+    private val contentPreferences: ContentPreferencesSource = ContentPreferencesSource.None,
+    private val now: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
 
     private var account: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
 
-    private val _state = MutableStateFlow(TinderUiState(load = if (account == null) TinderLoad.NotSignedIn else TinderLoad.Loading))
+    private val _state = MutableStateFlow(TinderUiState(load = if (account == null) TinderLoad.NotSignedIn else TinderLoad.Building(SessionStep.ReadingOwn, 0)))
     val state: StateFlow<TinderUiState> = _state.asStateFlow()
 
-    private var read: List<Conversation> = emptyList()
-    private var people: List<TinderCard> = emptyList()
-    private var wiped = false
+    private var openJob: Job? = null
+    private var extendJob: Job? = null
+    private var opened = false
+    private var stalled = false
 
     private var front: String? = null
-    private var loadJob: Job? = null
 
     init {
-        if (account != null) {
-            store.update { it.forAccount(account) }
-            load()
-        }
         viewModelScope.launch { store.state.collect { publish() } }
-
+        viewModelScope.launch { blocked.names.collect { onBlocked(it) } }
         viewModelScope.launch {
-            blocked.names.collect {
-                if (read.isNotEmpty()) {
-                    people = cardsOf(read)
-                    publish()
-                }
-            }
-        }
-        viewModelScope.launch {
-            settings.settings.map { it.hejtoTinder }.distinctUntilChanged().collect { on ->
-                if (!on) {
-                    wipe()
-                } else if (wiped) {
-                    wiped = false
-                    load()
-                }
+            enabled.collect { on ->
+                if (!on) reset(if (account == null) TinderLoad.NotSignedIn else TinderLoad.Building(SessionStep.ReadingOwn, 0))
             }
         }
         viewModelScope.launch {
             sessionManager.state.map { (it as? SessionState.LoggedIn)?.username }.distinctUntilChanged().drop(1).collect { user ->
                 if (!user.equals(account, ignoreCase = true)) {
                     account = user
-                    read = emptyList()
-                    people = emptyList()
-                    front = null
-                    store.update { it.forAccount(user) }
-                    load()
+                    reset(if (user == null) TinderLoad.NotSignedIn else TinderLoad.Building(SessionStep.ReadingOwn, 0))
                 }
             }
         }
     }
 
-    fun load() {
-        loadJob?.cancel()
-        when {
-            account == null -> _state.update { it.copy(load = TinderLoad.NotSignedIn, deck = emptyList()) }
-            accessStore.access.value != MessagingAccess.Verified -> _state.update { it.copy(load = TinderLoad.NeedsMessages, deck = emptyList()) }
-            else -> {
-                _state.update { it.copy(load = TinderLoad.Loading) }
-                val asked = account
-                loadJob = viewModelScope.launch {
-                    val fetched = mutableListOf<Conversation>()
-                    var offset: Int? = 0
-                    var pages = 0
-                    while (offset != null && pages < MAX_PAGES) {
-                        when (val result = conversations.list(ConversationListStatus.Active, null, offset, PAGE_SIZE)) {
-                            is ApiResult.Ok -> {
-                                fetched += result.value.items
-                                offset = result.value.nextOffset
-                                pages++
-                            }
-                            is ApiResult.Err -> {
-                                if (asked.equals(account, ignoreCase = true)) _state.update { it.copy(load = TinderLoad.Failed(result.error.toFeedError())) }
-                                return@launch
-                            }
-                        }
-                    }
-                    if (!asked.equals(account, ignoreCase = true)) return@launch
-                    read = fetched
-                    people = cardsOf(fetched)
-                    _state.update { it.copy(load = TinderLoad.Ready) }
-                    publish()
-                }
+    fun start() {
+        if (account == null || !enabled.value) return
+        if (!opened && openJob?.isActive != true) open() else publish()
+    }
+
+    fun stop() {
+        openJob?.cancel()
+        extendJob?.cancel()
+        _state.update { it.copy(reading = false) }
+    }
+
+    fun retry() {
+        if (account == null || !enabled.value) return
+        opened = false
+        open()
+    }
+
+    private fun open() {
+        openJob?.cancel()
+        extendJob?.cancel()
+        stalled = false
+        _state.update { it.copy(load = TinderLoad.Building(SessionStep.ReadingOwn, 0), reading = true, notice = null) }
+        val asked = account
+        openJob = viewModelScope.launch {
+            try {
+                store.commit { it.withoutExpiredMatches(now()) }
+                val params = OpenParams(
+                    viewer = viewerName(),
+                    excludedStems = store.state.value.excludedWords.toSet(),
+                    blocked = blocked.names.value,
+                    flags = flags(),
+                )
+                val outcome = session.open(params) { step, people -> _state.update { it.copy(load = TinderLoad.Building(step, people)) } }
+                if (!asked.equals(account, ignoreCase = true)) return@launch
+                opened = true
+                apply(outcome)
+            } catch (e: CancellationException) {
+                _state.update { it.copy(reading = false) }
+                throw e
             }
         }
     }
 
-    fun reloadIfWaiting() {
-        if (_state.value.load == TinderLoad.NeedsMessages) load()
+    private suspend fun flags(): ContentFlags {
+        val prefs = contentPreferences.preferences.first { it.settled }
+        return ContentFlags(prefs.showNsfw, prefs.showControversial, prefs.showWarContent)
     }
 
-    private fun wipe() {
-        wiped = true
-        loadJob?.cancel()
-        read = emptyList()
-        people = emptyList()
-        front = null
-        _state.value = TinderUiState()
+    private suspend fun viewerName(): String =
+        viewer.username.value ?: withTimeoutOrNull(NAME_WAIT_MILLIS) { viewer.username.filterNotNull().first() } ?: account.orEmpty()
+
+    private suspend fun apply(outcome: SessionOutcome) {
+        val deck = deckNow()
+        val problem = when {
+            outcome.state == WordsState.RanksNotRecognised -> TinderProblem.RanksNotRecognised
+            deck.isEmpty() && outcome.error is ApiError.Network -> TinderProblem.Offline
+            deck.isEmpty() && outcome.state == WordsState.NoViewer -> TinderProblem.Server
+            deck.isEmpty() && outcome.error != null -> TinderProblem.Server
+            else -> null
+        }
+        val cooldown = repository.cooldownUntilMillis()
+        val notice = when {
+            outcome.stop?.reason == StopReason.DailyCap -> TinderNotice(TinderNoticeKind.DailyCap, outcome.stop?.untilMillis)
+            outcome.stop?.reason == StopReason.Refused -> TinderNotice(TinderNoticeKind.Refused, outcome.stop?.untilMillis)
+            outcome.stop?.reason == StopReason.RateLimited -> TinderNotice(TinderNoticeKind.RateLimited, outcome.stop?.untilMillis)
+            outcome.stop?.reason == StopReason.Cooldown || cooldown != null -> TinderNotice(TinderNoticeKind.Cooldown, cooldown ?: outcome.stop?.untilMillis)
+            outcome.error is ApiError.Network -> TinderNotice(TinderNoticeKind.Offline)
+            outcome.state == WordsState.NoWords -> TinderNotice(TinderNoticeKind.NoWords)
+            session.coldStart -> TinderNotice(TinderNoticeKind.ColdStart)
+            else -> null
+        }
+        _state.update { it.copy(load = if (problem != null) TinderLoad.Failed(problem) else TinderLoad.Ready, notice = notice, reading = false) }
+        publish()
     }
 
-    fun match() = swipe(SwipeDecision.Match)
+    private fun lookAhead() {
+        val s = _state.value
+        if (s.load != TinderLoad.Ready || s.reading || stalled || session.poolExhausted || !opened) return
+        if (s.deck.size > WordMatchLimits.LOOKAHEAD_MARGIN) return
+        extendJob?.cancel()
+        extendJob = viewModelScope.launch {
+            _state.update { it.copy(reading = true) }
+            val before = session.readCount
+            try {
+                val outcome = session.refineMore(WordMatchLimits.LOOKAHEAD)
+                if (session.readCount == before) stalled = true
+                apply(outcome)
+            } catch (e: CancellationException) {
+                _state.update { it.copy(reading = false) }
+                throw e
+            }
+        }
+    }
 
-    fun pass() = swipe(SwipeDecision.Pass)
+    fun searchFurther() {
+        if (_state.value.reading || account == null || !enabled.value) return
+        extendJob?.cancel()
+        stalled = false
+        extendJob = viewModelScope.launch {
+            _state.update { it.copy(reading = true) }
+            try {
+                apply(session.searchFurther { step, people -> _state.update { it.copy(load = if (it.load is TinderLoad.Building) TinderLoad.Building(step, people) else it.load) } })
+            } catch (e: CancellationException) {
+                _state.update { it.copy(reading = false) }
+                throw e
+            }
+        }
+    }
 
-    private fun swipe(decision: SwipeDecision) {
+    fun match() {
         val card = _state.value.current ?: return
         front = null
-        store.update { it.forAccount(account).withSwipe(card.username, decision) }
+        val record = MatchRecord(card.username, card.avatarUrl, card.rank, card.chips, now())
+        store.update { it.forAccount(account).withSwipe(card.username, SwipeDecision.Match).withMatch(record) }
         publish()
-        _state.update { it.copy(justMatched = card.takeIf { decision == SwipeDecision.Match }) }
+        openSheet(record)
+    }
+
+    fun pass() {
+        val card = _state.value.current ?: return
+        front = null
+        store.update { it.forAccount(account).withSwipe(card.username, SwipeDecision.Pass) }
+        publish()
     }
 
     fun undo() {
@@ -162,13 +206,23 @@ class TinderViewModel(
         store.update { it.withoutLastSwipe() }
         front = last.username
         publish()
-        _state.update { it.copy(justMatched = null) }
+        _state.update { it.copy(sheet = null) }
     }
 
-    fun dismissMatch() = _state.update { it.copy(justMatched = null) }
+    fun dismissSheet() = _state.update { it.copy(sheet = null) }
+
+    fun openMatch(username: String) {
+        store.state.value.matches.firstOrNull { it.username.equals(username, ignoreCase = true) }?.let(::openSheet)
+    }
+
+    fun retryPosts() {
+        val open = _state.value.sheet ?: return
+        store.state.value.matches.firstOrNull { it.username == open.match.username }?.let(::openSheet)
+    }
 
     fun showRejectedAgain() {
         store.update { it.withoutPasses() }
+        stalled = false
         publish()
     }
 
@@ -179,30 +233,65 @@ class TinderViewModel(
 
     fun forgetEverything() {
         front = null
-        store.update { TinderState(account = account) }
+        store.update { it.copy(swipes = emptyList(), matches = emptyList()) }
         publish()
-        _state.update { it.copy(justMatched = null) }
+        _state.update { it.copy(sheet = null) }
     }
 
-    private fun undoable(): Swipe? = store.state.value.lastSwipe?.takeIf { last -> people.any { it.username.equals(last.username, ignoreCase = true) } }
+    private fun openSheet(record: MatchRecord) {
+        val match = TinderMatch(record.username, record.avatarUrl, record.rank, record.chips)
+        val held = session.latest(record.username).map(::postOf)
+        _state.update { it.copy(sheet = TinderMatchSheet(match, if (held.isNotEmpty()) TinderPosts.Loaded(held) else TinderPosts.Loading)) }
+        if (held.isNotEmpty()) return
+        viewModelScope.launch {
+            val read = repository.latestPosts(record.username, flags())
+            val posts = when {
+                read.error != null || read.stop != null -> TinderPosts.Offline
+                read.value.isEmpty() -> TinderPosts.Empty
+                else -> TinderPosts.Loaded(read.value.map(::postOf))
+            }
+            _state.update { s -> if (s.sheet?.match?.username == record.username) s.copy(sheet = s.sheet.copy(posts = posts)) else s }
+        }
+    }
 
-    private fun me(): String = viewer.username.value ?: account.orEmpty()
+    private fun postOf(post: LatestPost) =
+        TinderPost(post.slug, DisplayText.sanitize(post.title, DisplayText.TITLE_MAX), post.createdAtMillis, post.tags.map { DisplayText.sanitize(it, DisplayText.CHIP_MAX) }.filter { it.isNotEmpty() })
 
-    private fun cardsOf(conversationsRead: List<Conversation>): List<TinderCard> {
-        val me = me()
-        val mapper = MessageMapper(me, clock.now(), zone(), strings)
-        return conversationsRead.mapNotNull { conversation ->
-            if (conversation.status == ConversationStatus.Blocked || conversation.status == ConversationStatus.Left) return@mapNotNull null
-            val other = conversation.counterpart(me) ?: return@mapNotNull null
-            val row = mapper.row(conversation)
-            val username = row.counterpart ?: return@mapNotNull null
-            if (blocked.isBlocked(username)) return@mapNotNull null
+    private fun onBlocked(names: Set<String>) {
+        val kept = store.state.value
+        val gone = names.filter { n -> session.info(n) != null || kept.isDecided(n) || kept.matches.any { it.username.equals(n, ignoreCase = true) } }
+        if (gone.isEmpty()) return
+        viewModelScope.launch {
+            gone.forEach { session.forget(it) }
+            store.update { s -> gone.fold(s) { acc, n -> acc.withoutPerson(n) } }
+            _state.update { s -> if (s.sheet != null && gone.any { it.equals(s.sheet.match.username, ignoreCase = true) }) s.copy(sheet = null) else s }
+            publish()
+        }
+    }
+
+    private fun reset(load: TinderLoad) {
+        openJob?.cancel()
+        extendJob?.cancel()
+        opened = false
+        stalled = false
+        front = null
+        _state.value = TinderUiState(load = load)
+    }
+
+    private fun undoable(): Swipe? = store.state.value.lastSwipe?.takeIf { last -> session.info(last.username) != null }
+
+    private fun deckNow(): List<TinderCard> {
+        if (!enabled.value) return emptyList()
+        val served = store.state.value.swipes.map { it.username }
+        return session.deck(served, front).mapNotNull { match ->
+            if (blocked.isBlocked(match.id)) return@mapNotNull null
+            val info = session.info(match.id) ?: return@mapNotNull null
             TinderCard(
-                username = username,
-                name = row.name,
-                rank = other.rank?.let { MessageText.inline(it, RANK_MAX_CHARS) }?.takeIf { it.isNotEmpty() },
-                avatarUrl = row.avatarUrl,
-                snippet = row.preview,
+                username = info.username,
+                rank = DisplayText.sanitize(info.rank, DisplayText.RANK_MAX).takeIf { it.isNotEmpty() },
+                avatarUrl = info.avatarUrl?.takeIf { isHejtoHttpsUrl(it) },
+                level = match.level,
+                chips = match.chips,
             )
         }
     }
@@ -210,14 +299,21 @@ class TinderViewModel(
     private fun publish() {
         val kept = store.state.value
         val ready = _state.value.load == TinderLoad.Ready
-        val deck = if (ready) TinderDeck.remaining(people, kept, front) else emptyList()
-        val matches = kept.matches.asReversed().map { name -> TinderMatch(name, people.firstOrNull { it.username.equals(name, ignoreCase = true) }?.avatarUrl) }
-        _state.update { it.copy(deck = deck, matches = matches, canUndo = undoable() != null, hasPasses = kept.passes.isNotEmpty()) }
+        val deck = if (ready) deckNow() else emptyList()
+        val matches = kept.matches.asReversed().map { TinderMatch(it.username, it.avatarUrl, it.rank, it.chips) }
+        _state.update {
+            it.copy(
+                deck = deck,
+                matches = matches,
+                canUndo = ready && undoable() != null,
+                hasPasses = kept.passes.isNotEmpty(),
+                canSearchFurther = ready && deck.isEmpty() && !it.reading,
+            )
+        }
+        if (ready) lookAhead()
     }
 
-    companion object {
-        const val PAGE_SIZE = 50
-        const val MAX_PAGES = 6
-        private const val RANK_MAX_CHARS = 40
+    private companion object {
+        const val NAME_WAIT_MILLIS = 10_000L
     }
 }

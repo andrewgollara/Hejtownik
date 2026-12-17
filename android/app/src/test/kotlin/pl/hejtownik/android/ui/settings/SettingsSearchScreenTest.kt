@@ -3,7 +3,6 @@ package pl.hejtownik.android.ui.settings
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -72,8 +71,8 @@ class SettingsSearchScreenTest {
     @Test
     fun aWordThatIsOnlyInTheNoteOfARowFindsTheRow() {
         show()
-        type("przycinania")
-        compose.onNodeWithText("Zdjęcia w całej szerokości").assertIsDisplayed()
+        type("limitu")
+        compose.onNodeWithText("Ruchome obrazki (GIF)").assertIsDisplayed()
         compose.onNodeWithText("Gęstość kart").assertDoesNotExist()
     }
 
@@ -82,6 +81,15 @@ class SettingsSearchScreenTest {
         show()
         type("CIEMNY")
         compose.onNodeWithText("Motyw").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWordVersionFindsTheVersionRowAndTheRowThatOpensTheAboutScreen() {
+        show()
+        type("wersja")
+        compose.onNodeWithText("Wersja", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("0.1.0 (1)", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Wersja i informacje", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -120,29 +128,32 @@ class SettingsSearchScreenTest {
     fun theFoldButtonOfTheMessagesGroupIsLabelledBigEnoughAndFoldsAndUnfoldsTheGroup() {
         showMember()
         scrollToMessages()
-        val fold = compose.onNode(hasContentDescription("Zwiń") and hasClickAction(), useUnmergedTree = false)
+        val fold = compose.onNode(groupIsOpen and hasClickAction() and hasText("Wiadomości"), useUnmergedTree = false)
         fold.assertHasClickAction().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
         fold.performClick()
         compose.onNodeWithText("Dymki jak w Messengerze").assertDoesNotExist()
-        compose.onNode(hasContentDescription("Rozwiń") and hasClickAction() and hasText("Wiadomości")).performClick()
+        compose.onNode(groupIsFolded and hasClickAction() and hasText("Wiadomości")).performClick()
         compose.onNodeWithText("Dymki jak w Messengerze").assertExists()
     }
 
     @Test
     fun theAboutGroupStaysFoldedAtFirst() {
         showMember()
-        compose.onNodeWithText("Wersja").assertDoesNotExist()
+        compose.onNodeWithText("Wersja i informacje").assertDoesNotExist()
     }
 
     @Test
     fun searchingForBubblesFindsTheRowEvenAfterTheGroupWasFolded() {
         showMember()
         scrollToMessages()
-        compose.onNode(hasContentDescription("Zwiń") and hasClickAction()).performClick()
+        compose.onNode(groupIsOpen and hasClickAction() and hasText("Wiadomości")).performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Szukaj w ustawieniach"))
         type("dymki")
         compose.onNodeWithText("Dymki jak w Messengerze").assertIsDisplayed()
         compose.onNodeWithText("Wiadomości").assertIsDisplayed()
     }
 }
+
+private val groupIsOpen = androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Rozwinięte")
+private val groupIsFolded = androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Zwinięte")

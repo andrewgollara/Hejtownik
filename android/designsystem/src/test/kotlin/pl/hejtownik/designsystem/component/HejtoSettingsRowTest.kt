@@ -13,6 +13,13 @@ class HejtoSettingsRowTest {
     }
 
     @Test
+    fun aRowWithAnInfoIconStacksAValueSoonerBecauseTheIconTakesTheTitlesRoom() {
+        assertFalse(settingsValueGoesUnderText("Wszystkie", fontScale = 1f, hasInfo = true))
+        assertTrue(settingsValueGoesUnderText("Gorące, 24 godz.", fontScale = 1f, hasInfo = true))
+        assertFalse(settingsValueGoesUnderText("Gorące, 24 godz.", fontScale = 1f, hasInfo = false))
+    }
+
+    @Test
     fun aLongValueGoesUnderTheText() {
         assertTrue(settingsValueGoesUnderText("Brak (ostatnio używana)", fontScale = 1f))
     }

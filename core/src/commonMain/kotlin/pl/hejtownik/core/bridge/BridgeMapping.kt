@@ -45,6 +45,7 @@ internal fun ApiError.toBridge(): BridgeError = when (this) {
     is ApiError.Network -> BridgeError(BridgeErrorKind.Network, null)
     is ApiError.LoginFailed -> BridgeError(BridgeErrorKind.LoginFailed, kind::class.simpleName)
     is ApiError.Decoding -> BridgeError(BridgeErrorKind.Decoding, path)
+    ApiError.Challenge -> BridgeError(BridgeErrorKind.Server, null)
 }
 
 internal fun ApiResult<Page<Post>>.toFeedResult(): BridgeFeedResult = when (this) {

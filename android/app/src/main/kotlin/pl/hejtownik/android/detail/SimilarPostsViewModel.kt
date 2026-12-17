@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import pl.hejtownik.android.feed.ContentPreferences
 import pl.hejtownik.android.feed.ContentPreferencesSource
 import pl.hejtownik.android.feed.FeedStrings
+import pl.hejtownik.android.feed.headline
 import pl.hejtownik.android.feed.toFeedItem
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.core.api.ApiResult
@@ -94,7 +95,7 @@ class SimilarPostsViewModel(
         if (card.maskReason != null) return null
         return SimilarPostUi(
             slug = slug,
-            title = card.title.ifBlank { card.excerptMarkdown },
+            title = card.headline(),
             communityName = card.communityName,
             likeCount = card.likeCount,
             imageUrl = card.imageUrl,

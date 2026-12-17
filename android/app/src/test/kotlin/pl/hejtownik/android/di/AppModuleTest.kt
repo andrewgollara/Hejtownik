@@ -86,6 +86,7 @@ class AppModuleTest {
     @Test
     fun theLoginViewModelGetsTheSessionManagerAndASavedStateHandle() {
 
+
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val koin = koin()
         try {
@@ -99,6 +100,7 @@ class AppModuleTest {
 
     @Test
     fun theFeedViewModelGetsItsRepositoryTheSessionTheInteractionLayerTheStringsAndASavedStateHandle() {
+
 
         Dispatchers.setMain(StandardTestDispatcher())
         val koin = koinWithTestStrings()
@@ -189,7 +191,13 @@ class AppModuleTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val store = InMemoryLocalSettings()
         val koin = koinApplication {
-            modules(hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)") + module { single<LocalSettingsStore> { store } })
+            modules(
+                hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)") + module {
+                    single<LocalSettingsStore> { store }
+                    single<pl.hejtownik.android.tinder.TinderStore> { pl.hejtownik.android.tinder.MemoryTinderStore() }
+                    single<pl.hejtownik.android.tinder.WordCacheStore> { pl.hejtownik.android.tinder.MemoryWordCacheStore() }
+                },
+            )
         }.koin
         try {
             val viewModel = koin.get<SettingsViewModel>()
@@ -203,6 +211,7 @@ class AppModuleTest {
 
     @Test
     fun coresClientIsTheOnlyHttpClientKoinKnows() {
+
 
         val koin = koin()
         try {

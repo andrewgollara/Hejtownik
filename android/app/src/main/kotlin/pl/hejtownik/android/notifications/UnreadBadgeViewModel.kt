@@ -21,20 +21,32 @@ class UnreadBadgeViewModel(
     private val pollIntervalMillis: Long = POLL_INTERVAL_MILLIS,
 ) : ViewModel() {
 
+
+
     private val refresher = UnreadCountRefresher(
         users, store, viewer,
         currentUser = { (sessionManager.state.value as? SessionState.LoggedIn)?.username },
         unreadMessages = unreadMessages,
     )
 
+    private var polled = false
+    private var polledFor: String? = null
+
     val count: StateFlow<Int> = store.count
 
     suspend fun pollWhileActive() {
 
+
         sessionManager.state.map { (it as? SessionState.LoggedIn)?.username }.distinctUntilChanged().collectLatest { user ->
-            store.set(0)
-            unreadMessages.set(0)
-            viewer.set(null)
+
+
+            if (!polled || user != polledFor) {
+                store.set(0)
+                unreadMessages.set(0)
+                viewer.set(null)
+            }
+            polled = true
+            polledFor = user
             if (user == null) return@collectLatest
             var failures = 0
             while (true) {

@@ -75,6 +75,15 @@ class SimilarPostsViewModelTest {
     }
 
     @Test
+    fun aCardWithoutATitleShowsTheStartOfItsTextWithEmojiInsteadOfShortcodes() = runTest(dispatcher) {
+        val text = ":large_green_circle: Ala ma kota i psa oraz chomika"
+        val repo = FakeDetailRepository().apply { similarResult = ApiResult.Ok(listOf(testPost(slug = "a", title = "\uD83D\uDFE2 Ala ma kota i psa", excerpt = text, content = text))) }
+        val vm = viewModel(repo, guestSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals("\uD83D\uDFE2 Ala ma kota i psa oraz chomika", vm.state.value.items.single().title)
+    }
+
+    @Test
     fun theAccountsContentSwitchesAreSentAndApplied() = runTest(dispatcher) {
         val repo = FakeDetailRepository().apply {
             similarResult = ApiResult.Ok(

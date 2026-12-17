@@ -24,7 +24,6 @@ enum class ThemeChoice(val stored: String) {
     }
 
     companion object {
-
         fun fromStored(value: String?): ThemeChoice = if (value == "amoled") Dark else entries.firstOrNull { it.stored == value } ?: System
     }
 }
@@ -50,7 +49,6 @@ data class LocalSettings(
     val elite: EliteSettings = EliteSettings(),
     val hejtoTinder: Boolean = false,
 ) {
-
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()
 
     fun pinnedCommunities(): List<CommunityPick> =
@@ -63,7 +61,6 @@ data class EliteSettings(
     val unlocked: Boolean = false,
     val memorialTexts: List<String>? = null,
 ) {
-
     val texts: List<String> get() = memorialTexts ?: MemorialTexts.Defaults
 }
 

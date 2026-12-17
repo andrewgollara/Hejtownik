@@ -46,7 +46,6 @@ sealed interface FeedLoadState {
 }
 
 enum class FeedError {
-
     Network,
     RateLimited,
     Server,
@@ -63,7 +62,7 @@ enum class FeedError {
 internal fun ApiError.toFeedError(): FeedError = when (this) {
     is ApiError.Network -> FeedError.Network
     is ApiError.RateLimited -> FeedError.RateLimited
-    is ApiError.Server -> FeedError.Server
+    is ApiError.Server, ApiError.Challenge -> FeedError.Server
     is ApiError.Decoding -> FeedError.Decoding
     ApiError.Unauthorized, is ApiError.LoginFailed -> FeedError.Unauthorized
     ApiError.Forbidden -> FeedError.Forbidden

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.text.TextLayoutResult
@@ -79,6 +80,13 @@ class SettingsCaptionsTest {
                 offer = BubbleOfferState.Hidden,
             ),
         ),
+        "member whose notifications the system blocks" to member.copy(
+            messaging = MessagingPanel(
+                settings = MessagingSettings(messagingEnabledByUser = true),
+                access = MessagingAccess.Verified,
+                system = SystemNotificationStatus(appAllowed = false),
+            ),
+        ),
         "member on an Android without bubbles" to member.copy(messaging = MessagingPanel(access = MessagingAccess.Verified, bubblesAvailable = false)),
     )
 
@@ -119,6 +127,15 @@ class SettingsCaptionsTest {
     fun theRowsOfAMemberRefusedByTheMessagesShowOneCaptionLineAtMost() = assertOneLine("member refused by the messages")
 
     @Test
+    fun theRowsOfAMemberWhoseNotificationsTheSystemBlocksShowOneCaptionLineAtMost() = assertOneLine("member whose notifications the system blocks")
+
+    @Test
+    fun theMessagesSwitchSaysThatTheSystemBlocksTheNotifications() {
+        captionsOf(states.getValue("member whose notifications the system blocks"))
+        compose.onNode(hasText("Powiadomienia o wiadomościach") and hasText("Zablokowane w systemie")).assertExists()
+    }
+
+    @Test
     fun theRowsOnAnAndroidWithoutBubblesShowOneCaptionLineAtMost() = assertOneLine("member on an Android without bubbles")
 
     @Test
@@ -127,7 +144,7 @@ class SettingsCaptionsTest {
             settingsGroups(SettingsGroupScope(state, AppVersion(name = "0.1.0", code = 1), SettingsActions())).map { it.id }
         }.toSet()
         assertEquals(
-            setOf("appearance", "behaviour", "privacy", "hejto_account", "content", "notifications", "messages", "account", "about", "elite"),
+            setOf("appearance", "behaviour", "privacy", "hejto_account", "content", "notifications", "messages", "tinder", "account", "about", "elite"),
             ids,
         )
     }

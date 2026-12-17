@@ -3,6 +3,9 @@ package pl.hejtownik.android.tinder
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Surface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,6 +18,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,9 +35,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pl.hejtownik.android.ComposeTestRules
-import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.ui.tinder.TinderActions
+import pl.hejtownik.android.ui.tinder.MatchSheetContent
 import pl.hejtownik.android.ui.tinder.TinderContent
+import pl.hejtownik.core.repo.SessionStep
+import pl.hejtownik.core.words.MatchLevel
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import kotlin.test.assertEquals
@@ -49,11 +56,11 @@ class TinderScreenTest {
 
     private val compose: ComposeContentTestRule get() = rules.compose
 
-    private val anna = TinderCard("anna_test", "anna_test", "Gwiazda", null, "Cześć, co słychać u Ciebie?")
-    private val bartek = TinderCard("bartek_test", "bartek_test", null, null, "Do jutra")
+    private val anna = TinderCard("anna_test", "Gwiazdor", null, MatchLevel.Strong, listOf("rower", "kawa"))
+    private val bartek = TinderCard("bartek_test", null, null, MatchLevel.Some, emptyList())
 
-    private fun ready(vararg cards: TinderCard, canUndo: Boolean = false, matches: List<TinderMatch> = emptyList(), hasPasses: Boolean = false, justMatched: TinderCard? = null) =
-        TinderUiState(load = TinderLoad.Ready, deck = cards.toList(), matches = matches, canUndo = canUndo, hasPasses = hasPasses, justMatched = justMatched)
+    private fun ready(vararg cards: TinderCard, canUndo: Boolean = false, matches: List<TinderMatch> = emptyList(), hasPasses: Boolean = false, notice: TinderNotice? = null, canSearchFurther: Boolean = false) =
+        TinderUiState(load = TinderLoad.Ready, deck = cards.toList(), matches = matches, canUndo = canUndo, hasPasses = hasPasses, notice = notice, canSearchFurther = canSearchFurther)
 
     private fun show(state: TinderUiState, actions: TinderActions = TinderActions(), reduced: Boolean = false) = compose.setContent {
         HejtownikTheme(dynamicColor = false) {
@@ -61,28 +68,57 @@ class TinderScreenTest {
         }
     }
 
+
+
     @Test
-    fun theCardShowsNameRankAndTheLastMessage() {
+    fun theCardShowsNameRankLevelAndSharedWordsButNoNumber() {
         show(ready(anna, bartek))
         compose.onNodeWithText("anna_test", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Gwiazda", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Cześć, co słychać u Ciebie?", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Gwiazdor", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Bardzo podobne słowa", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Wspólne słowa", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("rower", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("bartek_test", useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodesWithText("%", substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
-    fun theScreenSaysPlainlyItIsAJokeAndNothingIsSent() {
-        show(ready(anna))
-        compose.onNode(hasText("żart", substring = true) and hasText("nic", substring = true, ignoreCase = true)).assertIsDisplayed()
+    fun aCardWithoutSharedWordsHasNoChipsHeading() {
+        show(ready(bartek))
+        compose.onNodeWithText("Trochę wspólnych słów", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Wspólne słowa", useUnmergedTree = true).assertDoesNotExist()
     }
+
+    @Test
+    fun aCardOfAnActivityOrderedDeckNamesNoLevelNeitherOnScreenNorForTalkBack() {
+        val plain = TinderCard("celina_test", "Gwiazdor", null, null, emptyList())
+        show(ready(plain))
+        compose.onNodeWithText("celina_test", useUnmergedTree = true).assertIsDisplayed()
+        for (label in listOf("Bardzo podobne słowa", "Podobne słowa", "Trochę wspólnych słów")) compose.onAllNodesWithText(label, useUnmergedTree = true).assertCountEquals(0)
+        compose.onNode(hasContentDescription("celina_test, ranga Gwiazdor")).assertExists()
+    }
+
+    @Test
+    fun theFooterSaysWhatIsReadAndThatNothingIsWritten() {
+        show(ready(anna))
+        compose.onNodeWithText("Pobiera publiczne wpisy z Hejto", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("tylko tu zapisane", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theCardIsOneNodeThatReadsNameRankLevelAndWordsWithoutANumber() {
+        show(ready(anna))
+        val text = compose.onNode(hasContentDescription("anna_test", substring = true)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+        assertTrue("Gwiazdor" in text && "Bardzo podobne słowa" in text && "rower, kawa" in text, text)
+        assertTrue(text.none { it.isDigit() }, text)
+    }
+
+
 
     @Test
     fun theButtonsMatchAndPassAndUndoIsOffUntilThereIsSomethingToTakeBack() {
         val calls = mutableListOf<String>()
-        show(
-            ready(anna),
-            TinderActions(onMatch = { calls += "match" }, onPass = { calls += "pass" }, onUndo = { calls += "undo" }),
-        )
+        show(ready(anna), TinderActions(onMatch = { calls += "match" }, onPass = { calls += "pass" }, onUndo = { calls += "undo" }))
         compose.onNodeWithText("Dopasuj").assertIsEnabled().performClick()
         compose.onNodeWithText("Odrzuć").assertIsEnabled().performClick()
         compose.onNodeWithText("Cofnij").assertIsNotEnabled()
@@ -139,17 +175,6 @@ class TinderScreenTest {
     }
 
     @Test
-    fun aFastFlickThatBarelyMovedDoesNotDecide() {
-        val calls = mutableListOf<String>()
-        show(ready(anna), TinderActions(onMatch = { calls += "match" }, onPass = { calls += "pass" }))
-        compose.onNode(hasContentDescription("anna_test", substring = true)).performTouchInput {
-            swipeRight(startX = centerX, endX = centerX + width * 0.03f, durationMillis = 20)
-        }
-        compose.waitForIdle()
-        assertTrue(calls.isEmpty(), "a twitch is not a decision: $calls")
-    }
-
-    @Test
     fun aShortDragDoesNotDecide() {
         val calls = mutableListOf<String>()
         show(ready(anna), TinderActions(onMatch = { calls += "match" }, onPass = { calls += "pass" }))
@@ -159,7 +184,7 @@ class TinderScreenTest {
     }
 
     @Test
-    fun talkBackGetsTheSameThreeActionsOnTheCard() {
+    fun talkBackGetsTheSameActionsOnTheCard() {
         val calls = mutableListOf<String>()
         show(ready(anna, canUndo = true), TinderActions(onMatch = { calls += "match" }, onPass = { calls += "pass" }, onUndo = { calls += "undo" }))
         val card = compose.onNode(hasContentDescription("anna_test", substring = true)).fetchSemanticsNode()
@@ -174,13 +199,6 @@ class TinderScreenTest {
         show(ready(anna))
         val card = compose.onNode(hasContentDescription("anna_test", substring = true)).fetchSemanticsNode()
         assertEquals(listOf("Dopasuj", "Odrzuć"), card.config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label })
-    }
-
-    @Test
-    fun theCardIsOneNodeThatReadsNameRankAndMessage() {
-        show(ready(anna))
-        val text = compose.onNode(hasContentDescription("anna_test", substring = true)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
-        assertTrue("Gwiazda" in text && "Cześć, co słychać u Ciebie?" in text, text)
     }
 
     private fun assertTouchTarget(label: String, node: SemanticsNodeInteraction) {
@@ -199,28 +217,56 @@ class TinderScreenTest {
 
     @Test
     fun theTopBarStarAndTheMatchListButtonsAreAtLeastTheMinimumTouchTarget() {
-        val matches = listOf(TinderMatch("anna_test", null))
-        show(ready(anna, matches = matches))
+        show(ready(anna, matches = listOf(TinderMatch("anna_test", null, null, emptyList()))))
         assertTouchTarget("star", compose.onNode(hasContentDescription("Dopasowania: 1") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)))
         compose.onNode(hasContentDescription("Dopasowania: 1")).performClick()
         assertTouchTarget("forget one", compose.onNode(hasContentDescription("Usuń dopasowanie: anna_test") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)))
         assertTouchTarget("forget all", compose.onNode(hasText("Usuń dopasowania i odrzucone") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)))
     }
 
+
+
+    private fun sheet(posts: TinderPosts, actions: TinderActions = TinderActions()) = compose.setContent {
+        HejtownikTheme(dynamicColor = false) {
+            Surface { MatchSheetContent(TinderMatchSheet(TinderMatch("anna_test", null, "Gwiazdor", listOf("rower")), posts), actions) }
+        }
+    }
+
     @Test
-    fun aMatchGetsItsMomentWhichSaysNothingWasSentAndCanBeClosed() {
-        var closed = 0
-        show(ready(bartek, justMatched = anna), TinderActions(onDismissMatch = { closed++ }))
-        compose.onNodeWithText("To match!").assertIsDisplayed()
-        compose.onNode(hasText("anna_test", substring = true) and hasText("nic", substring = true, ignoreCase = true)).assertIsDisplayed()
-        compose.onNodeWithText("Super").performClick()
-        assertEquals(1, closed)
+    fun theMatchSheetNamesThePersonAndShowsTheLatestPostsAndTheWays() {
+        val opened = mutableListOf<String>()
+        sheet(
+            TinderPosts.Loaded(listOf(TinderPost("wpis-a", "Pierwszy wpis", 1_000, listOf("rower")))),
+            TinderActions(onOpenProfile = { opened += "profile:$it" }, onOpenPost = { opened += "post:$it" }),
+        )
+        compose.onNodeWithText("Dopasowanie: @anna_test").assertIsDisplayed()
+        compose.onNodeWithText("Najnowsze wpisy").assertIsDisplayed()
+        compose.onNodeWithText("Pierwszy wpis").performClick()
+        compose.onNodeWithText("Otwórz profil").performClick()
+        compose.onNodeWithText("Dalej").assertIsDisplayed()
+        assertEquals(listOf("post:wpis-a", "profile:anna_test"), opened)
+    }
+
+    @Test
+    fun theMatchSheetSaysWhenThereAreNoPosts() {
+        sheet(TinderPosts.Empty)
+        compose.onNodeWithText("Ta osoba nie ma publicznych wpisów").assertIsDisplayed()
+    }
+
+    @Test
+    fun theMatchSheetSaysWhenThereIsNoConnectionAndRetries() {
+        var retried = 0
+        sheet(TinderPosts.Offline, TinderActions(onRetryPosts = { retried++ }))
+        compose.onNodeWithText("Brak połączenia").assertIsDisplayed()
+        compose.onNodeWithText("Spróbuj ponownie").performClick()
+        assertEquals(1, retried)
     }
 
     @Test
     fun theMatchesListShowsNamesAndEachCanBeForgotten() {
         val forgotten = mutableListOf<String>()
-        show(ready(bartek, matches = listOf(TinderMatch("anna_test", null), TinderMatch("celina_test", null))), TinderActions(onForgetMatch = { forgotten += it }))
+        val matches = listOf(TinderMatch("anna_test", null, null, emptyList()), TinderMatch("celina_test", null, "Gwiazdor", listOf("rower")))
+        show(ready(bartek, matches = matches), TinderActions(onForgetMatch = { forgotten += it }))
         compose.onNodeWithContentDescription("Dopasowania: 2").performClick()
         compose.onNodeWithText("anna_test").assertIsDisplayed()
         compose.onNodeWithText("celina_test").assertIsDisplayed()
@@ -236,41 +282,62 @@ class TinderScreenTest {
     }
 
     @Test
-    fun theEndOfTheDeckOffersTheRejectedAgainWhenThereAreSome() {
+    fun theEndOfTheDeckOffersRejectedAgainAndFurtherSearch() {
         var again = 0
-        show(ready(hasPasses = true), TinderActions(onShowRejectedAgain = { again++ }))
-        compose.onNodeWithText("To już wszyscy").assertIsDisplayed()
+        var further = 0
+        show(ready(hasPasses = true, canSearchFurther = true), TinderActions(onShowRejectedAgain = { again++ }, onSearchFurther = { further++ }))
+        compose.onNodeWithText("Na razie to wszyscy").assertIsDisplayed()
         compose.onNodeWithText("Pokaż odrzuconych jeszcze raz").performClick()
+        compose.onNodeWithText("Szukaj dalej").performClick()
         assertEquals(1, again)
+        assertEquals(1, further)
     }
 
     @Test
     fun theEndOfTheDeckWithNoRejectedHasNoButtonForThem() {
         show(ready())
-        compose.onNodeWithText("To już wszyscy").assertIsDisplayed()
+        compose.onNodeWithText("Na razie to wszyscy").assertIsDisplayed()
         compose.onNodeWithText("Pokaż odrzuconych jeszcze raz").assertDoesNotExist()
+        compose.onNodeWithText("Szukaj dalej").assertDoesNotExist()
     }
 
     @Test
-    fun withoutKnownAccessThePersonIsSentToTheMessages() {
-        var opened = 0
-        show(TinderUiState(load = TinderLoad.NeedsMessages), TinderActions(onOpenMessages = { opened++ }))
-        compose.onNodeWithText("Najpierw Wiadomości").assertIsDisplayed()
-        compose.onNodeWithText("Otwórz Wiadomości").performClick()
-        assertEquals(1, opened)
+    fun everyNoticeSaysItInPlainPolish() {
+        val cases = mapOf(
+            TinderNoticeKind.ColdStart to "Masz mało własnych słów. Talia opiera się na tym, co obserwujesz i lubisz.",
+            TinderNoticeKind.NoWords to "Brak słów do porównania; kolejność z aktywności społeczności",
+            TinderNoticeKind.Offline to "Brak połączenia; pokazuję zapisane osoby",
+            TinderNoticeKind.RateLimited to "Hejto prosi o przerwę",
+            TinderNoticeKind.DailyCap to "Na dziś dosyć czytania Hejto",
+        )
+        var notice by mutableStateOf(TinderNotice(TinderNoticeKind.ColdStart))
+        compose.setContent { HejtownikTheme(dynamicColor = false) { Surface { TinderContent(state = ready(anna, notice = notice), actions = TinderActions(), onBack = {}) } } }
+        for ((kind, text) in cases) {
+            notice = TinderNotice(kind)
+            compose.waitForIdle()
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theBuildingStateNamesTheStepInWords() {
+        show(TinderUiState(load = TinderLoad.Building(SessionStep.Searching, 0)))
+        compose.onNodeWithText("Szukam osób").assertIsDisplayed()
+        compose.onNodeWithText("Dopasuj").assertDoesNotExist()
     }
 
     @Test
     fun aFailedReadHasARetry() {
         var retried = 0
-        show(TinderUiState(load = TinderLoad.Failed(FeedError.Network)), TinderActions(onRetry = { retried++ }))
+        show(TinderUiState(load = TinderLoad.Failed(TinderProblem.Server)), TinderActions(onRetry = { retried++ }))
         compose.onNodeWithText("Spróbuj ponownie").performClick()
         assertEquals(1, retried)
     }
 
     @Test
-    fun whileLoadingNoCardAndNoButtonsAreDrawn() {
-        show(TinderUiState(load = TinderLoad.Loading))
+    fun aSignedOutPersonGetsAnExplanationAndNoCard() {
+        show(TinderUiState(load = TinderLoad.NotSignedIn))
+        compose.onNodeWithText("Zaloguj się").assertIsDisplayed()
         compose.onNodeWithText("Dopasuj").assertDoesNotExist()
     }
 }

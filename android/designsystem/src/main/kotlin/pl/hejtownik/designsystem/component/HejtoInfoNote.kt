@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,10 +36,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -65,14 +63,14 @@ const val InfoNoteCardTag = "info-note-card"
 private val NoteMaxWidth = 300.dp
 
 @Composable
-fun HejtoInfoNote(title: String, note: String, modifier: Modifier = Modifier) {
+fun HejtoInfoNote(title: String, note: String, modifier: Modifier = Modifier, size: Dp = MinTouchTarget) {
     var open by rememberSaveable { mutableStateOf(false) }
     var anchor by remember { mutableStateOf<Rect?>(null) }
     val description = stringResource(R.string.ds_info_note_label, title)
     val openLabel = stringResource(R.string.ds_info_note_open)
     Box(
         modifier = modifier
-            .size(MinTouchTarget)
+            .size(size)
             .onGloballyPositioned { anchor = it.boundsInWindow() }
             .clip(CircleShape)
             .semantics { contentDescription = description }
@@ -150,20 +148,6 @@ private fun InfoNotePopup(note: String, anchor: Rect, onDismiss: () -> Unit) {
 private object WindowOriginPositionProvider : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
         IntOffset.Zero
-}
-
-@Composable
-internal fun HejtoTitleWithInfo(
-    title: String,
-    note: String?,
-    modifier: Modifier = Modifier,
-    style: TextStyle = MaterialTheme.typography.bodyLarge,
-    color: Color = Color.Unspecified,
-) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text = title, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
-        if (note != null) HejtoInfoNote(title = title, note = note)
-    }
 }
 
 @PreviewLightDark

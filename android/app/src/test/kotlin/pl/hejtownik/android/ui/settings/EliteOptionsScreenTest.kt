@@ -101,7 +101,7 @@ class EliteOptionsScreenTest {
     }
 
     @Test
-    fun theLoreIsNoLongerInTheAboutGroupAndTheVersionRowIsNotATapTarget() {
+    fun theLoreIsNotInTheAboutGroupWhileTheOptionsAreLocked() {
         show(unlocked = false)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("O aplikacji"))
         compose.onNodeWithText("Biblioteka lore").assertDoesNotExist()

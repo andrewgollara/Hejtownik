@@ -37,7 +37,6 @@ class PrivacyGroupTest {
     fun theGroupIsCollapsibleAndSearchableLikeTheOthers() {
         val source = File(appDir, "src/main/kotlin/pl/hejtownik/android/ui/settings/PrivacyGroup.kt").readText()
         assertTrue("id = SettingsGroupIds.Privacy" in source)
-        assertTrue("collapsible = true" in source)
         assertTrue("R.string.settings_section_tracking" in source)
         assertEquals("Prywatność i śledzenie", text("settings_section_tracking"))
     }

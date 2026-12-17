@@ -17,9 +17,17 @@ import pl.hejtownik.android.ComposeTestRules
 import pl.hejtownik.android.tinder.TinderCard
 import pl.hejtownik.android.tinder.TinderLoad
 import pl.hejtownik.android.tinder.TinderMatch
+import pl.hejtownik.android.tinder.TinderMatchSheet
+import pl.hejtownik.android.tinder.TinderNotice
+import pl.hejtownik.android.tinder.TinderNoticeKind
+import pl.hejtownik.android.tinder.TinderPost
+import pl.hejtownik.android.tinder.TinderPosts
 import pl.hejtownik.android.tinder.TinderUiState
+import pl.hejtownik.android.ui.tinder.MatchSheetContent
 import pl.hejtownik.android.ui.tinder.TinderActions
 import pl.hejtownik.android.ui.tinder.TinderContent
+import pl.hejtownik.core.repo.SessionStep
+import pl.hejtownik.core.words.MatchLevel
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import pl.hejtownik.designsystem.theme.ThemeMode
 
@@ -35,18 +43,18 @@ class TinderScreenshotTest {
 
     private val compose get() = rules.compose
 
-    private val anna = TinderCard("anna_test", "anna_test", "Gwiazda", null, "Cześć, widziałaś ten wpis o kotach? Padłem.")
+    private val anna = TinderCard("anna_test", "Gwiazdor", null, MatchLevel.Strong, listOf("rower", "kawa", "ogródek"))
     private val deck = TinderUiState(
         load = TinderLoad.Ready,
-        deck = listOf(anna, TinderCard("bartek_test", "bartek_test", null, null, "Do jutra")),
-        matches = listOf(TinderMatch("celina_test", null), TinderMatch("darek_test", null)),
+        deck = listOf(anna, TinderCard("bartek_test", null, null, MatchLevel.Some, emptyList())),
+        matches = listOf(TinderMatch("celina_test", null, "Mistrz", listOf("kuchnia")), TinderMatch("darek_test", null, null, emptyList())),
         canUndo = true,
         hasPasses = true,
     )
 
-    private fun capture(mode: ThemeMode, name: String, state: TinderUiState, open: () -> Unit = {}) {
+    private fun capture(mode: ThemeMode, name: String, content: @Composable () -> Unit, open: () -> Unit = {}) {
         compose.setContent {
-            HejtownikTheme(themeMode = mode, dynamicColor = false) { Surface { Screen(state) } }
+            HejtownikTheme(themeMode = mode, dynamicColor = false) { Surface { content() } }
         }
         compose.waitForIdle()
         open()
@@ -55,8 +63,8 @@ class TinderScreenshotTest {
         compose.onRoot().shoot("$name-${if (mode == ThemeMode.Dark) "dark" else "light"}")
     }
 
-    @Composable
-    private fun Screen(state: TinderUiState) = TinderContent(state = state, actions = TinderActions(), onBack = {})
+    private fun capture(mode: ThemeMode, name: String, state: TinderUiState, open: () -> Unit = {}) =
+        capture(mode, name, { TinderContent(state = state, actions = TinderActions(), onBack = {}) }, open)
 
     @Test
     fun deckLight() = capture(ThemeMode.Light, "tinder-card", deck)
@@ -65,8 +73,29 @@ class TinderScreenshotTest {
     fun deckDark() = capture(ThemeMode.Dark, "tinder-card", deck)
 
     @Test
-    fun endOfDeckLight() = capture(ThemeMode.Light, "tinder-end", deck.copy(deck = emptyList()))
+    fun endOfDeckLight() = capture(ThemeMode.Light, "tinder-end", deck.copy(deck = emptyList(), canSearchFurther = true))
 
     @Test
     fun matchesLight() = capture(ThemeMode.Light, "tinder-matches", deck) { compose.onNodeWithContentDescription("Dopasowania: 2").performClick() }
+
+    @Test
+    fun matchSheetLight() = capture(
+        ThemeMode.Light,
+        "tinder-match",
+        {
+            MatchSheetContent(
+                TinderMatchSheet(
+                    TinderMatch("anna_test", null, "Gwiazdor", listOf("rower", "kawa")),
+                    TinderPosts.Loaded(listOf(TinderPost("a", "Jak naprawić łańcuch w rowerze", 1_700_000_000_000, listOf("rower")), TinderPost("b", "Kawa z ekspresu czy z kawiarki", 1_690_000_000_000, emptyList()))),
+                ),
+                TinderActions(),
+            )
+        },
+    )
+
+    @Test
+    fun buildingLight() = capture(ThemeMode.Light, "tinder-building", TinderUiState(load = TinderLoad.Building(SessionStep.Comparing, 12)))
+
+    @Test
+    fun coldStartLight() = capture(ThemeMode.Light, "tinder-cold-start", deck.copy(notice = TinderNotice(TinderNoticeKind.ColdStart)))
 }

@@ -4,6 +4,8 @@ internal object EmojiShortcodeData {
 
     fun lookup(name: String): String? = all[name]
 
+    fun hasNameStartingWith(prefix: String): Boolean = all.keys.any { it.startsWith(prefix) }
+
     private val all: Map<String, String> by lazy {
         val map = HashMap<String, String>(4096)
         for (chunk in CHUNKS) for (line in chunk.split(';')) {

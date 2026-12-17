@@ -189,6 +189,12 @@ object MainBackStack {
         return true
     }
 
+    fun openTinderMyWords(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == TinderMyWordsPage) return false
+        backStack.add(TinderMyWordsPage)
+        return true
+    }
+
     fun openCompose(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ComposePost) return false
         backStack.add(ComposePost)

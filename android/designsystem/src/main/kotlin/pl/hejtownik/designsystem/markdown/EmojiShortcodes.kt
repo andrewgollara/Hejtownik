@@ -8,6 +8,11 @@ internal object EmojiShortcodes {
         table[name] ?: flag(name.removePrefix("flag-")) ?: EmojiShortcodeData.lookup(name) ?: EmojiShortcodeData.lookup(name.replace('_', '-'))
             ?: EmojiShortcodeData.lookup(name.replace('-', '_'))
 
+    fun hasNameStartingWith(prefix: String): Boolean {
+        val variants = setOf(prefix, prefix.replace('_', '-'), prefix.replace('-', '_'))
+        return variants.any { v -> table.keys.any { it.startsWith(v) } || EmojiShortcodeData.hasNameStartingWith(v) }
+    }
+
     fun resolve(name: String, tone: Int?): String? {
         val base = lookup(name) ?: return null
         if (tone == null || tone !in 2..6) return base

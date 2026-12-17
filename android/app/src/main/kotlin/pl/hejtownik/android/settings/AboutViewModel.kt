@@ -3,7 +3,6 @@ package pl.hejtownik.android.settings
 import androidx.lifecycle.ViewModel
 
 sealed interface VersionTap {
-
     data object Quiet : VersionTap
 
     data class Countdown(val remaining: Int) : VersionTap

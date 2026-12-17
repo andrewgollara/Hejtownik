@@ -21,6 +21,8 @@ class PostMapperTest {
     private fun map(post: pl.hejtownik.core.model.Post, revealed: Boolean = false) =
         post.toFeedItem(TestNow, warsaw, TestFeedStrings, revealed)
 
+
+
     @Test
     fun mapsTheFieldsEveryPostHas() {
         val item = map(
@@ -60,6 +62,8 @@ class PostMapperTest {
         assertEquals("Tytuł", map(testPost(title = "${Char(0xFEFF)} Tytuł ${Char(0x200B)}")).card.title)
         assertEquals("&lt;", map(testPost(title = "&amp;lt;")).card.title, "decoded once, not twice")
     }
+
+
 
     @Test
     fun theExcerptIsPassedOnRawBecauseTheCardCleansItItself() {
@@ -105,6 +109,8 @@ class PostMapperTest {
         assertEquals("Ala ma kota i…", clipExcerpt("Ala ma kota i psa oraz kanarka", max = 15))
     }
 
+
+
     private fun hidden(title: String, excerpt: String) = cardText(title, excerpt).also { assertEquals("", it.title, "title of: $title") }
 
     @Test
@@ -130,6 +136,24 @@ class PostMapperTest {
         assertEquals("Kiedyś dowiesz się tak czuł się chlip", hidden("Kiedyś dowiesz się tak czu", "Kiedyś dowiesz się tak czuł się chlip").excerpt)
         assertEquals("Ala ma kota i psa", hidden("Ala ma kota…", "Ala ma kota i psa").excerpt)
         assertEquals("Ala ma kota i psa", hidden("Ala ma kota...", "Ala ma kota i psa").excerpt)
+    }
+
+    @Test
+    fun aGeneratedTitleCutInsideAShortcodeIsStillRecognisedAsTheStartOfTheText() {
+        val text = "Przyjemnie dziś 12.12.2026 27 liter w 3 słowach :large_green_circle::large_yellow_circle::white_circle: i dalej"
+        hidden("Przyjemnie dziś 12.12.2026 27 liter w 3 słowach :large_green_circle...", text)
+        hidden("Przyjemnie dziś 12.12.2026 27 liter w 3 słowach :large_green_ci...", text)
+        assertEquals("Tytuł \uD83D\uDFE2...", cardText("Tytuł :large_green_circle...", "Zupełnie inny tekst").title)
+    }
+
+    @Test
+    fun theHeadlineOfACardIsItsTitleOrTheStartOfItsTextWithEmojiInsteadOfShortcodes() {
+        val text = ":zap: Ostatnie 7 dni :large_green_circle: i dalej"
+        val hiddenTitle = map(testPost(title = "\u26A1 Ostatnie 7 dni \uD83D\uDFE2...", excerpt = text, content = text)).card
+        assertEquals("", hiddenTitle.title)
+        assertEquals("\u26A1 Ostatnie 7 dni \uD83D\uDFE2 i dalej", hiddenTitle.headline())
+        val own = map(testPost(title = "Tytuł :zap:", excerpt = "Zupełnie inny tekst")).card
+        assertEquals("Tytuł \u26A1", own.headline())
     }
 
     @Test
@@ -298,6 +322,7 @@ class PostMapperTest {
     @Test
     fun aMaskedDiscussionDropsItsTitleWhateverItMatches() {
 
+
         assertEquals("", map(testPost(title = "Mój tytuł", excerpt = "Zupełnie inny początek", nsfw = true)).card.title)
         assertEquals("", map(testPost(title = "Tytuł", excerpt = "", nsfw = true)).card.title)
         assertEquals("", map(testPost(title = "Tytuł", excerpt = "Tytuł", nsfw = true, type = PostType.Unknown)).card.title)
@@ -330,6 +355,8 @@ class PostMapperTest {
         assertEquals("Pierwsza linia i reszta", revealed.excerptMarkdown)
     }
 
+
+
     @Test
     fun aPostAboveTheLocalLikeThresholdIsHot() {
         assertEquals(false, map(testPost(numLikes = HOT_LIKES - 1)).card.hot)
@@ -358,6 +385,8 @@ class PostMapperTest {
         assertNull(map(testPost(authorRank = "  ", authorRankColor = "#2e7d32")).card.authorRank)
         assertNull(map(testPost()).card.authorRank)
     }
+
+
 
     @Test
     fun theFirstPictureIsTheLargeVariant() {
@@ -399,6 +428,8 @@ class PostMapperTest {
         assertNull(map(testPost(authorAvatar = avatarImage(scheme = "http"))).card.authorAvatarUrl)
         assertNull(map(testPost(authorAvatar = null)).card.authorAvatarUrl)
     }
+
+
 
     @Test
     fun everyPostTypeHasAKindAndAnUnknownOneIsAPlainPost() {
@@ -513,6 +544,8 @@ class PostMapperTest {
         assertNull(map(testPost(type = PostType.Discussion, regularPrice = "180", salePrice = "161")).card.price)
     }
 
+
+
     @Test
     fun anOrdinaryPostIsNotMasked() {
         assertNull(map(testPost()).card.maskReason)
@@ -567,6 +600,8 @@ class PostMapperTest {
         assertEquals("https://cdn.hejto.pl/uploads/posts/images/1200x900/a.jpg", card.imageUrl)
     }
 
+
+
     private val uploaded = PostVideo(
         urls = mapOf("1080p" to "https://cdn.hejto.pl/uploads/posts/videos/1080p/a.mp4", "thumbnail" to "https://cdn.hejto.pl/uploads/posts/videos/thumbnail/a.jpg"),
         type = "video",
@@ -595,6 +630,7 @@ class PostMapperTest {
 
     @Test
     fun aLinkPostAsHejtoSendsItIsALinkCardWithItsPictureDrawnOnce() {
+
 
         val picture = pl.hejtownik.core.model.ImageRef(urls = mapOf("1200x900" to "https://cdn.hejto.pl/uploads/posts/images/1200x900/a.jpg"))
         val preview = ContentLink(

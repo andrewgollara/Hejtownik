@@ -70,7 +70,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_theme_label),
         icon = HejtoIcons.DarkMode,
-        supportingText = stringResource(R.string.settings_theme_hint),
         keywords = stringResource(R.string.settings_theme_keywords),
     ) {
         SegmentedSetting(
@@ -83,7 +82,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     }
     HejtoSwitchRow(
         label = stringResource(R.string.settings_theme_amoled_switch),
-        infoNote = stringResource(R.string.settings_theme_amoled_note),
         checked = local.amoled,
         onCheckedChange = actions.onAmoled,
         icon = HejtoIcons.DarkMode,
@@ -93,7 +91,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     if (DynamicColorSupported) {
         HejtoSwitchRow(
             label = stringResource(R.string.settings_dynamic_color),
-            supportingText = stringResource(R.string.settings_dynamic_color_hint),
             checked = local.dynamicColor,
             onCheckedChange = actions.onDynamicColor,
             icon = HejtoIcons.Image,
@@ -121,7 +118,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_card_density_label),
         icon = HejtoIcons.Density,
-        supportingText = stringResource(R.string.settings_card_density_hint),
     ) {
         SegmentedSetting(
             choices = CardDensity.entries,
@@ -134,7 +130,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_corner_style_label),
         icon = HejtoIcons.Corners,
-        supportingText = stringResource(R.string.settings_corner_style_hint),
     ) {
         SegmentedSetting(
             choices = CornerStyle.entries,
@@ -147,7 +142,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_avatar_shape_label),
         icon = HejtoIcons.Person,
-        supportingText = stringResource(R.string.settings_avatar_shape_hint),
     ) {
         SegmentedSetting(
             choices = AvatarShape.entries,
@@ -168,7 +162,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_animated_images_label),
         icon = HejtoIcons.Image,
-        supportingText = stringResource(R.string.settings_animated_images_hint),
         infoNote = stringResource(R.string.settings_animated_images_note),
         keywords = stringResource(R.string.settings_animated_images_keywords),
     ) {
@@ -183,14 +176,12 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     ThrobberRow(local, actions)
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_counters),
-        infoNote = stringResource(R.string.settings_show_counters_note),
         checked = local.look.showCounters,
         onCheckedChange = actions.onShowCounters,
         icon = HejtoIcons.BoltOutline,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_show_rank_badges),
-        supportingText = stringResource(R.string.settings_show_rank_badges_hint),
         infoNote = stringResource(R.string.settings_show_rank_badges_note),
         checked = local.look.showRankBadges,
         onCheckedChange = actions.onShowRankBadges,
@@ -198,28 +189,24 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_natural_feed_images),
-        infoNote = stringResource(R.string.settings_natural_feed_images_note),
         checked = local.look.naturalFeedImages,
         onCheckedChange = actions.onNaturalFeedImages,
         icon = HejtoIcons.Image,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_compact_bars),
-        infoNote = stringResource(R.string.settings_compact_bars_note),
         checked = local.look.compactBars,
         onCheckedChange = actions.onCompactBars,
         icon = HejtoIcons.Density,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_mirror_bottom_bar),
-        infoNote = stringResource(R.string.settings_mirror_bottom_bar_note),
         checked = local.look.mirrorBottomBar,
         onCheckedChange = actions.onMirrorBottomBar,
         icon = HejtoIcons.Menu,
     )
     HejtoSwitchRow(
         label = stringResource(R.string.settings_double_tap_like),
-        infoNote = stringResource(R.string.settings_double_tap_like_note),
         checked = local.look.doubleTapLike,
         onCheckedChange = actions.onDoubleTapLike,
         icon = HejtoIcons.Bolt,
@@ -227,7 +214,6 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_banner_source_label),
         icon = HejtoIcons.Image,
-        infoNote = stringResource(R.string.settings_banner_source_note),
     ) {
         SegmentedSetting(
             choices = BannerSource.entries,
@@ -238,6 +224,7 @@ internal fun ColumnScope.AppearanceRows(local: LocalSettings, viewer: ViewerAcco
         )
         BannerPreview(local, viewer)
     }
+
 
     if (LocalSettingsQuery.current == null) {
         OutlinedButton(
@@ -262,8 +249,7 @@ private fun PaletteRow(local: LocalSettings, actions: SettingsActions) {
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_palette_label),
         icon = HejtoIcons.Palette,
-        supportingText = stringResource(if (wallpaperInForce) R.string.settings_palette_wallpaper_active else R.string.settings_palette_hint),
-        infoNote = if (wallpaperInForce) stringResource(R.string.settings_palette_wallpaper_active_note) else null,
+        supportingText = if (wallpaperInForce) stringResource(R.string.settings_palette_wallpaper_active) else null,
     ) {
         HejtoSwatchPicker(
             choices = HejtoPalette.entries.map { palette ->
@@ -285,7 +271,6 @@ private fun FontSizeRow(fontSize: FontSizeChoice, interfaceSize: InterfaceSizeCh
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_font_size_label),
         icon = HejtoIcons.TextSize,
-        infoNote = stringResource(R.string.settings_font_size_note),
     ) {
         HejtoSwitchRow(
             label = stringResource(R.string.settings_font_size_system),
@@ -352,8 +337,6 @@ internal fun ThrobberRow(local: LocalSettings, actions: SettingsActions) {
     HejtoSettingsControlRow(
         title = stringResource(R.string.settings_throbber_label),
         icon = HejtoIcons.Star,
-        supportingText = stringResource(R.string.settings_throbber_hint),
-        infoNote = stringResource(R.string.settings_throbber_note),
         keywords = stringResource(R.string.settings_throbber_keywords),
     ) {
         SegmentedSetting(

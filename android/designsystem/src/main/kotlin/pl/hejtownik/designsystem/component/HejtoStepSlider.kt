@@ -13,11 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -78,8 +80,26 @@ fun HejtoStepSlider(
 private fun TickLabels(labels: List<String>, selectedIndex: Int?, enabled: Boolean) {
     val inset: Dp = HejtoSpacing.m
     val dim = if (enabled) 1f else 0.38f
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
     BoxWithConstraints {
         val style = if (maxWidth < NarrowWidth) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+
+        val gapWidth = (maxWidth - inset * 2) / (labels.size - 1)
+        val fits = labels.all { label -> with(density) { measurer.measure(label, style).size.width.toDp() } <= gapWidth }
+        if (!fits) {
+            if (selectedIndex != null) {
+                Text(
+                    text = labels[selectedIndex],
+                    style = style,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = HejtoSpacing.xs).clearAndSetSemantics { },
+                )
+            }
+            return@BoxWithConstraints
+        }
         Layout(
             content = {
                 labels.forEachIndexed { index, label ->

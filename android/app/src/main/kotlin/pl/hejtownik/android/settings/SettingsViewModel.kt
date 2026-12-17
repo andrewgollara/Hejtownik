@@ -1,5 +1,6 @@
 package pl.hejtownik.android.settings
 
+import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.designsystem.component.ThrobberStyle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,7 +37,6 @@ import pl.hejtownik.designsystem.theme.CornerStyle
 import pl.hejtownik.designsystem.theme.HejtoPalette
 
 sealed interface AccountPanel {
-
     data object Guest : AccountPanel
 
     data object Loading : AccountPanel
@@ -53,7 +53,10 @@ data class SettingsUiState(
     val passwordStored: Boolean = false,
     val viewer: ViewerAccount? = null,
     val messaging: MessagingPanel = MessagingPanel(),
+    val tinder: TinderPanel = TinderPanel(),
 )
+
+data class TinderPanel(val enabled: Boolean = false)
 
 class SettingsViewModel(
     private val accountSettings: AccountSettingsRepository,
@@ -62,8 +65,7 @@ class SettingsViewModel(
     private val viewer: ViewerStore,
     private val runner: InteractionRunner,
     private val reportAccount: (AccountSettings) -> Unit = {},
-
-    private val forgetTinder: suspend () -> Unit = {},
+    private val tinder: TinderGate? = null,
 ) : ViewModel() {
 
     private var sessionName: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
@@ -85,6 +87,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             _state.map { (it.account as? AccountPanel.Ready)?.settings }.filterNotNull().distinctUntilChanged().collect(reportAccount)
         }
+        tinder?.let { gate -> viewModelScope.launch { gate.enabled.collect { on -> _state.update { it.copy(tinder = TinderPanel(on)) } } } }
         viewModelScope.launch { viewer.account.collect { account -> _state.update { it.copy(viewer = account) } } }
         viewModelScope.launch { viewer.username.collect { _state.update { it.copy(accountName = nameOfAccount()) } } }
         viewModelScope.launch {
@@ -199,9 +202,16 @@ class SettingsViewModel(
         }
     }
 
-    fun setHejtoTinder(enabled: Boolean) {
-        local.update { it.copy(hejtoTinder = enabled) }
-        if (!enabled) viewModelScope.launch { forgetTinder() }
+    fun enableTinder() {
+        viewModelScope.launch { tinder?.enable() }
+    }
+
+    fun disableTinder() {
+        viewModelScope.launch { tinder?.disable() }
+    }
+
+    fun deleteTinderData() {
+        viewModelScope.launch { tinder?.deleteData() }
     }
 
     fun lockElite() = local.update { it.withEliteLocked() }

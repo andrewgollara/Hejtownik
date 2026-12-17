@@ -2,6 +2,7 @@ package pl.hejtownik.android.tinder
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -10,32 +11,75 @@ import kotlinx.coroutines.test.setMain
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.detail.guestSession
 import pl.hejtownik.android.detail.loggedInSession
-import pl.hejtownik.android.feed.FeedError
-import pl.hejtownik.android.messages.FakeConversationRepository
-import pl.hejtownik.android.messages.MessagingAccessStore
-import pl.hejtownik.android.messages.TestClock
-import pl.hejtownik.android.messages.TestMessageStrings
-import pl.hejtownik.android.messages.conversation
-import pl.hejtownik.android.messages.message
-import pl.hejtownik.android.messages.person
-import pl.hejtownik.android.settings.InMemoryLocalSettings
-import pl.hejtownik.android.settings.LocalSettings
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.auth.SessionManager
-import pl.hejtownik.core.model.Conversation
-import pl.hejtownik.core.model.ConversationParticipant
-import pl.hejtownik.core.model.ConversationStatus
-import pl.hejtownik.core.model.MessagingAccess
-import java.time.ZoneId
+import pl.hejtownik.core.repo.Candidate
+import pl.hejtownik.core.repo.ContentFlags
+import pl.hejtownik.core.repo.Harvest
+import pl.hejtownik.core.repo.LatestPost
+import pl.hejtownik.core.repo.OwnWords
+import pl.hejtownik.core.repo.Refined
+import pl.hejtownik.core.repo.Stop
+import pl.hejtownik.core.repo.StopReason
+import pl.hejtownik.core.repo.WordMatchRepository
+import pl.hejtownik.core.repo.WordMatchSession
+import pl.hejtownik.core.repo.WordRead
+import pl.hejtownik.core.words.MatchLevel
+import pl.hejtownik.core.words.StemCount
+import pl.hejtownik.core.words.WordProfile
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private fun stemsOf(prefix: String, count: Int, each: Int = 3) = (0 until count).associate { "$prefix$it" to StemCount(each, "$prefix$it") }
+
+internal fun profileOf(shared: Int, own: Int, tag: String) = WordProfile(stemsOf("c", shared) + stemsOf("${tag}x", own), tokenTotal = 220, docCount = 6)
+
+internal class FakeWordRepository(private val people: Int = 10) : WordMatchRepository {
+    val viewerProfile = WordProfile(stemsOf("c", 30), tokenTotal = 300, docCount = 8)
+    val refined = mutableListOf<String>()
+    var ownCalls = 0
+    var harvests = 0
+    var runs = 0
+    var cooldown: Long? = null
+    var stop: Stop? = null
+    var error: ApiError? = null
+    var latest: WordRead<List<LatestPost>> = WordRead(listOf(LatestPost("wpis-a", "Pierwszy wpis", 1_000, listOf("rower"))))
+
+    private fun name(i: Int) = "osoba_$i"
+
+    override fun beginRun() {
+        runs++
+    }
+
+    override suspend fun cooldownUntilMillis(): Long? = cooldown
+
+    override suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords> {
+        ownCalls++
+        return WordRead(OwnWords(viewerProfile, listOf("rower"), listOf("sport"), false))
+    }
+
+    override suspend fun harvest(viewer: String, own: OwnWords?, localBlocked: Set<String>, flags: ContentFlags, force: Boolean): WordRead<Harvest> {
+        harvests++
+        val candidates = (0 until people).filter { name(it) !in localBlocked }.map { Candidate(name(it), "Gwiazdor", "https://cdn.hejto.pl/${name(it)}.png", WordProfile.Empty) }
+        return WordRead(Harvest(candidates, candidates.map { it.username }.toSet(), 5, 5))
+    }
+
+    override suspend fun refine(username: String, viewer: String, knownNames: Set<String>, flags: ContentFlags): WordRead<Refined?> {
+        error?.let { return WordRead(null, stop, it) }
+        stop?.let { return WordRead(null, it) }
+        refined += username
+        val i = username.removePrefix("osoba_").toInt()
+        return WordRead(Refined(profileOf(shared = 20 - i, own = 20, tag = "o$i"), listOf(LatestPost("wpis-$i", "Wpis $i", 1_000, emptyList()))))
+    }
+
+    override suspend fun latestPosts(username: String, flags: ContentFlags): WordRead<List<LatestPost>> = latest
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TinderViewModelTest {
@@ -52,381 +96,219 @@ class TinderViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private val clock = TestClock()
-    private val repo = FakeConversationRepository(clock)
-    private val access = MessagingAccessStore(clock).apply {
-        bind("kasia")
-        set("kasia", MessagingAccess.Verified)
-    }
+    private val repo = FakeWordRepository()
+    private val words = MemoryWordCacheStore()
+    private val store = MemoryTinderStore(onState)
     private val blocked = BlockedUsersStore()
     private val viewer = ViewerStore().apply { set("kasia") }
-    private val store = MemoryTinderStore()
+    private val enabled = MutableStateFlow(true)
+    private var clock = 10_000L
 
-    private val settings = InMemoryLocalSettings(LocalSettings(hejtoTinder = true))
-
-    private fun viewModel(session: SessionManager) = TinderViewModel(
-        conversations = repo,
+    private fun viewModel(session: SessionManager, repository: WordMatchRepository = repo) = TinderViewModel(
+        session = WordMatchSession(repository, words, now = { clock }),
+        repository = repository,
         sessionManager = session,
         viewer = viewer,
-        accessStore = access,
         blocked = blocked,
         store = store,
-        strings = TestMessageStrings,
-        clock = clock,
-        zone = { ZoneId.of("Europe/Warsaw") },
-        settings = settings,
+        enabled = enabled,
+        now = { clock },
     )
 
     private val TinderViewModel.current get() = state.value
     private fun TinderViewModel.names() = current.deck.map { it.username }
 
-    private fun fill(vararg names: String) {
-        repo.active.clear()
-        names.forEachIndexed { i, name -> repo.active += conversation("c$i-$name", with = name) }
+    private fun nearestRead(skip: Set<String> = emptySet()) = repo.refined.filter { it !in skip }.minBy { it.removePrefix("osoba_").toInt() }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.opened(): TinderViewModel {
+        val vm = viewModel(loggedInSession(dispatcher))
+        vm.start()
+        advanceUntilIdle()
+        return vm
     }
 
-    private fun withRank(base: Conversation, rank: String): Conversation =
-        base.copy(participants = base.participants.map { p -> if (p.user?.username == "kasia") p else ConversationParticipant(p.user?.copy(rank = rank)) })
-
     @Test
-    fun aGuestGetsNothingAndNothingIsAsked() = runTest(dispatcher) {
+    fun aGuestGetsNothingAndNothingIsRead() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
+        vm.start()
         advanceUntilIdle()
         assertEquals(TinderLoad.NotSignedIn, vm.current.load)
-        assertEquals(emptyList(), repo.calls)
+        assertEquals(0, repo.ownCalls + repo.harvests + repo.refined.size)
     }
 
     @Test
-    fun withoutAKnownAccessTheDeckSendsPeopleToTheMessagesAndAsksNothing() = runTest(dispatcher) {
-        access.bind(null)
-        access.bind("kasia")
+    fun anOffDeckReadsNothing() = runTest(dispatcher) {
+        enabled.value = false
         val vm = viewModel(loggedInSession(dispatcher))
+        vm.start()
         advanceUntilIdle()
-        assertEquals(TinderLoad.NeedsMessages, vm.current.load)
-        assertEquals(emptyList(), repo.calls, "no probe, no list: only what the messages screen already learned is used")
+        assertEquals(0, repo.ownCalls + repo.harvests + repo.refined.size)
     }
 
     @Test
-    fun comingBackFromTheMessagesLoadsTheDeckOnceTheAccessIsKnown() = runTest(dispatcher) {
-        fill("anna_test")
-        access.bind(null)
-        access.bind("kasia")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.reloadIfWaiting()
-        advanceUntilIdle()
-        assertEquals(TinderLoad.NeedsMessages, vm.current.load, "still unknown: still nothing asked")
-        assertEquals(emptyList(), repo.calls)
-        access.set("kasia", MessagingAccess.Verified)
-        vm.reloadIfWaiting()
-        advanceUntilIdle()
-        assertEquals(listOf("anna_test"), vm.names())
-        vm.reloadIfWaiting()
-        advanceUntilIdle()
-        assertEquals(1, repo.calls.size, "a deck that is there is not read again")
-    }
-
-    @Test
-    fun theDeckIsThePeopleOfTheListAndOnlyTheListIsRead() = runTest(dispatcher) {
-        repo.active += withRank(
-            conversation("c1", with = "anna_test", last = message("m1", author = "anna_test", content = "Cześć, co słychać?")),
-            rank = "Gwiazda",
-        )
-        repo.active += conversation("c2", with = "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
+    fun theDeckOpensReadsAWindowOfEightAndPutsTheNearestWordsFirst() = runTest(dispatcher) {
+        val vm = opened()
         assertEquals(TinderLoad.Ready, vm.current.load)
-        assertEquals(listOf("list:active::0"), repo.calls)
-        val first = vm.current.deck.first()
-        assertEquals("anna_test", first.name)
-        assertEquals("Gwiazda", first.rank)
-        assertEquals("Cześć, co słychać?", first.snippet)
-        assertEquals(listOf("anna_test", "bartek_test"), vm.names())
+        assertEquals(8, repo.refined.size, "a window of eight, not everybody")
+        assertEquals(nearestRead(), vm.current.current?.username)
+        assertEquals(MatchLevel.Strong, vm.current.current?.level)
+        assertNull(vm.current.notice)
+        assertEquals(1, repo.runs)
     }
 
     @Test
-    fun peopleWhoLeftOrAreBlockedAndConversationsWithNoUserAreNotInTheDeck() = runTest(dispatcher) {
-        repo.active += conversation("c1", with = "anna_test")
-        repo.active += conversation("c2", with = "left_test", status = ConversationStatus.Left)
-        repo.active += conversation("c3", with = "blocked_test", status = ConversationStatus.Blocked)
-        repo.active += conversation("c4", with = "hidden_test")
-        repo.active += conversation("c5", with = "x").copy(participants = listOf(ConversationParticipant(person("kasia"))))
-        blocked.set("hidden_test", true)
-        val vm = viewModel(loggedInSession(dispatcher))
+    fun theWindowGrowsOnlyWhenTheViewerNearsTheEndOfTheReadOnes() = runTest(dispatcher) {
+        val vm = opened()
+        vm.pass()
+        vm.pass()
         advanceUntilIdle()
-        assertEquals(listOf("anna_test"), vm.names())
+        assertEquals(8, repo.refined.size, "six cards are still left")
+        repeat(3) { vm.pass() }
+        advanceUntilIdle()
+        assertEquals(10, repo.refined.size, "three cards left: the next window is read, and there is nobody beyond ten")
     }
 
     @Test
-    fun aPersonWhoIsInTwoConversationsIsOneCard() = runTest(dispatcher) {
-        repo.active += conversation("c1", with = "anna_test")
-        repo.active += conversation("c2", with = "Anna_Test")
-        repo.active += conversation("c3", with = "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals(listOf("anna_test", "bartek_test"), vm.names())
-    }
-
-    @Test
-    fun morePagesAreReadUntilTheListEnds() = runTest(dispatcher) {
-        repeat(120) { repo.active += conversation("c$it", with = "user_$it") }
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals(120, vm.current.deck.size)
-        assertEquals(listOf("list:active::0", "list:active::50", "list:active::100"), repo.calls)
-    }
-
-    @Test
-    fun aFailedReadIsAStateWithARetryAndNothingIsInTheDeck() = runTest(dispatcher) {
-        fill("anna_test")
-        repo.listFailure = ApiError.Network(RuntimeException("offline"))
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertIs<TinderLoad.Failed>(vm.current.load)
-        assertEquals(FeedError.Network, (vm.current.load as TinderLoad.Failed).error)
-        repo.listFailure = null
-        vm.load()
-        advanceUntilIdle()
-        assertEquals(TinderLoad.Ready, vm.current.load)
-        assertEquals(listOf("anna_test"), vm.names())
-    }
-
-    @Test
-    fun aMatchOfThreeHundredAndFiftyConversationsStopsAtThreeHundredCardsAndSixReads() = runTest(dispatcher) {
-        repeat(350) { repo.active += conversation("c$it", with = "user_$it") }
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals(300, vm.current.deck.size)
-        assertEquals((0 until 6).map { "list:active::${it * 50}" }, repo.calls)
-    }
-
-    @Test
-    fun aPersonBlockedWhileTheDeckIsOpenLeavesItAndComesBackWhenUnblocked() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        blocked.set("anna_test", true)
-        advanceUntilIdle()
-        assertEquals(listOf("bartek_test"), vm.names())
-        blocked.set("anna_test", false)
-        advanceUntilIdle()
-        assertEquals(listOf("anna_test", "bartek_test"), vm.names())
-        assertEquals(1, repo.calls.size, "a change of the blocked list asks the server nothing")
-    }
-
-    @Test
-    fun aRightSwipeIsAMatchAndTheMomentNamesThePerson() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
+    fun aMatchIsRecordedWithItsLevelWordsAndTheSheetOpensWithTheLatestPosts() = runTest(dispatcher) {
+        val vm = opened()
+        val first = vm.current.current!!.username
         vm.match()
-        assertEquals(listOf("bartek_test"), vm.names())
-        assertEquals("anna_test", vm.current.justMatched?.name)
-        assertEquals(listOf("anna_test"), vm.current.matches.map { it.username })
+        advanceUntilIdle()
+        assertEquals(listOf(first), store.state.value.matchNames)
+        val record = store.state.value.matches.single()
+        assertEquals("Gwiazdor", record.rank)
+        assertEquals(10_000L, record.matchedAtMillis)
+        val sheet = vm.current.sheet
+        assertEquals(first, sheet?.match?.username)
+        assertEquals(listOf("Wpis ${first.removePrefix("osoba_")}"), (sheet?.posts as TinderPosts.Loaded).posts.map { it.title })
+        vm.dismissSheet()
+        assertNull(vm.current.sheet)
+        assertEquals(nearestRead(skip = setOf(first)), vm.current.current?.username)
+    }
+
+    @Test
+    fun aPassedPersonIsGoneAndUndoBringsThemBackFirst() = runTest(dispatcher) {
+        val vm = opened()
+        val first = vm.current.current!!.username
+        vm.pass()
+        assertEquals(nearestRead(skip = setOf(first)), vm.current.current?.username)
         assertTrue(vm.current.canUndo)
-        vm.dismissMatch()
-        assertNull(vm.current.justMatched)
-    }
-
-    @Test
-    fun aLeftSwipeIsAPassWithNoMoment() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.pass()
-        assertEquals(listOf("bartek_test"), vm.names())
-        assertNull(vm.current.justMatched)
-        assertTrue(vm.current.matches.isEmpty())
-        assertEquals(listOf("anna_test"), store.state.value.passes)
-    }
-
-    @Test
-    fun undoBringsTheLastCardBackToTheFrontAndForgetsTheMatch() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test", "celina_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.pass()
-        vm.match()
         vm.undo()
-        assertEquals(listOf("bartek_test", "celina_test"), vm.names())
-        assertTrue(vm.current.matches.isEmpty())
-        assertNull(vm.current.justMatched)
-        assertTrue(vm.current.canUndo, "the first pass can still be taken back")
-        vm.undo()
-        assertEquals(listOf("anna_test", "bartek_test", "celina_test"), vm.names())
+        assertEquals(first, vm.current.current?.username)
+        assertTrue(store.state.value.swipes.isEmpty())
         assertFalse(vm.current.canUndo)
-        vm.undo()
-        assertEquals(3, vm.current.deck.size)
     }
 
     @Test
-    fun undoAfterTheRejectedCameBackTakesBackTheLastSwipeThatIsLeft() = runTest(dispatcher) {
-        fill("a_test", "b_test", "c_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
+    fun undoingAMatchTakesTheMatchBackAndClosesTheSheet() = runTest(dispatcher) {
+        val vm = opened()
         vm.match()
-        vm.pass()
+        vm.undo()
+        assertTrue(store.state.value.matches.isEmpty())
+        assertNull(vm.current.sheet)
+    }
+
+    @Test
+    fun theEndOfTheDeckOffersRejectedAgainAndFurtherSearch() = runTest(dispatcher) {
+        val vm = opened()
+        repeat(3) {
+            while (vm.current.current != null) vm.pass()
+            advanceUntilIdle()
+        }
+        assertTrue(vm.current.endOfDeck)
+        assertTrue(vm.current.hasPasses)
+        assertTrue(vm.current.canSearchFurther)
         vm.showRejectedAgain()
-        assertEquals(listOf("b_test", "c_test"), vm.names())
-        vm.pass()
-        vm.pass()
-        assertTrue(vm.current.endOfDeck)
-        vm.showRejectedAgain()
-        assertEquals(listOf("b_test", "c_test"), vm.names())
-        vm.undo()
-        assertEquals(listOf("a_test", "b_test", "c_test"), vm.names(), "the match is the last swipe that is left, and it comes first")
-        assertTrue(vm.current.matches.isEmpty())
-    }
-
-    @Test
-    fun undoKeepsTheTakenBackCardInFrontOfThoseThatWereNeverSwiped() = runTest(dispatcher) {
-        fill("a_test", "b_test", "c_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.pass()
-        vm.pass()
-        vm.undo()
-        assertEquals(listOf("b_test", "c_test"), vm.names())
-        vm.match()
-        assertEquals(listOf("c_test"), vm.names(), "the front card is used up by the next swipe")
-        vm.undo()
-        assertEquals(listOf("b_test", "c_test"), vm.names())
-    }
-
-    @Test
-    fun undoAtTheEndOfTheDeckBringsTheLastCardBack() = runTest(dispatcher) {
-        fill("a_test", "b_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.match()
-        vm.pass()
-        assertTrue(vm.current.endOfDeck)
-        assertTrue(vm.current.canUndo)
-        vm.undo()
-        assertFalse(vm.current.endOfDeck)
-        assertEquals(listOf("b_test"), vm.names())
-        assertNull(vm.current.justMatched)
-    }
-
-    @Test
-    fun whenTheLastSwipedPersonIsNoLongerOnTheListThereIsNothingToTakeBack() = runTest(dispatcher) {
-        fill("a_test", "b_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.pass()
-        vm.pass()
-        assertTrue(vm.current.canUndo)
-        repo.active.removeAll { it.participants.any { p -> p.user?.username == "b_test" } }
-        vm.load()
-        advanceUntilIdle()
-        assertFalse(vm.current.canUndo)
-        val before = store.state.value
-        vm.undo()
-        assertEquals(before, store.state.value, "undo changes nothing")
-        assertTrue(vm.current.endOfDeck)
-    }
-
-    @Test
-    fun turningTheSwitchOffForgetsThePeopleFromMemoryAndTurningItOnReadsThemAgain() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.match()
-        settings.update { it.copy(hejtoTinder = false) }
-        advanceUntilIdle()
-        assertEquals(TinderUiState(), vm.current, "no card, no snippet, no match name is left in the state")
-        vm.dismissMatch()
-        vm.match()
-        assertEquals(TinderUiState(), vm.current, "nothing to swipe")
-        settings.update { it.copy(hejtoTinder = true) }
-        advanceUntilIdle()
-        assertEquals(2, repo.calls.size, "the list is read again")
-        assertEquals(listOf("bartek_test"), vm.names())
-    }
-
-    @Test
-    fun swipingWithAnEmptyDeckDoesNothing() = runTest(dispatcher) {
-        fill()
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.match()
-        vm.pass()
+        assertEquals(10, vm.current.deck.size)
+        vm.forgetEverything()
         assertTrue(store.state.value.swipes.isEmpty())
     }
 
     @Test
-    fun theEndOfTheDeckIsReachedAndTheRejectedCanComeBack() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
+    fun furtherSearchStartsOnlyWhenAskedAndRunsANewWave() = runTest(dispatcher) {
+        val vm = opened()
+        val harvests = repo.harvests
         advanceUntilIdle()
+        assertEquals(harvests, repo.harvests, "nothing searches by itself")
+        vm.searchFurther()
+        advanceUntilIdle()
+        assertEquals(harvests + 1, repo.harvests)
+        assertEquals(2, repo.runs)
+    }
+
+    @Test
+    fun aRefusalShowsItsNoticeAndKeepsWhatWasRead() = runTest(dispatcher) {
+        repo.stop = Stop(StopReason.RateLimited, 99_000)
+        val vm = opened()
+        assertEquals(TinderNoticeKind.RateLimited, vm.current.notice?.kind)
+        assertEquals(99_000L, vm.current.notice?.untilMillis)
+    }
+
+    @Test
+    fun aPersistedCooldownIsShownWithItsTime() = runTest(dispatcher) {
+        repo.cooldown = 500_000
+        val vm = opened()
+        assertEquals(TinderNotice(TinderNoticeKind.Cooldown, 500_000), vm.current.notice)
+    }
+
+    @Test
+    fun offlineWithNothingReadIsAnErrorAndRetryReadsAgain() = runTest(dispatcher) {
+        repo.error = ApiError.Network(RuntimeException("x"))
+        val vm = opened()
+        assertEquals(TinderLoad.Failed(TinderProblem.Offline), vm.current.load)
+        repo.error = null
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(TinderLoad.Ready, vm.current.load)
+        assertTrue(vm.current.deck.isNotEmpty())
+    }
+
+    @Test
+    fun aBlockedPersonLeavesTheDeckTheMatchesAndTheCacheAtOnce() = runTest(dispatcher) {
+        val vm = opened()
+        val matched = vm.current.current!!.username
         vm.match()
-        vm.pass()
-        assertTrue(vm.current.endOfDeck)
-        assertTrue(vm.current.hasPasses)
-        vm.showRejectedAgain()
-        assertEquals(listOf("bartek_test"), vm.names())
-        assertEquals(listOf("anna_test"), vm.current.matches.map { it.username }, "a match is not undone by this")
-        assertFalse(vm.current.endOfDeck)
+        advanceUntilIdle()
+        vm.dismissSheet()
+        val other = vm.current.current!!.username
+        assertTrue(words.load(clock).candidates.any { it.username == matched })
+        blocked.set(matched, true)
+        blocked.set(other, true)
+        advanceUntilIdle()
+        assertFalse(vm.names().any { it == other })
+        assertTrue(store.state.value.matches.isEmpty())
+        assertTrue(store.state.value.swipes.isEmpty())
+        assertFalse(words.load(clock).candidates.any { it.username == matched || it.username == other })
     }
 
     @Test
-    fun whoWasSwipedBeforeStaysSwipedAfterARestart() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        viewModel(loggedInSession(dispatcher)).also { advanceUntilIdle() }.pass()
-        val vm = viewModel(loggedInSession(dispatcher))
+    fun turningTheDeckOffClearsWhatIsOnScreen() = runTest(dispatcher) {
+        val vm = opened()
+        enabled.value = false
         advanceUntilIdle()
-        assertEquals(listOf("bartek_test"), vm.names())
+        assertTrue(vm.current.deck.isEmpty())
+        assertNull(vm.current.sheet)
+        vm.start()
+        advanceUntilIdle()
+        assertEquals(8, repo.refined.size, "an off deck starts nothing")
     }
 
     @Test
-    fun anotherAccountNeverSeesTheLastOnesSwipes() = runTest(dispatcher) {
-        store.commit { it.forAccount("ola").withSwipe("anna_test", SwipeDecision.Pass).withSwipe("bartek_test", SwipeDecision.Match) }
-        fill("anna_test", "bartek_test")
+    fun leavingTheScreenCancelsWhatIsBeingRead() = runTest(dispatcher) {
         val vm = viewModel(loggedInSession(dispatcher))
+        vm.start()
+        vm.stop()
         advanceUntilIdle()
-        assertEquals(listOf("anna_test", "bartek_test"), vm.names())
-        assertTrue(vm.current.matches.isEmpty())
-        assertEquals("kasia", store.state.value.account)
+        assertTrue(repo.refined.isEmpty(), "nothing was read after the screen went")
+        assertFalse(vm.current.reading)
+        vm.start()
+        advanceUntilIdle()
+        assertEquals(TinderLoad.Ready, vm.current.load, "and coming back opens it")
     }
 
     @Test
-    fun aMatchCanBeForgottenAndEverythingCanBeForgotten() = runTest(dispatcher) {
-        fill("anna_test", "bartek_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        vm.match()
-        vm.dismissMatch()
-        vm.match()
-        vm.dismissMatch()
-        assertTrue(vm.current.endOfDeck)
-        vm.forgetMatch("anna_test")
-        assertEquals(listOf("bartek_test"), vm.current.matches.map { it.username })
-        assertEquals(listOf("anna_test"), vm.names(), "forgotten means back in the deck")
-        vm.forgetEverything()
-        assertEquals(TinderState(account = "kasia"), store.state.value)
-        assertEquals(listOf("anna_test", "bartek_test"), vm.names())
-    }
-
-    @Test
-    fun nothingOfTheMessagesIsEverKept() = runTest(dispatcher) {
-        repo.active += conversation("c1", with = "anna_test", last = message("m1", author = "anna_test", content = "TAJNY TEKST WIADOMOŚCI"))
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals("TAJNY TEKST WIADOMOŚCI", vm.current.deck.single().snippet)
-        vm.match()
-        val kept = store.state.value
-        assertEquals(listOf(Swipe("anna_test", SwipeDecision.Match)), kept.swipes)
-        assertFalse(kept.toString().contains("TAJNY"))
-        assertFalse(vm.current.toString().contains("TAJNY") || vm.current.toString().contains("anna_test"), "the state prints no name and no text")
-    }
-
-    @Test
-    fun theMatchesListKeepsTheNameWhenThePersonIsNotInTheListAnyMore() = runTest(dispatcher) {
-        store.commit { it.forAccount("kasia").withSwipe("dawna_znajoma", SwipeDecision.Match) }
-        fill("anna_test")
-        val vm = viewModel(loggedInSession(dispatcher))
-        advanceUntilIdle()
-        assertEquals(listOf("dawna_znajoma"), vm.current.matches.map { it.username })
-        assertNull(vm.current.matches.single().avatarUrl)
+    fun printingTheStateNeverShowsAName() = runTest(dispatcher) {
+        val vm = opened()
+        assertFalse("osoba_" in vm.current.toString() + vm.current.current.toString())
     }
 }

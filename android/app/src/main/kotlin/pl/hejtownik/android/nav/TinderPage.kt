@@ -5,3 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data object TinderPage : NavKey
+
+@Serializable
+data object TinderMyWordsPage : NavKey

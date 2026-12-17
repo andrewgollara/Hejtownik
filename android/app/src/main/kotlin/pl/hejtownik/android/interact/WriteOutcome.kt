@@ -40,7 +40,6 @@ enum class WriteKind {
 enum class FailureReason { Network, RateLimited, Server, Forbidden, Other }
 
 sealed interface WriteOutcome {
-
     data object Done : WriteOutcome
 
     data object LoginNeeded : WriteOutcome
@@ -69,7 +68,7 @@ internal fun ApiResult<*>.toCreateOutcome(): WriteOutcome = when (this) {
 internal fun ApiError.toFailureReason(): FailureReason = when (this) {
     is ApiError.Network -> FailureReason.Network
     is ApiError.RateLimited -> FailureReason.RateLimited
-    is ApiError.Server -> FailureReason.Server
+    is ApiError.Server, ApiError.Challenge -> FailureReason.Server
     ApiError.Forbidden -> FailureReason.Forbidden
     ApiError.Unauthorized, is ApiError.LoginFailed, ApiError.NotFound, ApiError.Conflict, ApiError.Locked,
     is ApiError.Validation, is ApiError.Decoding,

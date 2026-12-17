@@ -123,10 +123,21 @@ import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.settings.MessagingSettingsViewModel
 import pl.hejtownik.android.settings.SettingsViewModel
 import pl.hejtownik.android.tag.TagViewModel
+import pl.hejtownik.android.tinder.DataStoreTinderLimits
+import pl.hejtownik.android.tinder.ActiveOnlyWordCache
 import pl.hejtownik.android.tinder.DataStoreTinderStore
+import pl.hejtownik.android.tinder.DataStoreWordCache
 import pl.hejtownik.android.tinder.TinderForgetter
+import pl.hejtownik.android.tinder.TinderGate
+import pl.hejtownik.android.tinder.TinderMyWordsViewModel
+import pl.hejtownik.android.tinder.TinderStartupCheck
 import pl.hejtownik.android.tinder.TinderStore
 import pl.hejtownik.android.tinder.TinderViewModel
+import pl.hejtownik.android.tinder.WordCacheStore
+import pl.hejtownik.core.repo.LimitsStore
+import pl.hejtownik.core.repo.WordMatchRepository
+import pl.hejtownik.core.repo.WordMatchSession
+import pl.hejtownik.core.repo.wordMatchRepository
 import pl.hejtownik.android.reactions.ReactionsViewModel
 import pl.hejtownik.android.summon.SummonViewModel
 import pl.hejtownik.android.useractions.BlockedUsersStore
@@ -149,6 +160,7 @@ internal const val APPLICATION_SCOPE = "applicationScope"
 
 val appModule: Module = module {
 
+
     viewModel { RootViewModel(sessionManager = get(), savedStateHandle = get(), beforeLogout = { get<MessagingCoordinator>().beforeLogout() }) }
 
     viewModelOf(::LoginViewModel)
@@ -158,11 +170,16 @@ val appModule: Module = module {
         ResourceFeedStrings(androidContext(), moderatorLevel = { viewerStore.moderatorLevel.value })
     }
 
+
+
+
     single { PostStateStore() }
 
     single { KnownPeople() }
     single { KnownPeopleForgetter(sessionManager = get(), known = get(), scope = get(named(APPLICATION_SCOPE))) }
     single { SnackbarController() }
+
+
 
     single {
         MediaSaver(
@@ -182,6 +199,8 @@ val appModule: Module = module {
         )
     }
 
+
+
     single {
         InteractionRunner(
             isLoggedIn = { get<SessionManager>().state.value is SessionState.LoggedIn },
@@ -189,6 +208,7 @@ val appModule: Module = module {
             messages = get(),
         )
     }
+
 
     single { UnreadNotificationsStore() }
 
@@ -202,6 +222,7 @@ val appModule: Module = module {
     }
     viewModel { ChristmasGiftViewModel(repository = get()) }
     single { ChristmasGiftAvailability(repository = get()) }
+
 
     single<ModerationWrites> {
         val viewerStore = get<ViewerStore>()
@@ -219,6 +240,7 @@ val appModule: Module = module {
 
     single { ViewerResolver(users = get(), sessionManager = get(), viewer = get()) }
 
+
     single {
         BlockedUsersStore().also { store ->
             val sessions = get<SessionManager>()
@@ -230,11 +252,14 @@ val appModule: Module = module {
     viewModel { (kind: RecordsKind) -> AccountRecordsViewModel(kind = kind, users = get(), sessionManager = get(), viewer = get()) }
     viewModel { BlockedUsersViewModel(users = get(), sessionManager = get(), blocked = get(), messages = get()) }
 
+
     single<LocalSettingsStore> { DataStoreLocalSettings.open(androidContext()) }
     single<NotificationStrings> { ResourceNotificationStrings(androidContext()) }
 
+
     single { AccountPreferences(sessionManager = get(), repository = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
     single<ContentPreferencesSource> { get<AccountPreferences>() }
+
 
     viewModel {
         FeedViewModel(
@@ -368,6 +393,7 @@ val appModule: Module = module {
         )
     }
 
+
     single { UnreadMessagesStore() }
 
     single<MessagingStateStore> { DataStoreMessagingState.open(androidContext()) }
@@ -385,6 +411,7 @@ val appModule: Module = module {
             unreadMessages = get(),
         )
     }
+
 
     single { ForegroundState() }
     single { ShellRequests() }
@@ -461,11 +488,31 @@ val appModule: Module = module {
         )
     }
 
+
     single<TinderStore> { DataStoreTinderStore.open(androidContext()) }
-    single { TinderForgetter(sessionManager = get(), store = get(), scope = get(named(APPLICATION_SCOPE))) }
-    viewModel {
-        TinderViewModel(conversations = get(), sessionManager = get(), viewer = get(), accessStore = get(), blocked = get(), store = get(), strings = get(), settings = get())
+    single<WordCacheStore> {
+        val store = get<TinderStore>()
+        ActiveOnlyWordCache(DataStoreWordCache.open(androidContext())) { store.state.value.active }
     }
+    single<LimitsStore> { DataStoreTinderLimits.open(androidContext()) }
+    single { TinderForgetter(sessionManager = get(), store = get(), words = get(), scope = get(named(APPLICATION_SCOPE))) }
+    single { TinderStartupCheck(store = get(), words = get(), sessionManager = get(), scope = get(named(APPLICATION_SCOPE))) }
+    single { TinderGate(store = get(), words = get(), sessionManager = get(), settings = get(), scope = get(named(APPLICATION_SCOPE))) }
+    single<WordMatchRepository> { wordMatchRepository(api = get(), limits = get(), now = { System.currentTimeMillis() }) }
+    viewModel {
+        val repository = get<WordMatchRepository>()
+        TinderViewModel(
+            session = WordMatchSession(repository, get<WordCacheStore>(), now = { System.currentTimeMillis() }),
+            repository = repository,
+            sessionManager = get(),
+            viewer = get(),
+            blocked = get(),
+            store = get(),
+            enabled = get<TinderGate>().enabled,
+            contentPreferences = get(),
+        )
+    }
+    viewModel { TinderMyWordsViewModel(cache = get(), store = get()) }
     viewModel { UnreadBadgeViewModel(users = get(), sessionManager = get(), store = get(), viewer = get(), unreadMessages = get()) }
     viewModel {
         MessagesViewModel(
@@ -485,6 +532,7 @@ val appModule: Module = module {
     viewModel { params -> StartConversationViewModel(username = params.get(), starter = get(), requests = get()) }
     viewModel { NewConversationViewModel(users = get(), sessionManager = get(), viewer = get(), blocked = get()) }
 
+
     viewModel {
         SettingsViewModel(
             accountSettings = get(),
@@ -493,7 +541,7 @@ val appModule: Module = module {
             viewer = get(),
             runner = get(),
             reportAccount = get<AccountPreferences>()::report,
-            forgetTinder = { get<TinderStore>().clear() },
+            tinder = get(),
         )
     }
 

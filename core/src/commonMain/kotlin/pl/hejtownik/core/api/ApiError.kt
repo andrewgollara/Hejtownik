@@ -22,5 +22,7 @@ sealed interface ApiError {
 
     data class LoginFailed(val kind: LoginError) : ApiError
 
+    data object Challenge : ApiError
+
     data class Decoding(val path: String, val detail: String) : ApiError
 }

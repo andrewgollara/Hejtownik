@@ -99,9 +99,12 @@ import pl.hejtownik.android.standing.RecordsKind
 import pl.hejtownik.android.ui.standing.AccountRecordsScreen
 import pl.hejtownik.android.nav.SavedPosts
 import pl.hejtownik.android.nav.SearchPage
+import pl.hejtownik.android.nav.TinderMyWordsPage
 import pl.hejtownik.android.nav.TinderPage
 import pl.hejtownik.android.nav.VideoFeedPage
+import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.android.tinder.tinderInDrawer
+import pl.hejtownik.android.ui.tinder.TinderMyWordsScreen
 import pl.hejtownik.android.ui.tinder.TinderScreen
 import pl.hejtownik.android.nav.UsersDirectory
 import pl.hejtownik.android.nav.ChristmasGiftPage
@@ -147,6 +150,7 @@ import pl.hejtownik.android.ui.settings.SettingsScreen
 import pl.hejtownik.android.ui.useractions.BlockedUsersScreen
 import pl.hejtownik.android.ui.tag.TagPageScreen
 import pl.hejtownik.designsystem.component.HejtoBottomBar
+import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.component.LocalBottomBarState
 import pl.hejtownik.designsystem.component.clearOfBottomBar
 import pl.hejtownik.designsystem.component.rememberBottomBarScroll
@@ -201,6 +205,7 @@ fun MainScreen(
         )
     }
 
+
     val contentRequest by shellRequests.content.collectAsStateWithLifecycle()
     LaunchedEffect(contentRequest) {
         val target = contentRequest ?: return@LaunchedEffect
@@ -211,6 +216,7 @@ fun MainScreen(
         }
         shellRequests.consumeContent()
     }
+
 
     val snackbarController = koinInject<SnackbarController>()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -226,6 +232,7 @@ fun MainScreen(
     val interactions = koinInject<PostInteractions>()
     LaunchedEffect(interactions) { interactions.postPublished.collect { feedScrollToTop++ } }
 
+
     val badge = koinViewModel<UnreadBadgeViewModel>()
     val unreadCount by badge.count.collectAsStateWithLifecycle()
 
@@ -235,13 +242,15 @@ fun MainScreen(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { badge.pollWhileActive() }
     }
 
+
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
     var pendingFeedView by rememberSaveable { mutableStateOf<FeedView?>(null) }
     var pendingTypeFilter by rememberSaveable { mutableStateOf<FeedTypeFilter?>(null) }
     var shownFeedView by rememberSaveable { mutableStateOf(FeedView.Default) }
     var shownTypePick by rememberSaveable { mutableStateOf<FeedTypeFilter?>(null) }
-    val openDrawer: () -> Unit = { drawerScope.launch { drawerState.open() } }
+    val reducedMotion = LocalReducedMotion.current
+    val openDrawer: () -> Unit = remember(drawerState, drawerScope, reducedMotion) { { drawerScope.launch { drawerState.openSmoothly(reducedMotion) }; Unit } }
     val items = listOf(
         NavBarItem(HejtoIcons.Home, stringResource(R.string.title_feed)),
         NavBarItem(
@@ -253,13 +262,14 @@ fun MainScreen(
         NavBarItem(HejtoIcons.Person, stringResource(R.string.title_profile)),
     )
 
+
     val viewerAccount by koinInject<ViewerStore>().account.collectAsStateWithLifecycle()
     val viewerName by koinInject<ViewerStore>().username.collectAsStateWithLifecycle()
     val startRequests = koinInject<StartRequests>()
     val localSettings = koinInject<LocalSettingsStore>()
     val shownSettings = localSettings.settings.collectAsStateWithLifecycle().value
     val bannerSource = shownSettings.bannerSource
-    val tinderOn = shownSettings.hejtoTinder
+    val tinderOn by koinInject<TinderGate>().enabled.collectAsStateWithLifecycle()
     val moderatorLevel by koinInject<ViewerStore>().moderatorLevel.collectAsStateWithLifecycle()
     val giftAvailability = koinInject<ChristmasGiftAvailability>()
     val giftOffered by giftAvailability.offered.collectAsStateWithLifecycle()
@@ -274,6 +284,7 @@ fun MainScreen(
         moderator = moderatorLevel.isModerator,
         gift = giftOffered,
         tinder = tinderInDrawer(enabled = tinderOn, loggedIn = username != null),
+        edgeSwipe = MainBackStack.showsShellChrome(backStack),
         onSelect = { target ->
 
             barState.show()
@@ -419,6 +430,7 @@ fun MainScreen(
                                     navigation = navigation,
                                     onRequireLogin = onShowLogin,
 
+
                                     onWriteMessage = if (username != null && !key.username.equals(viewerName ?: username, ignoreCase = true)) ({ name: String -> startRequests.request(name); pushing { MainBackStack.startConversation(backStack, name) } }) else null,
                                 )
                             }
@@ -501,8 +513,12 @@ fun MainScreen(
                             entry<TinderPage>(metadata = ::motionMetadata) {
                                 TinderScreen(
                                     onBack = { backStack.removeLastOrNull() },
-                                    onOpenMessages = { pushing { MainBackStack.openMessages(backStack) } },
+                                    onOpenProfile = navigation.openProfile,
+                                    onOpenPost = navigation.openPost,
                                 )
+                            }
+                            entry<TinderMyWordsPage>(metadata = ::motionMetadata) {
+                                TinderMyWordsScreen(onBack = { backStack.removeLastOrNull() })
                             }
                             entry<ChristmasGiftPage>(metadata = ::motionMetadata) {
                                 ChristmasGiftScreen(
@@ -548,6 +564,7 @@ fun MainScreen(
                                     },
                                     onOpenAbout = { pushing { MainBackStack.openAbout(backStack) } },
                                     onOpenBlockedUsers = { pushing { MainBackStack.openBlockedUsers(backStack) } },
+                                    onOpenTinderWords = { pushing { MainBackStack.openTinderMyWords(backStack) } },
                                     onOpenTagLists = { pushing { MainBackStack.openTagLists(backStack) } },
                                     onOpenWarnings = { pushing { MainBackStack.openWarnings(backStack) } },
                                     onOpenBans = { pushing { MainBackStack.openBans(backStack) } },

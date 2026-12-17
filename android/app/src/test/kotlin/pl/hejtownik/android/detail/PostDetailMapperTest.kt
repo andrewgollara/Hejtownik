@@ -61,6 +61,8 @@ class PostDetailMapperTest {
         assertEquals("Autorytet", ui.authorRank)
     }
 
+
+
     @Test
     fun mapsTheFieldsEveryPostHas() {
         val ui = map(
@@ -132,12 +134,29 @@ class PostDetailMapperTest {
         assertTrue(on.commentsEnabled && on.likesEnabled)
     }
 
+
+
     @Test
     fun aDiscussionTitleThatIsOnlyTheStartOfItsTextIsLeftOut() {
 
         val ui = map(testPost(type = PostType.Discussion, title = "Ala ma kota i psa", excerpt = "Ala ma kota i psa oraz chomika, który mieszka w klatce.", content = "Ala ma kota i psa oraz chomika, który mieszka w klatce."))
         assertEquals("", ui.title)
         assertEquals("Ala ma kota i psa oraz chomika, który mieszka w klatce.", ui.contentMarkdown, "the text itself is shown whole")
+    }
+
+    @Test
+    fun aGeneratedTitleCutInsideAShortcodeShowsTheEmojiLikeTheBody() {
+        val text = "Przyjemnie dziś 12.12.2026 - flag #diffle #difflepl 27 liter w 3 słowach :large_green_circle::large_yellow_circle::white_circle: i dalej"
+        val ui = map(
+            testPost(
+                type = PostType.Discussion,
+                title = "Przyjemnie dziś 12.12.2026 - flag #diffle #difflepl 27 liter w 3 słowach :large_green_circle...",
+                excerpt = text,
+                content = text,
+            ),
+        )
+        assertEquals("Przyjemnie dziś 12.12.2026 - flag #diffle #difflepl 27 liter w 3 słowach \uD83D\uDFE2...", ui.title)
+        assertTrue("\uD83D\uDFE2\uD83D\uDFE1\u26AA" in ui.contentMarkdown)
     }
 
     @Test
@@ -187,6 +206,8 @@ class PostDetailMapperTest {
         assertEquals("", map(testPost(title = "Tytuł", excerpt = "", contentPlain = article)).title)
     }
 
+
+
     @Test
     fun tagsAlreadyWrittenInTheTextAreNotRepeatedAsLabels() {
         val ui = map(testPost(tags = listOf("kotlin", "android", "compose"), content = "Tekst [\\#kotlin](https://www.hejto.pl/tag/kotlin) i #Android też"))
@@ -213,6 +234,8 @@ class PostDetailMapperTest {
         assertEquals(listOf("c++"), map(testPost(tags = listOf("c++"), content = "#cc")).tags)
     }
 
+
+
     @Test
     fun picturesKeepTheirOrderWithTheSizeTheFeedCardLoadedAndTheLargestOneForALookCloser() {
         val ui = map(testPost(images = listOf(postImage("a"), postImage("b"), postImage("c"))))
@@ -236,6 +259,8 @@ class PostDetailMapperTest {
         assertEquals(1, ui.images.size)
         assertTrue(ui.images.single().url.endsWith("/a.jpg"))
     }
+
+
 
     private fun preview(url: String, title: String? = "Tytuł strony", favicon: String? = "https://www.youtube.com/favicon.ico") = ContentLink(
         url = url,
@@ -326,6 +351,8 @@ class PostDetailMapperTest {
         assertNull(map(testPost(type = PostType.Article, link = url)).link)
     }
 
+
+
     @Test
     fun anOfferGetsItsPricesCouponAndTheStore() {
         val ui = map(
@@ -362,6 +389,8 @@ class PostDetailMapperTest {
     fun onlyOffersGetAnOfferBlock() {
         assertNull(map(testPost(type = PostType.Discussion, salePrice = "10", link = "https://x.example/")).offer)
     }
+
+
 
     @Test
     fun aMaskedPostCarriesNothingThatCouldLoadOrGiveItAway() {
@@ -423,6 +452,8 @@ class PostDetailMapperTest {
         assertEquals("Treści kontrowersyjne", map(testPost(controversial = true, masked = true)).maskReason)
         assertEquals("Treść ukryta", map(testPost(masked = true)).maskReason)
     }
+
+
 
     private val uploaded = PostVideo(
         urls = mapOf("1080p" to "https://cdn.hejto.pl/uploads/posts/videos/1080p/a.mp4", "thumbnail" to "https://cdn.hejto.pl/uploads/posts/videos/thumbnail/a.jpg"),

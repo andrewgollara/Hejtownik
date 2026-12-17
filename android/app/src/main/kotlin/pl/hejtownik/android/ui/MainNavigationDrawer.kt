@@ -1,10 +1,18 @@
 package pl.hejtownik.android.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerState
@@ -14,12 +22,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import pl.hejtownik.android.R
 import pl.hejtownik.android.nav.DrawerCounts
@@ -32,6 +55,7 @@ import pl.hejtownik.designsystem.component.HejtoDrawerItem
 import pl.hejtownik.designsystem.component.HejtoDrawerSectionTitle
 import pl.hejtownik.designsystem.component.HejtoSheetDefaults
 import pl.hejtownik.designsystem.icon.HejtoIcons
+import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 
 @Composable
@@ -45,9 +69,14 @@ fun MainNavigationDrawer(
     moderator: Boolean = false,
     gift: Boolean = false,
     tinder: Boolean = false,
+    edgeSwipe: Boolean = false,
+    gestureInsets: WindowInsets = WindowInsets.systemGestures,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val reducedMotion = LocalReducedMotion.current
+
+
 
     if (drawerState.targetValue == DrawerValue.Open) {
         BackHandler { scope.launch { drawerState.close() } }
@@ -70,9 +99,73 @@ fun MainNavigationDrawer(
                 },
             )
         },
-        content = content,
+        content = {
+            Box(
+                Modifier.fillMaxSize().edgeSwipeToOpen(
+                    enabled = edgeSwipe,
+                    insets = gestureInsets,
+                    canOpen = { drawerState.targetValue == DrawerValue.Closed },
+                    onOpen = { scope.launch { drawerState.openSmoothly(reducedMotion) } },
+                ),
+            ) { content() }
+        },
     )
 }
+
+
+@Suppress("DEPRECATION")
+internal suspend fun DrawerState.openSmoothly(reducedMotion: Boolean) {
+    if (reducedMotion) snapTo(DrawerValue.Open) else animateTo(DrawerValue.Open, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+}
+
+internal val EdgeSwipeWidth = 24.dp
+
+internal fun stripRange(systemZone: Float, strip: Float, windowWidth: Float, rtl: Boolean): ClosedFloatingPointRange<Float> =
+    if (rtl) (windowWidth - systemZone - strip)..(windowWidth - systemZone) else systemZone..(systemZone + strip)
+
+@Composable
+private fun Modifier.edgeSwipeToOpen(enabled: Boolean, insets: WindowInsets, canOpen: () -> Boolean, onOpen: () -> Unit): Modifier {
+    if (!enabled) return this
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val systemZone = (if (rtl) insets.getRight(density, layoutDirection) else insets.getLeft(density, layoutDirection)).toFloat()
+    val strip = with(density) { EdgeSwipeWidth.toPx() }
+    val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
+    val range = stripRange(systemZone, strip, windowWidth, rtl)
+    var windowLeft by remember { mutableFloatStateOf(0f) }
+    val latestOnOpen by rememberUpdatedState(onOpen)
+    val latestCanOpen by rememberUpdatedState(canOpen)
+    return onGloballyPositioned { windowLeft = it.positionInWindow().x }.pointerInput(range, rtl) {
+        val trigger = viewConfiguration.touchSlop * TRIGGER_OF_SLOP
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (down.position.x + windowLeft !in range || !latestCanOpen()) return@awaitEachGesture
+            val inward = if (rtl) -1f else 1f
+            var along = 0f
+            var across = 0f
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if (!change.pressed || change.isConsumed) return@awaitEachGesture
+                along += (change.position.x - change.previousPosition.x) * inward
+                across += change.position.y - change.previousPosition.y
+                if (abs(across) > trigger && abs(across) > abs(along)) return@awaitEachGesture
+                if (along >= trigger) {
+                    change.consume()
+                    break
+                }
+            }
+            latestOnOpen()
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                change.consume()
+                if (!change.pressed) return@awaitEachGesture
+            }
+        }
+    }
+}
+
+private const val TRIGGER_OF_SLOP = 0.9f
 
 @Composable
 internal fun MainDrawerSheet(

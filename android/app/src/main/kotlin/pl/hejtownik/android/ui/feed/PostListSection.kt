@@ -45,6 +45,7 @@ import pl.hejtownik.designsystem.component.HejtoNavBarDefaults
 import pl.hejtownik.designsystem.component.HejtoPostCard
 import pl.hejtownik.designsystem.component.HejtoPostCardSkeleton
 import pl.hejtownik.designsystem.component.HejtoPullToRefresh
+import pl.hejtownik.designsystem.component.keepsScrollAnchor
 import pl.hejtownik.designsystem.markdown.hejtoPostUrl
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.markdown.shareText
@@ -86,11 +87,13 @@ fun PostListSection(
 
     val playback = rememberMediaPlayback()
 
+
     val loading = stringResource(R.string.feed_loading)
     val announceLoading = Modifier.semantics {
         contentDescription = loading
         progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
     }
+
 
     LifecycleResumeEffect(Unit) {
         actions.onResume()
@@ -138,6 +141,7 @@ fun PostListSection(
                 }
                 FeedLoadState.Content -> {
 
+
                     items(items = list.items, key = { it.slug }, contentType = { "post" }) { item ->
 
                         val hero = postHeroModifiers(item.slug)
@@ -159,7 +163,8 @@ fun PostListSection(
                             onRevealMasked = { actions.onReveal(item.slug) },
 
                             onShare = shareAction,
-                            modifier = Modifier.then(crossFade()).padding(horizontal = SideMargin).then(hero.container),
+
+                            modifier = Modifier.keepsScrollAnchor(listState, item.slug).then(crossFade()).padding(horizontal = SideMargin).then(hero.container),
                             titleModifier = hero.title,
                             imageModifier = hero.image,
                             avatarModifier = hero.avatar,

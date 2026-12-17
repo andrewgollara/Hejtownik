@@ -56,6 +56,8 @@ internal object SettingsGroupIds {
     const val Notifications = "notifications"
 
     const val Messages = "messages"
+
+    const val Tinder = "tinder"
     const val Account = "account"
     const val About = "about"
 
@@ -66,8 +68,7 @@ internal class SettingsGroup(
     val id: String,
     @StringRes val titleRes: Int,
     val pinnedPreview: (@Composable () -> Unit)? = null,
-    val collapsible: Boolean = false,
-    val openByDefault: Boolean = false,
+    val openByDefault: Boolean = true,
     @StringRes val infoRes: Int? = null,
     val content: @Composable ColumnScope.() -> Unit,
 )
@@ -102,6 +103,7 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
     if (scope.state.accountName != null) {
 
         add(messagesGroup(scope))
+        add(tinderGroup(scope))
         add(accountGroup(scope))
     }
     add(aboutGroup(scope))
@@ -109,6 +111,7 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
 }
 
 internal const val SegmentedMaxOptions = 3
+
 
 @Composable
 internal fun <T> SegmentedSetting(
@@ -129,6 +132,8 @@ internal fun <T> SegmentedSetting(
     )
 }
 
+
+
 private fun behaviourGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Behaviour,
     titleRes = R.string.settings_section_behaviour,
@@ -137,25 +142,20 @@ private fun behaviourGroup(scope: SettingsGroupScope) = SettingsGroup(
 
 @Composable
 private fun ColumnScope.BehaviourRows(local: LocalSettings, actions: SettingsActions, dialogs: SettingsDialogRequests) {
-    HejtoSettingsSubheading(stringResource(R.string.settings_section_home))
     HejtoSettingsRow(
         title = stringResource(R.string.settings_home_view),
-        infoNote = stringResource(R.string.settings_home_view_note),
         value = stringResource(local.homeView.labelRes),
         onClick = dialogs.onChooseHome,
         onClickLabel = stringResource(R.string.settings_choice_change_action),
         icon = HejtoIcons.Home,
     )
-    HejtoSettingsSubheading(stringResource(R.string.settings_section_posting))
     HejtoSettingsRow(
         title = stringResource(R.string.settings_default_community),
-        infoNote = stringResource(R.string.settings_default_community_note),
         value = local.defaultCommunity?.name ?: stringResource(R.string.settings_default_community_none),
         onClick = dialogs.onChooseCommunity,
         onClickLabel = stringResource(R.string.settings_choice_change_action),
         icon = HejtoIcons.People,
     )
-    HejtoSettingsSubheading(stringResource(R.string.settings_section_privacy))
     HejtoSwitchRow(
         label = stringResource(R.string.settings_previews_other_sites),
         supportingText = stringResource(R.string.settings_previews_other_sites_hint),
@@ -165,6 +165,8 @@ private fun ColumnScope.BehaviourRows(local: LocalSettings, actions: SettingsAct
         icon = HejtoIcons.Lock,
     )
 }
+
+
 
 private fun hejtoAccountGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.HejtoAccount,
@@ -220,11 +222,12 @@ private fun FailedRow(error: FeedError, onRetry: () -> Unit) {
     }
 }
 
+
+
 @Composable
 private fun FlagRow(flag: AccountFlag, settings: AccountSettings, actions: SettingsActions) {
     HejtoSwitchRow(
         label = stringResource(flag.labelRes),
-        supportingText = flag.hintRes?.let { stringResource(it) },
         infoNote = flag.noteRes?.let { stringResource(it) },
         checked = settings.get(flag),
         onCheckedChange = { actions.onFlag(flag, it) },
@@ -241,7 +244,6 @@ private fun contentGroup(scope: SettingsGroupScope) = SettingsGroup(
     infoRes = R.string.settings_content_intro,
     content = {
         val settings = readySettings(scope)
-        HejtoSettingsNote(stringResource(R.string.settings_content_hint))
         for (flag in ContentFlags) FlagRow(flag, settings, scope.actions)
         HejtoSettingsRow(
             title = stringResource(R.string.settings_default_sort),
@@ -275,6 +277,8 @@ private fun notificationsGroup(scope: SettingsGroupScope) = SettingsGroup(
     },
 )
 
+
+
 private fun accountGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Account,
     titleRes = R.string.settings_section_account,
@@ -285,42 +289,36 @@ private fun accountGroup(scope: SettingsGroupScope) = SettingsGroup(
         HejtoSettingsRow(title = stringResource(R.string.settings_account_signed_in_as, state.accountName.orEmpty()), icon = HejtoIcons.Person)
         HejtoSettingsRow(
             title = stringResource(R.string.settings_warnings),
-            infoNote = stringResource(R.string.settings_warnings_note),
             onClick = scope.actions.onOpenWarnings,
             trailing = { HejtoSettingsChevron() },
             icon = HejtoIcons.Error,
         )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_bans),
-            supportingText = stringResource(R.string.settings_bans_hint),
             onClick = scope.actions.onOpenBans,
             trailing = { HejtoSettingsChevron() },
             icon = HejtoIcons.Block,
         )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_blocked_users),
-            infoNote = stringResource(R.string.settings_blocked_users_note),
             onClick = scope.actions.onOpenBlockedUsers,
             trailing = { HejtoSettingsChevron() },
-            icon = HejtoIcons.Block,
+            icon = HejtoIcons.VisibilityOff,
         )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_tag_lists),
-            infoNote = stringResource(R.string.settings_tag_lists_note),
             onClick = scope.actions.onOpenTagLists,
             trailing = { HejtoSettingsChevron() },
-            icon = HejtoIcons.Block,
+            icon = HejtoIcons.Tag,
         )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_logout),
-            infoNote = stringResource(R.string.settings_logout_note),
             onClick = scope.dialogs.onLogout,
             icon = HejtoIcons.Logout,
         )
         if (state.passwordStored) {
             HejtoSettingsRow(
                 title = stringResource(R.string.settings_forget_password),
-                infoNote = stringResource(R.string.settings_forget_password_note),
                 onClick = scope.dialogs.onForgetPassword,
                 icon = HejtoIcons.Lock,
             )
@@ -338,16 +336,17 @@ private fun accountGroup(scope: SettingsGroupScope) = SettingsGroup(
 private fun aboutGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.About,
     titleRes = R.string.settings_section_about,
-    collapsible = true,
+    openByDefault = false,
     content = {
+
         HejtoSettingsRow(
-            title = stringResource(R.string.settings_version),
-            supportingText = stringResource(R.string.settings_version_value, scope.version.name, scope.version.code.toString()),
+            title = stringResource(R.string.settings_version_title),
+            value = stringResource(R.string.settings_version_value, scope.version.name, scope.version.code.toString()),
+            onClick = scope.actions.onVersionTap,
             icon = HejtoIcons.Tag,
         )
         HejtoSettingsRow(
-            title = stringResource(R.string.settings_about_app),
-            infoNote = stringResource(R.string.settings_about_app_note),
+            title = stringResource(R.string.settings_about_row),
             onClick = scope.actions.onOpenAbout,
             trailing = { HejtoSettingsChevron() },
             icon = HejtoIcons.Info,
@@ -358,8 +357,6 @@ private fun aboutGroup(scope: SettingsGroupScope) = SettingsGroup(
 private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Elite,
     titleRes = R.string.settings_section_elite,
-    collapsible = true,
-    openByDefault = true,
     content = {
         HejtoSettingsRow(
             title = stringResource(R.string.settings_elite_memorial_texts),
@@ -375,7 +372,6 @@ private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
             trailing = { HejtoSettingsChevron() },
             icon = HejtoIcons.MenuBook,
         )
-        TinderSwitchRow(enabled = scope.state.local.hejtoTinder, onChange = scope.actions.onHejtoTinder)
         HejtoSettingsRow(
             title = stringResource(R.string.settings_elite_lock),
             infoNote = stringResource(R.string.settings_elite_lock_note),

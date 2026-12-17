@@ -108,6 +108,8 @@ class UnreadBadgeViewModelTest {
         assertEquals(calls, users.calls.size, "no polling once logged out")
     }
 
+
+
     @Test
     fun theAccountsNameIsPublishedAsWhoTheViewerIs() = runTest(dispatcher) {
         users.account = account(unread = 1, username = "Kasia123")
@@ -141,6 +143,7 @@ class UnreadBadgeViewModelTest {
         runCurrent()
         assertEquals("kasia", viewer.account.value?.username)
 
+
         users.account = account(unread = 9, username = "jan")
         users.meGate = CompletableDeferred()
         session.login(pl.hejtownik.core.auth.Credentials(username = "jan", password = "not-a-real-password"))
@@ -153,6 +156,49 @@ class UnreadBadgeViewModelTest {
         runCurrent()
         assertEquals("jan", viewer.account.value?.username)
         assertEquals(9, vm.count.value)
+    }
+
+    @Test
+    fun comingBackToTheAppKeepsTheViewerAndTheNumbersUntilTheNewAnswer() = runTest(dispatcher) {
+        users.account = account(unread = 3, username = "kasia")
+        val vm = viewModel(loggedInSession(dispatcher))
+        val first = backgroundScope.launch { vm.pollWhileActive() }
+        advanceUntilIdle()
+        runCurrent()
+        assertEquals("kasia", viewer.account.value?.username)
+        assertEquals(3, vm.count.value)
+
+
+        first.cancel()
+        users.account = account(unread = 5, username = "kasia")
+        users.meGate = CompletableDeferred()
+        backgroundScope.launch { vm.pollWhileActive() }
+        runCurrent()
+        assertEquals("kasia", viewer.account.value?.username, "the open menu must not flip to the guest's header while the answer is on its way")
+        assertEquals(3, vm.count.value)
+
+        users.meGate!!.complete(Unit)
+        advanceUntilIdle()
+        runCurrent()
+        assertEquals(5, vm.count.value)
+    }
+
+    @Test
+    fun aLogoutWhileThePollIsStoppedStillClearsTheViewerAndTheNumbersOnTheNextResume() = runTest(dispatcher) {
+        users.account = account(unread = 3, username = "kasia")
+        val session = loggedInSession(dispatcher)
+        val vm = viewModel(session)
+        val first = backgroundScope.launch { vm.pollWhileActive() }
+        advanceUntilIdle()
+        runCurrent()
+        assertEquals("kasia", viewer.account.value?.username)
+
+        first.cancel()
+        session.logout()
+        backgroundScope.launch { vm.pollWhileActive() }
+        runCurrent()
+        assertNull(viewer.account.value, "nothing of the last account is shown to the guest who comes back")
+        assertEquals(0, vm.count.value)
     }
 
     @Test

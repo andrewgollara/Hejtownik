@@ -6,7 +6,6 @@ import pl.hejtownik.core.model.MessagingAccess
 import kotlin.time.Duration
 
 enum class MessagingOperation {
-
     List,
 
     Open,
@@ -29,7 +28,6 @@ enum class MessagingOperation {
 }
 
 sealed interface MessagingProblem {
-
     data object SignedOut : MessagingProblem
 
     data object NotAllowed : MessagingProblem
@@ -51,6 +49,7 @@ fun ApiError.toMessagingProblem(operation: MessagingOperation): MessagingProblem
     ApiError.Unauthorized -> MessagingProblem.SignedOut
     ApiError.Forbidden -> when (operation) {
 
+
         MessagingOperation.CheckAccess -> MessagingProblem.Unavailable
         MessagingOperation.Open, MessagingOperation.Messages, MessagingOperation.MarkRead -> MessagingProblem.Missing
 
@@ -68,7 +67,7 @@ fun ApiError.toMessagingProblem(operation: MessagingOperation): MessagingProblem
         is LoginError.RateLimited -> MessagingProblem.TooFast(kind.retryAfter)
         LoginError.BotProtection, is LoginError.FlowChanged -> MessagingProblem.Unavailable
     }
-    ApiError.Conflict, ApiError.Locked, is ApiError.Server, is ApiError.Decoding -> MessagingProblem.Unavailable
+    ApiError.Conflict, ApiError.Locked, ApiError.Challenge, is ApiError.Server, is ApiError.Decoding -> MessagingProblem.Unavailable
 }
 
 fun MessagingAccess.toMessagingProblem(): MessagingProblem? = if (this is MessagingAccess.NoAccess) MessagingProblem.NoAccess else null

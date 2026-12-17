@@ -97,7 +97,7 @@ class SettingsNotesTest {
     @Test
     fun theMessagesSwitchSaysWhatOnMeansWhileItIsOffAndItsNoteNamesTheAndroid13Permission() {
         show(member())
-        compose.onNodeWithText("Sprawdzane w tle, z opóźnieniem").performScrollTo().assertExists()
+        compose.onNodeWithText("Sprawdzane z opóźnieniem").performScrollTo().assertExists()
         openNoteOf("Powiadomienia o wiadomościach")
         compose.onNode(hasText("Androidzie 13", substring = true)).assertExists()
         compose.onNode(hasText("z opóźnieniem", substring = true) and hasText("Gdy aplikacja jest zamknięta", substring = true)).assertExists()
@@ -106,7 +106,7 @@ class SettingsNotesTest {
     @Test
     fun theSwitchOfMessagesThatIsOnHasNoCaption() {
         show(member(MessagingSettings(messagingEnabledByUser = true)))
-        compose.onNodeWithText("Sprawdzane w tle, z opóźnieniem").assertDoesNotExist()
+        compose.onNodeWithText("Sprawdzane z opóźnieniem").assertDoesNotExist()
     }
 
     @Test
@@ -118,9 +118,8 @@ class SettingsNotesTest {
     }
 
     @Test
-    fun theContentGroupSaysWhereItsSwitchesAreSavedAndTheNoteSaysWhereTheyTakeEffect() {
-        show(member())
-        compose.onNodeWithText("Zapisywane na koncie Hejto").performScrollTo().assertExists()
+    fun theContentGroupSaysInItsIntroWhereItsSwitchesAreSavedAndWhereTheyTakeEffect() {
+        assertContains(stringOf(pl.hejtownik.android.R.string.settings_content_intro), "na koncie Hejto")
         assertContains(stringOf(pl.hejtownik.android.R.string.settings_content_intro), "hejto.pl")
     }
 

@@ -44,7 +44,6 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.TimeSource
 
 enum class AuthMode {
-
     None,
 
     IfAvailable,
@@ -59,7 +58,6 @@ data class ApiReply(
     val body: String?,
     val bodyTooLarge: Boolean = false,
 ) {
-
     override fun toString(): String = "ApiReply(status=$status, bodyLength=${body?.length})"
 }
 
@@ -95,7 +93,8 @@ class HejtoApi(
         deserializer: DeserializationStrategy<T>,
         authMode: AuthMode = AuthMode.IfAvailable,
         refreshOn401: Boolean = true,
-    ): ApiResult<T> = call(HttpMethod.Get, path, query, null, authMode, deserializer, refreshOn401)
+        detectChallenge: Boolean = false,
+    ): ApiResult<T> = call(HttpMethod.Get, path, query, null, authMode, deserializer, refreshOn401, detectChallenge)
 
     suspend fun <T> getPage(
         path: String,
@@ -113,7 +112,8 @@ class HejtoApi(
         authMode: AuthMode = AuthMode.Required,
         deserializer: DeserializationStrategy<T>,
         refreshOn401: Boolean = true,
-    ): ApiResult<T> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = true, refreshOn401 = refreshOn401)) {
+        detectChallenge: Boolean = false,
+    ): ApiResult<T> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = true, refreshOn401 = refreshOn401, detectChallenge = detectChallenge)) {
         is ApiResult.Err -> exchange
         is ApiResult.Ok -> decode(path, exchange.value, deserializer)
     }
@@ -193,6 +193,7 @@ class HejtoApi(
         readSuccessBody: Boolean,
         upload: UploadPart? = null,
         refreshOn401: Boolean = true,
+        detectChallenge: Boolean = false,
     ): ApiResult<Reply> {
         val target = requestUrl(path, query)
         if (target == null) {
@@ -242,6 +243,7 @@ class HejtoApi(
                 }
                 if (authMode == AuthMode.IfAvailable) {
 
+
                     logger.log("api: ${method.value} $logPath 401; no replacement token, retrying anonymously")
                     token = null
                     continue
@@ -262,6 +264,10 @@ class HejtoApi(
                 continue
             }
 
+            if (detectChallenge && isChallenge(status, reply.body)) {
+                logger.log("api: ${method.value} $logPath -> not JSON; treated as a challenge")
+                return ApiResult.Err(ApiError.Challenge)
+            }
             if (!status.isSuccess()) {
                 val body = reply.body?.let { ErrorBodyParser.parse(it, json) }
                 val explanation = if (status == HttpStatusCode.Forbidden || status.value in 500..599) (body?.detail ?: body?.title) else null
@@ -269,6 +275,12 @@ class HejtoApi(
             }
             return ApiResult.Ok(reply)
         }
+    }
+
+    private fun isChallenge(status: HttpStatusCode, body: String?): Boolean {
+        if (!(status.isSuccess() || status == HttpStatusCode.Forbidden || status.value in 500..599)) return false
+        val first = body?.firstOrNull { !it.isWhitespace() } ?: return false
+        return first != '{' && first != '['
     }
 
     private fun usableToken(token: String?, method: HttpMethod, logPath: String): String? {
@@ -386,6 +398,7 @@ class HejtoApi(
             val rule = "baseUrl must be a plain https://host URL (no credentials, port, path, query or fragment)"
             val trimmed = raw.trim()
             require(trimmed.startsWith("https://", ignoreCase = true)) { rule }
+
 
             val authority = trimmed.substring("https://".length).trimEnd('/')
             require(authority.isNotEmpty() && authority.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '.' || it == '-' }) { rule }

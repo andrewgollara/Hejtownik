@@ -1,8 +1,9 @@
 package pl.hejtownik.designsystem.text
 
+import pl.hejtownik.designsystem.markdown.repairCutEmojiShortcode
 import pl.hejtownik.designsystem.markdown.replaceEmojiShortcodes
 
-fun cleanExcerpt(raw: String): String = replaceEmojiShortcodes(stripInvisibleChars(decodeBasicHtmlEntities(raw)))
+fun cleanExcerpt(raw: String): String = repairCutEmojiShortcode(replaceEmojiShortcodes(stripInvisibleChars(decodeBasicHtmlEntities(raw))))
 
 fun stripInvisibleChars(text: String): String = text.filterNot { it in InvisibleChars }
 

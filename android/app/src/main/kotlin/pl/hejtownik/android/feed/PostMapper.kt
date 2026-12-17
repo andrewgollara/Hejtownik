@@ -41,9 +41,14 @@ fun Post.toFeedItem(
     val reason = if (revealed) null else maskReasonOf(this, blurNsfw)
     val masked = reason != null
     val cardMedia = if (masked) emptyList() else feedMediaOf(this)
+    val ownTags = tags.map { it.name }
 
-    val body = if (type != PostType.Article && content.isNotBlank() && !StartsWithHash.containsMatchIn(content.take(8))) content else withLeadingHashRestored(excerpt.ifBlank { contentPlain }, content)
-    val cardTitle = if (type.hasDerivedTitle()) withLeadingHashRestored(title, content) else title
+
+
+
+    val body = if (type != PostType.Article && content.isNotBlank() && !StartsWithHash.containsMatchIn(content.take(8))) content else withLeadingHashtags(excerpt.ifBlank { contentPlain }, content, ownTags.takeIf { type != PostType.Article })
+    val cardTitle = if (type.hasDerivedTitle()) withLeadingHashtags(title, content, ownTags) else title
+
 
     val text = if (masked) {
         CardText(if (type.hasDerivedTitle()) "" else cleanExcerpt(title).trim(), "")
@@ -62,7 +67,7 @@ fun Post.toFeedItem(
         hot = rankedView || numLikes >= HOT_LIKES,
         communityName = community?.name,
         timeLabel = formatRelativeTime(createdAt, now, zone, strings),
-        tags = tags.map { it.name },
+        tags = ownTags,
         likeCount = numLikes,
         liked = isLiked,
         commentCount = numComments,
@@ -70,6 +75,7 @@ fun Post.toFeedItem(
         kind = type.toKind(),
 
         media = cardMedia,
+
 
         price = if (type == PostType.Offer && !masked) priceOf(this, strings) else null,
         linkHost = if (type == PostType.Link && !masked) linkHostOf(this) else null,
@@ -98,6 +104,7 @@ internal fun cardText(title: String, excerpt: String): CardText {
     val head = normaliseForComparison(title).removeSuffix("…").removeSuffix("...").trimEnd()
     val normalisedText = normaliseForComparison(text)
 
+
     if (head.isNotEmpty() && normalisedText.length < head.length && head.startsWith(normalisedText)) return CardText("", shownTitle)
     if (head.isEmpty() || !normalisedText.startsWith(head)) return CardText(shownTitle, text)
 
@@ -107,7 +114,6 @@ internal fun cardText(title: String, excerpt: String): CardText {
 }
 
 private val Whitespaces = Regex("""\s+""")
-
 private val StartsWithHash = Regex("""^\s*(?:\\?#|\[\\?#)""")
 private val HashtagLink = Regex("""\[\\?#[^\]]+]\([^)]*\)""")
 private val MarkdownLink = Regex("""\[([^\]]*)]\([^)]*\)""")
