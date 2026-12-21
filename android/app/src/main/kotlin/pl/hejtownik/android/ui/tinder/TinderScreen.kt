@@ -318,6 +318,13 @@ private fun NoticeLine(notice: TinderNotice) {
         TinderNoticeKind.Refused -> if (until != null) stringResource(R.string.tinder_notice_refused_until, until) else stringResource(R.string.tinder_notice_refused)
         TinderNoticeKind.RefusedSeveral -> if (until != null) stringResource(R.string.tinder_notice_refused_several_until, until) else stringResource(R.string.tinder_notice_refused_several)
         TinderNoticeKind.Rejected -> stringResource(R.string.tinder_notice_rejected)
+    }.let { line ->
+        val refusal = notice.refusal
+        when {
+            refusal == null -> line
+            refusal.status > 0 -> line + " " + stringResource(R.string.tinder_notice_cause, refusal.status, refusal.path)
+            else -> line + " " + stringResource(R.string.tinder_notice_cause_no_status, refusal.path)
+        }
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),

@@ -1,6 +1,7 @@
 package pl.hejtownik.android.tinder
 
 import androidx.compose.runtime.Immutable
+import pl.hejtownik.core.repo.RefusalCause
 import pl.hejtownik.core.repo.SessionStep
 import pl.hejtownik.core.words.MatchLevel
 
@@ -56,7 +57,7 @@ sealed interface TinderLoad {
 
 enum class TinderNoticeKind { ColdStart, NoWords, Offline, RateLimited, Cooldown, DailyCap, Refused, RefusedSeveral, Rejected }
 
-data class TinderNotice(val kind: TinderNoticeKind, val untilMillis: Long? = null)
+data class TinderNotice(val kind: TinderNoticeKind, val untilMillis: Long? = null, val refusal: RefusalCause? = null)
 
 @Immutable
 data class TinderUiState(

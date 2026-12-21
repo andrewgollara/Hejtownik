@@ -39,6 +39,7 @@ import pl.hejtownik.android.ui.tinder.TinderActions
 import pl.hejtownik.android.ui.tinder.MatchSheetContent
 import pl.hejtownik.android.ui.tinder.TinderContent
 import pl.hejtownik.core.repo.SessionStep
+import pl.hejtownik.core.repo.RefusalCause
 import pl.hejtownik.core.words.MatchLevel
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtownikTheme
@@ -317,6 +318,16 @@ class TinderScreenTest {
             compose.waitForIdle()
             compose.onNode(hasText(prefix, substring = true)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aNoticeNamesTheEndpointAndStatusThatCausedTheCooldown() {
+        var notice by mutableStateOf(TinderNotice(TinderNoticeKind.Refused, refusal = RefusalCause("/post-comments", 403)))
+        compose.setContent { HejtownikTheme(dynamicColor = false) { Surface { TinderContent(state = ready(anna, notice = notice), actions = TinderActions(), onBack = {}) } } }
+        compose.onNodeWithText("Hejto nie odpowiedziało jak zwykle; wracam jutro (Hejto odmówiło: 403 na /post-comments)").assertIsDisplayed()
+        notice = TinderNotice(TinderNoticeKind.Refused, refusal = RefusalCause("/posts", 0))
+        compose.waitForIdle()
+        compose.onNodeWithText("Hejto nie odpowiedziało jak zwykle; wracam jutro (Hejto odmówiło na /posts)").assertIsDisplayed()
     }
 
     @Test

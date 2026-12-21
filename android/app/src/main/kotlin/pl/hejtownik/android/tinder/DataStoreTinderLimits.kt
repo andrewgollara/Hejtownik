@@ -33,6 +33,9 @@ class DataStoreTinderLimits(private val dataStore: DataStore<Preferences>) : Lim
             lastHarvestMillis = (prefs[LastHarvest] ?: 0L).coerceAtLeast(0),
             cooldownReason = prefs[Reason]?.let { name -> StopReason.entries.firstOrNull { it.name == name } },
             backoffUntilMillis = (prefs[Backoff] ?: 0L).coerceAtLeast(0),
+            topCommentsSkipUntilMillis = (prefs[TopCommentsSkip] ?: 0L).coerceAtLeast(0),
+            causePath = prefs[CausePath]?.takeIf { it.length <= 32 && it.matches(SAFE_PATH) },
+            causeStatus = (prefs[CauseStatus] ?: 0).coerceIn(0, 599),
         )
     }
 
@@ -45,6 +48,10 @@ class DataStoreTinderLimits(private val dataStore: DataStore<Preferences>) : Lim
                 it[Strikes] = budget.strikesToday
                 it[LastHarvest] = budget.lastHarvestMillis
                 it[Backoff] = budget.backoffUntilMillis
+                it[TopCommentsSkip] = budget.topCommentsSkipUntilMillis
+                it[CauseStatus] = budget.causeStatus
+                val path = budget.causePath
+                if (path != null) it[CausePath] = path else it.remove(CausePath)
                 val reason = budget.cooldownReason
                 if (reason != null) it[Reason] = reason.name else it.remove(Reason)
             }
@@ -54,6 +61,7 @@ class DataStoreTinderLimits(private val dataStore: DataStore<Preferences>) : Lim
     }
 
     companion object {
+        private val SAFE_PATH = Regex("/[a-z-]+")
         internal const val FILE = "hejtownik_tinder_limits"
         private val Day = longPreferencesKey("day")
         private val Count = intPreferencesKey("count")
@@ -62,6 +70,9 @@ class DataStoreTinderLimits(private val dataStore: DataStore<Preferences>) : Lim
         private val LastHarvest = longPreferencesKey("last_harvest")
         private val Reason = stringPreferencesKey("cooldown_reason")
         private val Backoff = longPreferencesKey("backoff_until")
+        private val TopCommentsSkip = longPreferencesKey("top_comments_skip_until")
+        private val CausePath = stringPreferencesKey("cause_path")
+        private val CauseStatus = intPreferencesKey("cause_status")
 
         fun open(context: Context, scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)): DataStoreTinderLimits {
             val appContext = context.applicationContext

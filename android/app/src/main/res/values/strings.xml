@@ -1518,6 +1518,8 @@
     <string name="tinder_notice_refused_several">Hejto odmówiło kilku zapytań; wracam jutro</string>
     <string name="tinder_notice_refused_several_until">Hejto odmówiło kilku zapytań; wznowię czytanie po %1$s</string>
     <string name="tinder_notice_rejected">Hejto nie przyjęło zapytań aplikacji; spróbuj później</string>
+    <string name="tinder_notice_cause">(Hejto odmówiło: %1$d na %2$s)</string>
+    <string name="tinder_notice_cause_no_status">(Hejto odmówiło na %1$s)</string>
     <string name="tinder_notice_cooldown">Czytanie Hejto wznowię po %1$s</string>
     <string name="tinder_notice_daily_cap">Na dziś dosyć czytania Hejto</string>
     <string name="tinder_notice_refused">Hejto nie odpowiedziało jak zwykle; wracam jutro</string>

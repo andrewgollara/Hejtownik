@@ -103,6 +103,17 @@ class WordCacheStoreTest {
     }
 
     @Test
+    fun theCauseAndTheTopCommentsSkipRoundTripAndAnOddPathIsDropped() = runBlocking {
+        val disk = InMemoryPreferences()
+        val limits = DataStoreTinderLimits(disk)
+        val budget = RequestBudget(day = 20_000, cooldownUntilMillis = 99_000, cooldownReason = StopReason.Refused, topCommentsSkipUntilMillis = 77_000, causePath = "/post-comments", causeStatus = 403)
+        limits.save(budget)
+        assertEquals(budget, limits.load())
+        disk.updateData { prefs -> prefs.toMutablePreferences().apply { this[androidx.datastore.preferences.core.stringPreferencesKey("cause_path")] = "/users?author=ktos" } }
+        assertEquals(null, limits.load().causePath)
+    }
+
+    @Test
     fun aFileFromBeforeTheReasonWasKeptStillLoadsWithAnUnknownReason() = runBlocking {
         val disk = InMemoryPreferences()
         disk.updateData { prefs ->

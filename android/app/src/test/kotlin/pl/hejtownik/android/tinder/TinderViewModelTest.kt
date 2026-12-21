@@ -21,6 +21,7 @@ import pl.hejtownik.core.repo.LatestPost
 import pl.hejtownik.core.repo.OwnWords
 import pl.hejtownik.core.repo.Refined
 import pl.hejtownik.core.repo.Stop
+import pl.hejtownik.core.repo.RefusalCause
 import pl.hejtownik.core.repo.StopReason
 import pl.hejtownik.core.repo.WordMatchRepository
 import pl.hejtownik.core.repo.WordMatchSession
@@ -48,6 +49,7 @@ internal class FakeWordRepository(private val people: Int = 10) : WordMatchRepos
     var runs = 0
     var cooldown: Long? = null
     var cooldownWhy: StopReason? = null
+    var cooldownWhat: RefusalCause? = null
     var stop: Stop? = null
     var error: ApiError? = null
     var latest: WordRead<List<LatestPost>> = WordRead(listOf(LatestPost("wpis-a", "Pierwszy wpis", 1_000, listOf("rower"))))
@@ -61,6 +63,8 @@ internal class FakeWordRepository(private val people: Int = 10) : WordMatchRepos
     override suspend fun cooldownUntilMillis(): Long? = cooldown
 
     override suspend fun cooldownReason(): StopReason? = cooldownWhy
+
+    override suspend fun cooldownCause(): RefusalCause? = cooldownWhat
 
     override suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords> {
         ownCalls++
@@ -271,6 +275,15 @@ class TinderViewModelTest {
         repo.cooldownWhy = null
         repo.stop = Stop(StopReason.Cooldown, 500_000)
         assertEquals(TinderNotice(TinderNoticeKind.Cooldown, 500_000), opened().current.notice)
+    }
+
+    @Test
+    fun theNoticeCarriesTheEndpointAndStatusThatStartedTheCooldown() = runTest(dispatcher) {
+        repo.cooldown = 500_000
+        repo.cooldownWhy = StopReason.Refused
+        repo.cooldownWhat = RefusalCause("/post-comments", 403)
+        repo.stop = Stop(StopReason.Cooldown, 500_000, StopReason.Refused)
+        assertEquals(TinderNotice(TinderNoticeKind.Refused, 500_000, RefusalCause("/post-comments", 403)), opened().current.notice)
     }
 
     @Test

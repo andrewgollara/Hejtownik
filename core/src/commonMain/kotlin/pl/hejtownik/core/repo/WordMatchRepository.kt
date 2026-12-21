@@ -67,6 +67,8 @@ interface WordMatchRepository {
 
     suspend fun cooldownReason(): StopReason? = null
 
+    suspend fun cooldownCause(): RefusalCause? = null
+
     suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords>
 
     suspend fun harvest(viewer: String, own: OwnWords?, localBlocked: Set<String>, flags: ContentFlags, force: Boolean = false): WordRead<Harvest>
@@ -91,6 +93,8 @@ internal class HejtoWordMatchRepository(
     override suspend fun cooldownUntilMillis(): Long? = gate.cooldownUntil()
 
     override suspend fun cooldownReason(): StopReason? = gate.cooldownReason()
+
+    override suspend fun cooldownCause(): RefusalCause? = gate.cooldownCause()
 
     override suspend fun ownWords(viewer: String, excluded: Set<String>, flags: ContentFlags): WordRead<OwnWords> {
         val me = cleanUsernameOrNull(viewer)?.takeIf { it == viewer } ?: return WordRead(emptyOwn(), error = ApiError.Validation("not a username"))
@@ -145,7 +149,7 @@ internal class HejtoWordMatchRepository(
 
 
 
-        val followed = readPage(gate.page("/tags", listOf("followed" to "1", "page" to "1", "limit" to "50"), Tag.serializer(), AuthMode.Required, refusalEndsRun = false))
+        val followed = readPage(gate.page("/tags", listOf("followed" to "1", "page" to "1", "limit" to "50"), Tag.serializer(), AuthMode.Required, optional = true))
         if (followed.failed && !followed.optionalSkip) {
             stop = followed.stop
             error = followed.error
@@ -153,8 +157,8 @@ internal class HejtoWordMatchRepository(
         }
         followed.page?.let { page -> builder.addTags(page.items.map { it.name }, FOLLOWED_TAG_WEIGHT) }
         val likedQuery = FeedQuery(likedBy = me, pageSize = 50).withFlags(flags).toQueryParameters()
-        val liked = readPage(gate.page("/posts", likedQuery, Post.serializer()))
-        if (liked.failed) {
+        val liked = readPage(gate.page("/posts", likedQuery, Post.serializer(), optional = true))
+        if (liked.failed && !liked.optionalSkip) {
             stop = liked.stop
             error = liked.error
             return finish(true)
@@ -176,7 +180,7 @@ internal class HejtoWordMatchRepository(
 
         for (page in 1..BLOCK_PAGES) {
             val query = listOf("blocked" to "1", "page" to page.toString(), "limit" to "50")
-            val r = readPage(gate.page("/users", query, UserSummary.serializer(), AuthMode.Required, refusalEndsRun = false))
+            val r = readPage(gate.page("/users", query, UserSummary.serializer(), AuthMode.Required, optional = true))
 
             if (r.failed && r.optionalSkip) break
             if (r.failed) return result(r.stop, r.error)
@@ -185,8 +189,9 @@ internal class HejtoWordMatchRepository(
             if (!p.hasNext || p.items.isEmpty()) break
         }
 
-        suspend fun posts(query: FeedQuery): WordRead<Unit>? {
-            val r = readPage(gate.page("/posts", query.withFlags(flags).toQueryParameters(), Post.serializer()))
+        suspend fun posts(query: FeedQuery, optional: Boolean = false): WordRead<Unit>? {
+            val r = readPage(gate.page("/posts", query.withFlags(flags).toQueryParameters(), Post.serializer(), optional = optional))
+            if (r.failed && optional && r.optionalSkip) return null
             if (r.failed) return WordRead(Unit, r.stop, r.error)
             r.page?.items?.forEach { post -> collector.see(post.author, if (post.isDeleted) null else postText(post), post.tags.map { it.name }, !acceptable(post)) }
             return null
@@ -194,10 +199,15 @@ internal class HejtoWordMatchRepository(
 
         for (page in 1..HOT_PAGES) posts(FeedQuery(sort = FeedSort.Hot, period = Period.Week, pageSize = 20, page = page))?.let { return result(it.stop, it.error) }
 
+
         for (page in 1..COMMENT_PAGES) {
+            if (gate.topCommentsSkipped()) break
             val query = listOf("orderBy" to "c.numLikes", "orderDir" to "desc", "page" to page.toString(), "limit" to "50")
-            val r = readPage(gate.page("/post-comments", query, Comment.serializer()))
-            if (r.skippable) break
+            val r = readPage(gate.page("/post-comments", query, Comment.serializer(), optional = true))
+            if (r.failed && r.optionalSkip) {
+                if (r.error is ApiError.Forbidden) gate.skipTopComments()
+                break
+            }
             if (r.failed) return result(r.stop, r.error)
             val p = r.page ?: break
             p.items.forEach { c -> collector.see(c.author, c.contentPlain, emptyList(), !acceptable(c)) }
@@ -205,10 +215,10 @@ internal class HejtoWordMatchRepository(
         }
 
         for (tag in own?.topTags.orEmpty().take(3)) {
-            posts(FeedQuery(tags = listOf(tag), period = Period.Month, sort = FeedSort.Hot, pageSize = 20))?.let { return result(it.stop, it.error) }
+            posts(FeedQuery(tags = listOf(tag), period = Period.Month, sort = FeedSort.Hot, pageSize = 20), optional = true)?.let { return result(it.stop, it.error) }
         }
         for (slug in own?.communities.orEmpty().take(2)) {
-            posts(FeedQuery(community = slug, pageSize = 20))?.let { return result(it.stop, it.error) }
+            posts(FeedQuery(community = slug, pageSize = 20), optional = true)?.let { return result(it.stop, it.error) }
         }
 
 
@@ -296,7 +306,9 @@ internal class HejtoWordMatchRepository(
         val dropCandidate: Boolean
             get() = error is ApiError.Forbidden || error is ApiError.NotFound || error is ApiError.Validation
 
-        val optionalSkip: Boolean get() = error is ApiError.Forbidden || error is ApiError.Unauthorized || skippable
+        val optionalSkip: Boolean get() = refused || skippable
+
+        val refused: Boolean get() = error is ApiError.Forbidden || error is ApiError.Unauthorized
 
         val skippable: Boolean get() = error is ApiError.NotFound || error is ApiError.Validation
 
