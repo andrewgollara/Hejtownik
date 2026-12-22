@@ -24,11 +24,12 @@ class MainDrawerTest {
                 DrawerTarget.Profile,
                 DrawerTarget.Messages,
                 DrawerTarget.Notifications,
+                DrawerTarget.Quests,
                 DrawerTarget.FeedViewOf(FeedView.Saved),
                 DrawerTarget.FeedViewOf(FeedView.Followed),
             ),
             drawerSections[0].entries.map { it.target },
-            "Moje: Profil, Wiadomości, Powiadomienia, Zapisane, Obserwowane",
+            "Moje: Profil, Wiadomości, Powiadomienia, Wyzwania, Zapisane, Obserwowane",
         )
         assertEquals(
             listOf(DrawerTarget.Communities, DrawerTarget.Search, DrawerTarget.UsersDirectory, DrawerLinks, DrawerTarget.Videos),
@@ -70,6 +71,7 @@ class MainDrawerTest {
         val everything = allEntries + drawerPinnedSection.entries
         assertEquals(everything.size, everything.map { it.target }.toSet().size, "one entry per target")
         assertEquals(everything.size, everything.map { it.label }.toSet().size, "one label per entry")
+
 
         assertEquals(everything.size, everything.map { it.icon }.toSet().size, "one icon per entry")
         assertEquals(DrawerIcon.Followed, everything.single { it.target == DrawerTarget.FeedViewOf(FeedView.Followed) }.icon)

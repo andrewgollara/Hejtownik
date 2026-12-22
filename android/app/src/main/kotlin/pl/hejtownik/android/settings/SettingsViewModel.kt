@@ -214,6 +214,8 @@ class SettingsViewModel(
         viewModelScope.launch { tinder?.deleteData() }
     }
 
+    fun setQuestReminders(on: Boolean) = local.update { it.copy(elite = it.elite.copy(questReminders = on)) }
+
     fun lockElite() = local.update { it.withEliteLocked() }
 
     private fun load() {

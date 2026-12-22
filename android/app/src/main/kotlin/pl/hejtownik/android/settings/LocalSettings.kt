@@ -60,7 +60,10 @@ data class LocalSettings(
 data class EliteSettings(
     val unlocked: Boolean = false,
     val memorialTexts: List<String>? = null,
+    val questReminders: Boolean = false,
 ) {
+    val questRemindersActive: Boolean get() = unlocked && questReminders
+
     val texts: List<String> get() = memorialTexts ?: MemorialTexts.Defaults
 }
 

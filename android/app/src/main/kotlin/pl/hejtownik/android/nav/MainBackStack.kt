@@ -195,6 +195,18 @@ object MainBackStack {
         return true
     }
 
+    fun openQuests(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == QuestsPage) return false
+        backStack.add(QuestsPage)
+        return true
+    }
+
+    fun openGivePioruny(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == GivePiorunyPage) return false
+        backStack.add(GivePiorunyPage)
+        return true
+    }
+
     fun openCompose(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ComposePost) return false
         backStack.add(ComposePost)

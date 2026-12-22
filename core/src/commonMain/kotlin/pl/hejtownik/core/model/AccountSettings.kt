@@ -19,7 +19,6 @@ import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class AccountSettings(
-
     val theme: AccountTheme = AccountTheme.Dark,
     @SerialName("show_nsfw") val showNsfw: Boolean = false,
     @SerialName("blur_nsfw") val blurNsfw: Boolean = true,
@@ -29,14 +28,11 @@ data class AccountSettings(
     @SerialName("show_ranks_in_comments") val showRanksInComments: Boolean = true,
     @SerialName("automatically_run_gifs") val automaticallyRunGifs: Boolean = false,
     @SerialName("enable_quests") val enableQuests: Boolean = true,
-
     @SerialName("show_similar_posts") val showSimilarPosts: Boolean = true,
-
     @SerialName("show_notifications_box") val showNotificationsBox: Boolean = true,
     @SerialName("default_sort") val defaultSort: DefaultSort = DefaultSort.Hot24h,
     @SerialName("default_post_type") val defaultPostType: DefaultPostType = DefaultPostType.All,
     @SerialName("subscribe_newsletter") val subscribeNewsletter: Boolean = false,
-
     @SerialName("subscribe_weekly_wrapped") val subscribeWeeklyWrapped: Boolean = true,
     @SerialName("subscribe_unread_notifications_emails") val subscribeUnreadNotificationsEmails: Boolean = true,
     @SerialName("subscribe_unread_conversations_emails") val subscribeUnreadConversationsEmails: Boolean = true,
@@ -51,8 +47,10 @@ data class AccountSettings(
     @SerialName("subscribe_followed_community_post_notifications") val subscribeFollowedCommunityPostNotifications: Boolean = true,
     @Transient val sentKeys: Set<String>? = null,
 ) {
+    val questsTurnedOff: Boolean get() = sent("enable_quests") && !enableQuests
 
     fun sent(wire: String): Boolean = sentKeys?.contains(wire) ?: true
+
 
     fun get(flag: AccountFlag): Boolean = when (flag) {
         AccountFlag.ShowNsfw -> showNsfw
@@ -143,7 +141,6 @@ enum class AccountTheme(val wire: String) {
     ;
 
     companion object {
-
         fun fromWire(value: String?): AccountTheme = entries.firstOrNull { it != Unknown && it.wire.equals(value?.trim(), ignoreCase = true) } ?: Unknown
     }
 }
@@ -157,7 +154,6 @@ enum class DefaultPostType(val wire: String) {
     ;
 
     companion object {
-
         fun fromWire(value: String?): DefaultPostType = entries.firstOrNull { it != Unknown && it.wire.equals(value?.trim(), ignoreCase = true) } ?: Unknown
     }
 }
@@ -180,7 +176,6 @@ enum class DefaultSort(val wire: String, private vararg val alsoWrittenAs: Strin
     ;
 
     companion object {
-
         fun fromWire(value: String?): DefaultSort {
             val text = value?.trim() ?: return Unknown
             return entries.firstOrNull { sort ->

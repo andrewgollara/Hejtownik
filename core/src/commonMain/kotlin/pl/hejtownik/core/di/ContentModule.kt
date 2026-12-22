@@ -20,7 +20,9 @@ import pl.hejtownik.core.repo.HejtoReportRepository
 import pl.hejtownik.core.repo.HejtoTagRepository
 import pl.hejtownik.core.repo.HejtoUserRepository
 import pl.hejtownik.core.repo.NotificationRepository
+import pl.hejtownik.core.repo.HejtoQuestRepository
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.QuestRepository
 import pl.hejtownik.core.repo.ReportRepository
 import pl.hejtownik.core.repo.TagRepository
 import pl.hejtownik.core.repo.UserRepository
@@ -37,4 +39,5 @@ fun contentModule(): Module = module {
     single<ReportRepository> { HejtoReportRepository(get()) }
     single<ConversationRepository> { HejtoConversationRepository(get()) }
     single<ChristmasGiftRepository> { HejtoChristmasGiftRepository(get()) }
+    single<QuestRepository> { HejtoQuestRepository(get()) }
 }

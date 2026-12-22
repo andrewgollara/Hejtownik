@@ -100,6 +100,10 @@ import pl.hejtownik.android.ui.standing.AccountRecordsScreen
 import pl.hejtownik.android.nav.SavedPosts
 import pl.hejtownik.android.nav.SearchPage
 import pl.hejtownik.android.nav.TinderMyWordsPage
+import pl.hejtownik.android.nav.QuestsPage
+import pl.hejtownik.android.nav.GivePiorunyPage
+import pl.hejtownik.android.ui.quests.QuestsScreen
+import pl.hejtownik.android.ui.quests.GivePiorunyScreen
 import pl.hejtownik.android.nav.TinderPage
 import pl.hejtownik.android.nav.VideoFeedPage
 import pl.hejtownik.android.tinder.TinderGate
@@ -519,6 +523,20 @@ fun MainScreen(
                             }
                             entry<TinderMyWordsPage>(metadata = ::motionMetadata) {
                                 TinderMyWordsScreen(onBack = { backStack.removeLastOrNull() })
+                            }
+                            entry<QuestsPage>(metadata = ::motionMetadata) {
+                                QuestsScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenGive = { pushing { MainBackStack.openGivePioruny(backStack) } },
+                                    onRequireLogin = onShowLogin,
+                                )
+                            }
+                            entry<GivePiorunyPage>(metadata = ::motionMetadata) {
+                                GivePiorunyScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    navigation = navigation,
+                                    onRequireLogin = onShowLogin,
+                                )
                             }
                             entry<ChristmasGiftPage>(metadata = ::motionMetadata) {
                                 ChristmasGiftScreen(

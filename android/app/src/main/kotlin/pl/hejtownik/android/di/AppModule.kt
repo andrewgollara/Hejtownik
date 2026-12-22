@@ -68,6 +68,14 @@ import pl.hejtownik.android.messages.notify.NotificationChannels
 import pl.hejtownik.android.messages.notify.NotificationSystem
 import pl.hejtownik.android.messages.notify.NotifyStrings
 import pl.hejtownik.android.messages.notify.PendingIntents
+import pl.hejtownik.android.messages.notify.QuestNotificationAdapter
+import pl.hejtownik.android.quests.reminder.DataStoreQuestReminderStore
+import pl.hejtownik.android.quests.reminder.QuestNotifier
+import pl.hejtownik.android.quests.reminder.QuestReminderCoordinator
+import pl.hejtownik.android.quests.reminder.QuestReminderRunner
+import pl.hejtownik.android.quests.reminder.QuestReminderScheduler
+import pl.hejtownik.android.quests.reminder.QuestReminderStore
+import pl.hejtownik.android.quests.reminder.WorkManagerQuestReminderScheduler
 import pl.hejtownik.android.messages.notify.ResourceNotifyStrings
 import pl.hejtownik.android.messages.notify.SystemSettingsLinks
 import pl.hejtownik.android.nav.ShellRequests
@@ -221,6 +229,12 @@ val appModule: Module = module {
         moderationRepository(get()) { viewerStore.moderatorLevel.value }
     }
     viewModel { ChristmasGiftViewModel(repository = get()) }
+    viewModel { pl.hejtownik.android.quests.QuestsViewModel(repository = get(), sessionManager = get(), preferences = get()) }
+    viewModel {
+        pl.hejtownik.android.quests.GivePiorunyViewModel(
+            posts = get(), quests = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get(),
+        )
+    }
     single { ChristmasGiftAvailability(repository = get()) }
 
 
@@ -448,6 +462,34 @@ val appModule: Module = module {
         )
     }
     single<PollSession> { SessionPollSession(get()) }
+
+
+    single<QuestReminderStore> { DataStoreQuestReminderStore.open(androidContext()) }
+    single<QuestNotifier> { QuestNotificationAdapter(androidContext(), get(), get()) }
+    single {
+        QuestReminderRunner(
+            session = get(),
+            quests = get(),
+            store = get(),
+            enabled = { get<LocalSettingsStore>().settings.value.elite.questRemindersActive },
+            quietHours = { get<LocalSettingsStore>().settings.value.messaging.quietHours },
+            notificationsAllowed = { SystemNotificationPermission(androidContext()).allowed() },
+            isForeground = { get<ForegroundState>().isForeground },
+            notifier = get(),
+        )
+    }
+    single<QuestReminderScheduler> { WorkManagerQuestReminderScheduler(androidContext()) }
+    single {
+        QuestReminderCoordinator(
+            sessions = get<SessionManager>().state,
+            wanted = get<LocalSettingsStore>().settings.map { it.elite.questRemindersActive }.distinctUntilChanged(),
+            store = get(),
+            scheduler = get(),
+            notifier = get(),
+            permission = SystemNotificationPermission(androidContext()),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
     single {
         MessagePollRunner(
             session = get(),

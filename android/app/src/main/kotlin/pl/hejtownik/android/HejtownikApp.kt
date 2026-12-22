@@ -13,6 +13,7 @@ import pl.hejtownik.android.di.debugModules
 import pl.hejtownik.android.di.hejtownikModules
 import pl.hejtownik.android.messages.ForegroundState
 import pl.hejtownik.android.messages.MessagingCoordinator
+import pl.hejtownik.android.quests.reminder.QuestReminderCoordinator
 import pl.hejtownik.android.messages.notify.NotificationChannels
 import pl.hejtownik.android.image.HttpsOnlyImageInterceptor
 import pl.hejtownik.android.image.liveAnimationInputs
@@ -40,6 +41,7 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
         registerActivityLifecycleCallbacks(koin.get<ForegroundState>())
         koin.get<NotificationChannels>().ensure()
         koin.get<MessagingCoordinator>().start()
+        koin.get<QuestReminderCoordinator>().start()
         koin.get<TinderForgetter>().start()
         koin.get<TinderStartupCheck>().start()
         koin.get<TinderGate>().start()

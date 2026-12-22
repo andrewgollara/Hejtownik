@@ -66,7 +66,7 @@ class SettingsNotesAuditTest {
 
         "Hasło nie jest zapisane",
 
-        "Teksty pamiątkowe", "Biblioteka lore", "Zablokuj opcje elitarne",
+        "Teksty pamiątkowe", "Biblioteka lore", "Przypomnienia o wyzwaniach", "Zablokuj opcje elitarne",
 
         "Włącz Hejto Tinder",
     )

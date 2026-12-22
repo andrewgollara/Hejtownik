@@ -18,8 +18,8 @@ data class ContentPreferences(
     val showRanksInComments: Boolean = true,
     val postType: DefaultPostType = DefaultPostType.All,
     val defaultSort: DefaultSort? = null,
-
     val showSimilarPosts: Boolean = true,
+    val questsOff: Boolean = false,
 ) {
 
     fun shape(query: FeedQuery, view: FeedView): FeedQuery {
@@ -34,10 +34,9 @@ data class ContentPreferences(
             DefaultPostType.All, DefaultPostType.Unknown -> FeedTypeFilter.All
         }
 
-    internal fun affectingTheFeed(): ContentPreferences = copy(showRanksInComments = true, defaultSort = null, blurNsfw = true, showSimilarPosts = true)
+    internal fun affectingTheFeed(): ContentPreferences = copy(showRanksInComments = true, defaultSort = null, blurNsfw = true, showSimilarPosts = true, questsOff = false)
 
     companion object {
-
         val Loading = ContentPreferences(settled = false)
 
         fun of(settings: AccountSettings?): ContentPreferences =
@@ -53,6 +52,7 @@ data class ContentPreferences(
                     postType = if (settings.sent("default_post_type")) settings.defaultPostType else DefaultPostType.All,
                     defaultSort = settings.defaultSort.takeIf { settings.sent("default_sort") },
                     showSimilarPosts = settings.showSimilarPosts || !settings.sent(AccountFlag.ShowSimilarPosts.wire),
+                    questsOff = settings.questsTurnedOff,
                 )
             }
     }
@@ -62,7 +62,6 @@ interface ContentPreferencesSource {
     val preferences: StateFlow<ContentPreferences>
 
     companion object {
-
         val None: ContentPreferencesSource = object : ContentPreferencesSource {
             override val preferences: StateFlow<ContentPreferences> = MutableStateFlow(ContentPreferences()).asStateFlow()
         }

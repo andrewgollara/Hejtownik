@@ -9,7 +9,6 @@ import pl.hejtownik.android.feed.FeedView
 
 @Immutable
 sealed interface DrawerTarget {
-
     data class FeedViewOf(val view: FeedView, val typeFilter: FeedTypeFilter? = null) : DrawerTarget
 
     data object Search : DrawerTarget
@@ -17,6 +16,8 @@ sealed interface DrawerTarget {
     data object Videos : DrawerTarget
 
     data object Tinder : DrawerTarget
+
+    data object Quests : DrawerTarget
 
     data object UsersDirectory : DrawerTarget
 
@@ -38,20 +39,18 @@ sealed interface DrawerTarget {
 }
 
 sealed interface TypeRequest {
-
     data object UseAccountDefault : TypeRequest
 
     data class Pick(val filter: FeedTypeFilter) : TypeRequest
 }
 
 data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.UseAccountDefault) {
-
     val pickedType: FeedTypeFilter? get() = (type as? TypeRequest.Pick)?.filter
 }
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder, Quests }
 
 enum class DrawerBadge { Notifications, Messages }
 
@@ -81,6 +80,7 @@ val drawerSections: List<DrawerSection> = listOf(
             DrawerEntry(DrawerTarget.Profile, R.string.title_profile, DrawerIcon.Person),
             DrawerEntry(DrawerTarget.Messages, R.string.title_messages, DrawerIcon.Messages, badge = DrawerBadge.Messages),
             DrawerEntry(DrawerTarget.Notifications, R.string.title_notifications, DrawerIcon.Notifications, badge = DrawerBadge.Notifications),
+            DrawerEntry(DrawerTarget.Quests, R.string.drawer_quests, DrawerIcon.Quests),
             DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Saved), R.string.feed_view_saved, DrawerIcon.Saved),
             DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Followed), R.string.feed_view_followed, DrawerIcon.Followed),
         ),
@@ -144,6 +144,10 @@ object MainDrawer {
         }
         DrawerTarget.Tinder -> {
             MainBackStack.openTinder(backStack)
+            null
+        }
+        DrawerTarget.Quests -> {
+            MainBackStack.openQuests(backStack)
             null
         }
         DrawerTarget.UsersDirectory -> {

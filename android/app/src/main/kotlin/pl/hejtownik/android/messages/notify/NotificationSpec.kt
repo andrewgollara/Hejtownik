@@ -4,7 +4,6 @@ import pl.hejtownik.android.messages.MessageCandidate
 import pl.hejtownik.android.settings.MessageTextMode
 
 interface NotifyStrings {
-
     val newMessage: String
 
     val newMessages: String
@@ -45,12 +44,9 @@ object NotificationPrivacy {
 }
 
 class BubbleSpec(
-
     val intent: PendingIntentSpec,
     val shortcutId: String,
-
     val autoExpand: Boolean = false,
-
     val suppressNotification: Boolean = false,
     val desiredHeightDp: Int = BUBBLE_HEIGHT_DP,
 )
@@ -59,13 +55,11 @@ const val BUBBLE_HEIGHT_DP = 600
 
 class BubbleContext(val sdk: Int, val bubblesEnabled: Boolean) {
     companion object {
-
         val Off = BubbleContext(0, false)
     }
 }
 
 object BubblePolicy {
-
     const val MIN_SDK = 30
 
     fun available(sdk: Int): Boolean = sdk >= MIN_SDK
@@ -77,9 +71,14 @@ object NotificationIds {
     const val CHANNEL_MESSAGES = "messages"
     const val CHANNEL_REPLIES = "replies"
 
+    const val CHANNEL_QUESTS = "quests"
+
     const val MESSAGE_ID = 54_001
     const val SUMMARY_ID = 54_002
     const val REPLIES_ID = 54_003
+
+    const val QUEST_OFFER_ID = 130_001
+    const val QUEST_ENDING_ID = 130_002
     const val GROUP_MESSAGES = "pl.hejtownik.app.messages"
 }
 
@@ -105,14 +104,11 @@ class MessageNotificationSpec(
     val lineText: String,
     val whenMillis: Long?,
     val visibility: NotificationVisibility,
-
     val publicText: String?,
     val group: String,
     val contentIntent: PendingIntentSpec,
     val onlyAlertOnce: Boolean,
-
     val actions: List<NotificationActionSpec>,
-
     val shortcut: ShortcutSpec?,
     val bubble: BubbleSpec?,
 ) {

@@ -18,6 +18,7 @@ class PendingIntents(private val context: Context) {
         return when (spec.kind) {
             PendingIntentKind.OpenConversation -> conversation(spec)
             PendingIntentKind.OpenReplies -> main(spec)
+            PendingIntentKind.OpenApp -> app(spec)
             PendingIntentKind.OpenTarget -> target(spec)
             PendingIntentKind.Reply -> reply(spec)
             PendingIntentKind.MarkRead -> markRead(spec)
@@ -55,6 +56,14 @@ class PendingIntents(private val context: Context) {
             .setAction(spec.action)
             .setData(identity(spec))
             .putExtra(PendingIntentSpec.EXTRA_OPEN, PendingIntentSpec.OPEN_NOTIFICATIONS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(context, REQUEST_CODE, intent, FLAGS)
+    }
+
+    private fun app(spec: PendingIntentSpec): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction(spec.action)
+            .setData(identity(spec))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(context, REQUEST_CODE, intent, FLAGS)
     }
@@ -99,11 +108,12 @@ class PendingIntents(private val context: Context) {
     }
 
     private companion object {
-
         const val REQUEST_CODE = 0
         const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
+
         const val MUTABLE_REPLY_FLAGS = PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+
 
         const val MUTABLE_BUBBLE_FLAGS = PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }

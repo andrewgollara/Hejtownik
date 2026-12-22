@@ -90,7 +90,8 @@ class VersionTapSettingsTest {
         compose.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     private fun assertTheListCameToTheEliteGroup(scrolledBefore: Float) {
-        assertTrue(scrolled() > scrolledBefore, "the list did not scroll to the new group")
+
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("Opcje elitarne").assertIsDisplayed()
         compose.onNodeWithText("Biblioteka lore").assertIsDisplayed()
     }

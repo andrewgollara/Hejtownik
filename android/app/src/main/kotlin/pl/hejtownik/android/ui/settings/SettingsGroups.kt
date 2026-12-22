@@ -372,6 +372,14 @@ private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
             trailing = { HejtoSettingsChevron() },
             icon = HejtoIcons.MenuBook,
         )
+
+        HejtoSwitchRow(
+            label = stringResource(R.string.settings_elite_quest_reminders),
+            checked = scope.state.local.elite.questReminders,
+            onCheckedChange = scope.actions.onQuestReminders,
+            infoNote = stringResource(R.string.settings_elite_quest_reminders_note),
+            icon = HejtoIcons.Flame,
+        )
         HejtoSettingsRow(
             title = stringResource(R.string.settings_elite_lock),
             infoNote = stringResource(R.string.settings_elite_lock_note),

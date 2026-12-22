@@ -1,0 +1,43 @@
+{
+  "page": 1,
+  "limit": 20,
+  "pages": 1,
+  "total": 4,
+  "_embedded": {
+    "items": [
+      {
+        "uuid": "11111111-0000-4000-8000-000000000001",
+        "status": "active",
+        "progress": 12,
+        "created_at": "2026-12-20T10:00:00+01:00",
+        "expired_at": "2026-12-21T10:00:00+01:00",
+        "quest": {"name": "Rozdaj 30 piorunów", "description": "Rozdaj 30 piorunów postom lub komentarzom.", "threshold": 30, "scores": 30}
+      },
+      {
+        "uuid": "11111111-0000-4000-8000-000000000002",
+        "status": "completed",
+        "progress": 50,
+        "created_at": "2026-12-19T08:00:00+01:00",
+        "expired_at": "2026-12-20T08:00:00+01:00",
+        "completed_at": "2026-12-19T12:30:00+01:00",
+        "rewarded_at": "2026-12-19T12:30:05+01:00",
+        "quest": {"name": "Zdobądź 50 piorunów", "description": "Zdobądź 50 piorunów.", "threshold": 50, "scores": 100}
+      },
+      {
+        "uuid": "11111111-0000-4000-8000-000000000003",
+        "status": "expired",
+        "progress": 3,
+        "created_at": "2026-12-17T08:00:00+01:00",
+        "expired_at": "2026-12-18T08:00:00+01:00",
+        "quest": {"name": "Zapiorunuj 50 komentarzy", "description": "Zapiorunuj 50 komentarzy.", "threshold": 50, "scores": 50}
+      },
+      {
+        "uuid": "11111111-0000-4000-8000-000000000004",
+        "status": "archived-by-the-future",
+        "progress": null,
+        "created_at": "not a date",
+        "quest": []
+      }
+    ]
+  }
+}

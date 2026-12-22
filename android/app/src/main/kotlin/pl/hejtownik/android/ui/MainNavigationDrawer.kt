@@ -244,4 +244,5 @@ private fun DrawerIcon.vector(): ImageVector = when (this) {
     DrawerIcon.Reports -> HejtoIcons.Info
     DrawerIcon.Gift -> HejtoIcons.Info
     DrawerIcon.Tinder -> HejtoIcons.Star
+    DrawerIcon.Quests -> HejtoIcons.Flame
 }

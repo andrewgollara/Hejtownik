@@ -1,6 +1,7 @@
 package pl.hejtownik.android.ui.settings
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -56,6 +57,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
+import pl.hejtownik.android.quests.reminder.QuestReminderCoordinator
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
 import pl.hejtownik.android.community.CommunityPick
@@ -122,10 +124,14 @@ fun SettingsScreen(
     val links = koinInject<SystemSettingsLinks>()
 
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { messagingViewModel.onSystemChanged() }
+    val questCoordinator = koinInject<QuestReminderCoordinator>()
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        messagingViewModel.onSystemChanged()
+        questCoordinator.recheck()
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, messagingViewModel) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) messagingViewModel.onSystemChanged() }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) { messagingViewModel.onSystemChanged(); questCoordinator.recheck() } }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -184,6 +190,10 @@ fun SettingsScreen(
                 onLogout = onLogout,
                 onForgetPassword = viewModel::forgetPassword,
                 onLockElite = viewModel::lockElite,
+                onQuestReminders = { on ->
+                    viewModel.setQuestReminders(on)
+                    if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
                 onTinderEnable = viewModel::enableTinder,
                 onTinderDisable = viewModel::disableTinder,
                 onTinderDeleteData = viewModel::deleteTinderData,
@@ -240,6 +250,7 @@ class SettingsActions(
     val onLogout: () -> Unit = {},
     val onForgetPassword: () -> Unit = {},
     val onLockElite: () -> Unit = {},
+    val onQuestReminders: (Boolean) -> Unit = {},
     val onTinderEnable: () -> Unit = {},
     val onTinderDisable: () -> Unit = {},
     val onTinderDeleteData: () -> Unit = {},

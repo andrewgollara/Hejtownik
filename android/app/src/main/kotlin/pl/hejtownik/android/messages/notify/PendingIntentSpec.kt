@@ -5,13 +5,10 @@ import pl.hejtownik.android.nav.cleanUsernameOrNull
 
 class PendingIntentSpec private constructor(
     val kind: PendingIntentKind,
-
     val conversation: String?,
-
     val openWord: String? = null,
     val openName: String? = null,
 ) {
-
     val target: PendingIntentTarget get() = kind.target
 
     val action: String get() = kind.action
@@ -68,6 +65,8 @@ class PendingIntentSpec private constructor(
 
         fun shortcut(uuid: String): PendingIntentSpec? = forConversation(PendingIntentKind.Shortcut, uuid)
 
+        fun openApp(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenApp, null)
+
         fun openReplies(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenReplies, null)
 
         fun openPost(slug: String): PendingIntentSpec? =
@@ -106,6 +105,7 @@ enum class PendingIntentKind(val action: String, val target: PendingIntentTarget
     OpenConversation("pl.hejtownik.app.internal.OPEN_CONVERSATION", PendingIntentTarget.ConversationActivity, mutable = false),
     OpenReplies("pl.hejtownik.app.internal.OPEN_REPLIES", PendingIntentTarget.MainActivity, mutable = false),
     Reply("pl.hejtownik.app.internal.REPLY", PendingIntentTarget.ReplyReceiver, mutable = true),
+    OpenApp("pl.hejtownik.app.internal.OPEN_APP", PendingIntentTarget.MainActivity, mutable = false),
     OpenTarget("pl.hejtownik.app.internal.OPEN_TARGET", PendingIntentTarget.TargetActivity, mutable = false),
     MarkRead("pl.hejtownik.app.internal.MARK_READ", PendingIntentTarget.MarkReadReceiver, mutable = false),
     Bubble("pl.hejtownik.app.internal.BUBBLE", PendingIntentTarget.ConversationActivity, mutable = true),

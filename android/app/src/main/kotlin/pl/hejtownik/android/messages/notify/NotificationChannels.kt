@@ -20,6 +20,10 @@ class NotificationChannels(context: Context) {
                     .setName(appContext.getString(R.string.notify_channel_replies_name))
                     .setDescription(appContext.getString(R.string.notify_channel_replies_description))
                     .build(),
+                NotificationChannelCompat.Builder(NotificationIds.CHANNEL_QUESTS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName(appContext.getString(R.string.notify_channel_quests_name))
+                    .setDescription(appContext.getString(R.string.notify_channel_quests_description))
+                    .build(),
             ),
         )
     }
