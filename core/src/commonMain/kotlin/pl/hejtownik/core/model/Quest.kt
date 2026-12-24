@@ -74,7 +74,11 @@ internal object QuestNumber : KSerializer<Int> {
     override fun deserialize(decoder: Decoder): Int {
         if (decoder !is JsonDecoder) return decoder.decodeInt()
         val primitive = decoder.decodeJsonElement() as? JsonPrimitive ?: return 0
-        return if (primitive is JsonNull || primitive.isString) 0 else primitive.intOrNull ?: 0
+        if (primitive is JsonNull) return 0
+        primitive.intOrNull?.let { return it.coerceAtLeast(0) }
+        val number = primitive.content.trim().toDoubleOrNull() ?: return 0
+        val whole = number.isFinite() && number % 1.0 == 0.0 && number in 0.0..Int.MAX_VALUE.toDouble()
+        return if (whole) number.toInt() else 0
     }
 
     override fun serialize(encoder: Encoder, value: Int) = encoder.encodeInt(value)

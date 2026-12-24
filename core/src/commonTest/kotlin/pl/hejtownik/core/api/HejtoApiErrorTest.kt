@@ -67,6 +67,27 @@ class HejtoApiErrorTest {
         assertNull(resultFor(HttpStatusCode.BadRequest, """{"message":"Zły"}""").detail, "a validation error quotes the body itself")
     }
 
+    private suspend fun explainedResultFor(status: HttpStatusCode, body: String): ApiResult.Err {
+        val h = apiOver { respond(body, status, jsonHeaders) }
+        return assertIs<ApiResult.Err>(h.api.callNoContent(io.ktor.http.HttpMethod.Post, "/x", authMode = AuthMode.None, explainRefusals = true))
+    }
+
+    @Test
+    fun aConflictOrRateLimitKeepsTheServersWordsOnlyForACallThatAsks() = runTest {
+        val conflict = explainedResultFor(HttpStatusCode.Conflict, """{"message":"Za wcześnie"}""")
+        assertEquals(ApiError.Conflict, conflict.error)
+        assertEquals("Za wcześnie", conflict.detail)
+        val limited = explainedResultFor(HttpStatusCode.TooManyRequests, """{"detail":"Zwolnij"}""")
+        assertIs<ApiError.RateLimited>(limited.error)
+        assertEquals("Zwolnij", limited.detail)
+        assertNull(explainedResultFor(HttpStatusCode.Conflict, "<html>x</html>").detail)
+        assertNull(explainedResultFor(HttpStatusCode.Conflict, "").detail)
+        assertEquals(200, explainedResultFor(HttpStatusCode.Conflict, """{"message":"${"x".repeat(900)}"}""").detail?.length)
+
+        assertNull(resultFor(HttpStatusCode.Conflict, """{"message":"Za wcześnie"}""").detail)
+        assertNull(resultFor(HttpStatusCode.TooManyRequests, """{"detail":"Zwolnij"}""").detail)
+    }
+
     @Test
     fun anUnexpectedRedirectIsAServerErrorAndIsNeverFollowed() = runTest {
         val h = apiOver { respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://evil.example/steal")) }

@@ -7,10 +7,12 @@ import pl.hejtownik.core.api.HejtoApi
 import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.model.UserQuest
 
-interface QuestRepository {
-    suspend fun list(page: Int = 1, pageSize: Int = 20, refreshOn401: Boolean = true): ApiResult<Page<UserQuest>>
-
+interface QuestRepository : QuestReader {
     suspend fun start(): ApiResult<Unit>
+}
+
+interface QuestReader {
+    suspend fun list(page: Int = 1, pageSize: Int = 20, refreshOn401: Boolean = true): ApiResult<Page<UserQuest>>
 }
 
 internal class HejtoQuestRepository(private val api: HejtoApi) : QuestRepository {
@@ -25,7 +27,7 @@ internal class HejtoQuestRepository(private val api: HejtoApi) : QuestRepository
         return api.getPage(PATH, query, UserQuest.serializer(), AuthMode.Required, refreshOn401)
     }
 
-    override suspend fun start(): ApiResult<Unit> = api.callNoContent(HttpMethod.Post, PATH, authMode = AuthMode.Required)
+    override suspend fun start(): ApiResult<Unit> = api.callNoContent(HttpMethod.Post, PATH, authMode = AuthMode.Required, explainRefusals = true)
 
     private companion object {
         const val PATH = "/account/quests"

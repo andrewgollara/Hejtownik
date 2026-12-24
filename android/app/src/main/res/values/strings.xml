@@ -1589,7 +1589,9 @@
     <string name="quests_problem_not_available">Hejto nie zna wyzwań dla tego konta.</string>
     <string name="quests_problem_not_now">Nie można teraz rozpocząć nowego wyzwania: poprzednie jest jeszcze aktywne albo jest za wcześnie na kolejne. Odśwież i spróbuj później.</string>
     <string name="quests_problem_too_many">Hejto prosi o chwilę przerwy. Spróbuj za moment.</string>
-    <string name="quests_problem_refused">Hejto odpowiedziało: %1$s</string>
+    <string name="quests_problem_refused">Hejto odrzuciło to żądanie.</string>
+    <string name="quests_server_says">Hejto odpowiada: %1$s</string>
+    <string name="quests_refresh">Odśwież</string>
     <string name="quests_problem_server">Serwer Hejto ma teraz kłopoty. Spróbuj później.</string>
     <string name="quests_problem_offline">Brak połączenia z internetem.</string>
     <string name="quests_problem_unexpected">Nie udało się odczytać odpowiedzi Hejto.</string>

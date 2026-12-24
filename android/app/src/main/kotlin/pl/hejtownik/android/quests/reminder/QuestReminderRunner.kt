@@ -7,7 +7,7 @@ import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.repo.QuestOffer
 import pl.hejtownik.core.repo.QuestPlan
-import pl.hejtownik.core.repo.QuestRepository
+import pl.hejtownik.core.repo.QuestReader
 import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -48,7 +48,7 @@ interface QuestNotifier {
 
 class QuestReminderRunner(
     private val session: PollSession,
-    private val quests: QuestRepository,
+    private val quests: QuestReader,
     private val store: QuestReminderStore,
     private val enabled: () -> Boolean,
     private val quietHours: () -> QuietHoursSetting,

@@ -179,6 +179,43 @@ class QuestsViewModelTest {
     }
 
     @Test
+    fun theServersOwnWordsOfARefusedStartReachTheNotice() = runTest(dispatcher) {
+        val repo = FakeQuestRepository(listOf(expired)).apply { startResult = ApiResult.Err(ApiError.Conflict, "Masz już aktywne wyzwanie.") }
+        val vm = viewModel(repo, loggedInSession(dispatcher))
+        advanceUntilIdle()
+        vm.askToStart()
+        vm.confirmStart()
+        advanceUntilIdle()
+        assertEquals(QuestNotice.StartFailed(QuestProblem.NotNow("Masz już aktywne wyzwanie.")), vm.current.notice)
+    }
+
+    @Test
+    fun theWordsOfEveryOtherRefusalAreKeptToo() = runTest(dispatcher) {
+        val cases = mapOf(
+            ApiResult.Err(ApiError.Forbidden, "Wyzwania wyłączone") to QuestProblem.NotAllowed("Wyzwania wyłączone"),
+            ApiResult.Err(ApiError.RateLimited(null), "Zwolnij") to QuestProblem.TooManyRequests(null, "Zwolnij"),
+            ApiResult.Err(ApiError.Validation("Zły stan")) to QuestProblem.Refused("Zły stan"),
+        )
+        for ((answer, problem) in cases) {
+            val repo = FakeQuestRepository(listOf(expired)).apply { startResult = answer }
+            val vm = viewModel(repo, loggedInSession(dispatcher))
+            advanceUntilIdle()
+            vm.askToStart()
+            vm.confirmStart()
+            advanceUntilIdle()
+            assertEquals(QuestNotice.StartFailed(problem), vm.current.notice)
+        }
+    }
+
+    @Test
+    fun aFailedReadKeepsTheServersWordsAsTheProblem() = runTest(dispatcher) {
+        val repo = FakeQuestRepository().apply { listFailure = ApiError.Forbidden; listFailureDetail = "Brak dostępu do wyzwań" }
+        val vm = viewModel(repo, loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(QuestProblem.NotAllowed("Brak dostępu do wyzwań"), vm.current.problem)
+    }
+
+    @Test
     fun aFailedFirstReadShowsTheProblemAndRetryRecovers() = runTest(dispatcher) {
         val repo = FakeQuestRepository(listOf(userQuest())).apply { listFailure = ApiError.Server(503) }
         val vm = viewModel(repo, loggedInSession(dispatcher))

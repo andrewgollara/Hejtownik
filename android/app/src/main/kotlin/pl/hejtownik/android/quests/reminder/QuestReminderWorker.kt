@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ListenableWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.util.concurrent.TimeUnit
@@ -16,13 +18,28 @@ import kotlin.time.Duration
 
 class QuestReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params), KoinComponent {
 
-    override suspend fun doWork(): Result = when (val next = runCatching { get<QuestReminderRunner>().run(runAttemptCount) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else QuestReminderNext.After(QuestReminderRunner.MAX_GAP) }) {
+    override suspend fun doWork(): Result = runQuestReminderWork(runAttemptCount, { attempt -> get<QuestReminderRunner>().run(attempt) }) { get<QuestReminderScheduler>() }
+}
+
+internal suspend fun runQuestReminderWork(
+    attempt: Int,
+    step: suspend (Int) -> QuestReminderNext,
+    scheduler: () -> QuestReminderScheduler,
+): ListenableWorker.Result {
+    val next = try {
+        step(attempt)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        QuestReminderNext.After(QuestReminderRunner.MAX_GAP)
+    }
+    return when (next) {
         is QuestReminderNext.After -> {
-            get<QuestReminderScheduler>().scheduleNext(next.delay)
-            Result.success()
+            scheduler().scheduleNext(next.delay)
+            ListenableWorker.Result.success()
         }
-        QuestReminderNext.Retry -> Result.retry()
-        QuestReminderNext.Stop -> Result.success()
+        QuestReminderNext.Retry -> ListenableWorker.Result.retry()
+        QuestReminderNext.Stop -> ListenableWorker.Result.success()
     }
 }
 

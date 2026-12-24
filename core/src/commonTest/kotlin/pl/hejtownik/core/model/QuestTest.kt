@@ -43,10 +43,47 @@ class QuestTest {
     fun oddValuesNeverFailTheItem() {
         val q = decode("""{"status":"archived-by-the-future","progress":"7","created_at":"not a date","expired_at":5,"quest":[]}""")
         assertEquals(QuestStatus.Unknown, q.status)
-        assertEquals(0, q.progress, "a text where a number is due is zero, not a failure")
+        assertEquals(7, q.progress, "a number written as text is read")
         assertNull(q.createdAt)
         assertNull(q.expiredAt)
         assertEquals("", q.name, "PHP sends an empty object as []")
+    }
+
+    @Test
+    fun numbersAsTextAndDecimalsAreRead() {
+        val q = decode("""{"progress":" 12 ","quest":{"threshold":"30","scores":"50.0"}}""")
+        assertEquals(12, q.progress)
+        assertEquals(30, q.threshold)
+        assertEquals(50, q.points, "a whole decimal, even as text, is that number")
+        val d = decode("""{"progress":12.0,"quest":{"threshold":30.0,"scores":1.5e1}}""")
+        assertEquals(12, d.progress)
+        assertEquals(30, d.threshold)
+        assertEquals(15, d.points)
+    }
+
+    @Test
+    fun numbersThatAreNotWholeOrNotNumbersAreZero() {
+        val q = decode("""{"progress":"abc","quest":{"threshold":2.5,"scores":"NaN"}}""")
+        assertEquals(0, q.progress)
+        assertEquals(0, q.threshold, "a fraction is not a count")
+        assertEquals(0, q.points)
+        assertEquals(0, decode("""{"progress":"99999999999"}""").progress, "beyond Int is not a count either")
+        assertEquals(0, decode("""{"progress":true}""").progress)
+        assertEquals(0, decode("""{"progress":{"a":1}}""").progress)
+        assertEquals(0, decode("""{"progress":-1}""").progress, "a count is never negative")
+    }
+
+    @Test
+    fun unknownFieldsAtEveryLevelAreIgnored() {
+        val q = decode(
+            """{"uuid":"u1","status":"active","progress":3,"reward":{"xp":5},"tags":["a"],"future":null,
+            "quest":{"name":"N","description":"D","threshold":10,"scores":20,"type":"give_likes","icon":"x","meta":{"k":[1,2]}}}""",
+        )
+        assertEquals("u1", q.uuid)
+        assertEquals(3, q.progress)
+        assertEquals("N", q.name)
+        assertEquals(10, q.threshold)
+        assertEquals(20, q.points)
     }
 
     @Test

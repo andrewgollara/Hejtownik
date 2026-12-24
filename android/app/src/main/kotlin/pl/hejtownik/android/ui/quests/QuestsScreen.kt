@@ -56,6 +56,7 @@ import pl.hejtownik.core.model.UserQuest
 import pl.hejtownik.core.repo.QuestOffer
 import pl.hejtownik.core.repo.QuestPlan
 import pl.hejtownik.core.repo.QuestProblem
+import pl.hejtownik.core.repo.serverText
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoPullToRefresh
 import pl.hejtownik.designsystem.component.HejtoState
@@ -158,8 +159,8 @@ private fun QuestsFailed(problem: QuestProblem?, onRetry: () -> Unit) {
     HejtoState(
         kind = if (problem == QuestProblem.Offline) HejtoStateKind.Offline else HejtoStateKind.Waiting,
         title = stringResource(R.string.quests_error_title),
-        body = stringResource(problem.messageRes(), *problem.messageArgs()),
-        action = { HejtoStateAction(text = stringResource(R.string.feed_retry), onClick = onRetry) },
+        body = problem.fullText(),
+        action = { HejtoStateAction(text = stringResource(R.string.quests_refresh), onClick = onRetry) },
     )
 }
 
@@ -172,7 +173,7 @@ private fun QuestsList(state: QuestsUiState, actions: QuestsActions, zone: ZoneI
             verticalArrangement = Arrangement.spacedBy(HejtoSpacing.m),
         ) {
             state.notice?.let { notice ->
-                item(key = "notice") { NoticeText(notice) }
+                item(key = "notice") { NoticeText(notice, actions.onRefresh) }
             }
             if (state.questsOff) {
                 item(key = "off") { QuestsOffCard() }
@@ -202,20 +203,28 @@ private fun QuestsList(state: QuestsUiState, actions: QuestsActions, zone: ZoneI
 }
 
 @Composable
-private fun NoticeText(notice: QuestNotice) {
-    val text = when (notice) {
-        QuestNotice.Started -> stringResource(R.string.quests_notice_started)
-        is QuestNotice.StartFailed -> stringResource(R.string.quests_notice_start_failed, stringResource(notice.problem.messageRes(), *notice.problem.messageArgs()))
-        is QuestNotice.RefreshFailed -> stringResource(R.string.quests_notice_refresh_failed, stringResource(notice.problem.messageRes(), *notice.problem.messageArgs()))
+private fun NoticeText(notice: QuestNotice, onRefresh: () -> Unit) {
+    val (headline, problem) = when (notice) {
+        QuestNotice.Started -> stringResource(R.string.quests_notice_started) to null
+        is QuestNotice.StartFailed -> stringResource(R.string.quests_notice_start_failed, stringResource(notice.problem.messageRes())) to notice.problem
+        is QuestNotice.RefreshFailed -> stringResource(R.string.quests_notice_refresh_failed, stringResource(notice.problem.messageRes())) to notice.problem
     }
     val failed = notice !is QuestNotice.Started
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
         contentColor = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(text, Modifier.padding(HejtoSpacing.l), style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(HejtoSpacing.l), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
+            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(HejtoSpacing.xs)) {
+                Text(headline, style = MaterialTheme.typography.bodyMedium)
+                problem.serverLine()?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (notice is QuestNotice.RefreshFailed) {
+                TextButton(onClick = onRefresh, modifier = Modifier.heightIn(min = MinTouchTarget)) { Text(stringResource(R.string.quests_refresh)) }
+            }
+        }
     }
 }
 
@@ -342,7 +351,7 @@ private fun dayText(at: Instant, zone: ZoneId): String =
 fun QuestProblem?.messageRes(): Int = when (this) {
     null -> R.string.quests_problem_unexpected
     QuestProblem.SignedOut -> R.string.quests_problem_signed_out
-    QuestProblem.NotAllowed -> R.string.quests_problem_not_allowed
+    is QuestProblem.NotAllowed -> R.string.quests_problem_not_allowed
     QuestProblem.NotAvailable -> R.string.quests_problem_not_available
     is QuestProblem.NotNow -> R.string.quests_problem_not_now
     is QuestProblem.TooManyRequests -> R.string.quests_problem_too_many
@@ -352,4 +361,12 @@ fun QuestProblem?.messageRes(): Int = when (this) {
     QuestProblem.Unexpected -> R.string.quests_problem_unexpected
 }
 
-fun QuestProblem?.messageArgs(): Array<Any> = if (this is QuestProblem.Refused) arrayOf(detail) else emptyArray()
+@Composable
+fun QuestProblem?.fullText(): String {
+    val wording = stringResource(messageRes())
+    val said = serverLine() ?: return wording
+    return wording + "\n" + said
+}
+
+@Composable
+private fun QuestProblem?.serverLine(): String? = this?.serverText?.let { stringResource(R.string.quests_server_says, it) }

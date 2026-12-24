@@ -17,6 +17,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pl.hejtownik.android.ComposeTestRules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import pl.hejtownik.android.feed.FeedItem
+import pl.hejtownik.android.feed.FeedLoadState
+import pl.hejtownik.android.feed.PostListState
+import pl.hejtownik.android.feed.testPost
+import pl.hejtownik.android.quests.QuestNotice
+import pl.hejtownik.designsystem.component.HejtoPostCard
+import pl.hejtownik.designsystem.component.samplePosts
+import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.android.quests.GiveMode
 import pl.hejtownik.android.quests.GivePiorunyUiState
 import pl.hejtownik.android.quests.QuestNow
@@ -89,4 +102,40 @@ class QuestsScreenshotTest {
 
     @Test
     fun giveHeader() = capture("give-header") { GivePiorunyHeader(GivePiorunyUiState(loggedIn = true, mode = GiveMode.Hot, quest = running), onMode = {}) }
+
+    @Test
+    fun refreshFailedWithTheRetryInTheNotice() = capture("refresh-failed") {
+        QuestsContent(ready(running, finished).copy(notice = QuestNotice.RefreshFailed(QuestProblem.Offline)), QuestsActions(), zone = zone)
+    }
+
+    @Test
+    fun startRefusedWithTheServersWordsUnderOurs() = capture("start-refused") {
+        QuestsContent(
+            ready(finished.copy(createdAt = QuestNow - 30.hours, expiredAt = QuestNow - 6.hours)).copy(notice = QuestNotice.StartFailed(QuestProblem.NotNow("Masz już aktywne wyzwanie."))),
+            QuestsActions(),
+            zone = zone,
+        )
+    }
+
+    @Test
+    fun giveWithRows() = capture("give-rows") {
+        val items = listOf(
+            FeedItem("a", samplePosts[0].copy(liked = true, likeCount = 1000), testPost(slug = "a", authorName = "ola")),
+            FeedItem("b", samplePosts[1].copy(liked = false, likeCount = 5), testPost(slug = "b", authorName = "ola")),
+        )
+        val state = GivePiorunyUiState(
+            list = PostListState(items = items, loadState = FeedLoadState.Content, endReached = true),
+            loggedIn = true,
+            likedHere = setOf("a"),
+            quest = running,
+        )
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            GivePiorunyHeader(state, onMode = {})
+            Column(Modifier.padding(HejtoSpacing.screenMargin), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.cardGap)) {
+                for (item in state.shownList("kasia").items) {
+                    HejtoPostCard(post = item.card, onClick = {}, onLikeToggle = {}, onTagClick = {}, onLinkClick = {})
+                }
+            }
+        }
+    }
 }

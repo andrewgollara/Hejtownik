@@ -116,6 +116,7 @@ import pl.hejtownik.android.gift.ChristmasGiftAvailability
 import pl.hejtownik.android.gift.ChristmasGiftViewModel
 import pl.hejtownik.core.repo.ModerationRepository
 import pl.hejtownik.core.repo.PostRepository
+import pl.hejtownik.core.repo.QuestRepository
 import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.core.repo.moderationRepository
 import pl.hejtownik.android.root.RootViewModel
@@ -232,7 +233,7 @@ val appModule: Module = module {
     viewModel { pl.hejtownik.android.quests.QuestsViewModel(repository = get(), sessionManager = get(), preferences = get()) }
     viewModel {
         pl.hejtownik.android.quests.GivePiorunyViewModel(
-            posts = get(), quests = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get(),
+            posts = get(), quests = get<QuestRepository>(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get(),
         )
     }
     single { ChristmasGiftAvailability(repository = get()) }
@@ -469,7 +470,7 @@ val appModule: Module = module {
     single {
         QuestReminderRunner(
             session = get(),
-            quests = get(),
+            quests = get<QuestRepository>(),
             store = get(),
             enabled = { get<LocalSettingsStore>().settings.value.elite.questRemindersActive },
             quietHours = { get<LocalSettingsStore>().settings.value.messaging.quietHours },

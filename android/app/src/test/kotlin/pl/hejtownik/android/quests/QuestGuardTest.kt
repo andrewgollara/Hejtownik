@@ -124,4 +124,66 @@ class QuestGuardTest {
         assertTrue(settings.copy(unlocked = true, questReminders = true).questRemindersActive)
         assertFalse(settings.copy(unlocked = true).questRemindersActive)
     }
+
+
+
+    private fun appClasses(): List<Class<*>> {
+        val location = File(QuestsViewModel::class.java.protectionDomain.codeSource.location.toURI())
+        val loader = QuestsViewModel::class.java.classLoader
+        val names = if (location.isDirectory) {
+            location.walkTopDown().filter { it.isFile && it.extension == "class" }.map { it.relativeTo(location).invariantSeparatorsPath }.toList()
+        } else {
+            java.util.zip.ZipFile(location).use { zip -> zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.toList() }
+        }
+        return names.mapNotNull { entry ->
+            try {
+                Class.forName(entry.removeSuffix(".class").replace('/', '.'), false, loader)
+            } catch (_: Throwable) {
+                null
+            }
+        }
+    }
+
+    private fun Class<*>.holds(type: Class<*>): Boolean =
+        declaredConstructors.any { c -> c.parameterTypes.any(type::isAssignableFrom) } || declaredFields.any { type.isAssignableFrom(it.type) }
+
+    @Test
+    fun theReadOnlyTypeCannotStartAndOnlyTheFullRepositoryCan() {
+        fun Class<*>.own() = declaredMethods.filter { !it.isSynthetic && !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
+        assertEquals(setOf("list"), pl.hejtownik.core.repo.QuestReader::class.java.own())
+        assertEquals(setOf("start"), pl.hejtownik.core.repo.QuestRepository::class.java.own())
+        assertTrue(pl.hejtownik.core.repo.QuestReader::class.java.isAssignableFrom(pl.hejtownik.core.repo.QuestRepository::class.java))
+    }
+
+    @Test
+    fun onlyQuestsViewModelHoldsSomethingThatCanStartAQuest() {
+        val classes = appClasses()
+        assertTrue(classes.size > 500 && classes.any { it == QuestsViewModel::class.java }, "the scan reaches the app's classes (${classes.size})")
+        val holders = classes.filter { it.holds(pl.hejtownik.core.repo.QuestRepository::class.java) }.map { it.name.substringBefore('$') }.toSet()
+        assertEquals(setOf(QuestsViewModel::class.java.name), holders, "nothing but the Wyzwania screen's view model is handed the start call (the reminders and the give helper get a QuestReader)")
+    }
+
+    @Test
+    fun theReminderAndGiveClassesAreHandedOnlyTheReadingHalf() {
+        val read = pl.hejtownik.core.repo.QuestReader::class.java
+        for (type in listOf(pl.hejtownik.android.quests.reminder.QuestReminderRunner::class.java, GivePiorunyViewModel::class.java)) {
+            assertTrue(type.declaredConstructors.any { c -> c.parameterTypes.any { it == read } }, "${type.simpleName} reads the list through the read-only type")
+        }
+    }
+
+    @Test
+    fun noReminderClassHoldsAnInteractionLayerOrTheQuestsViewModel() {
+        val reminderClasses = appClasses().filter { it.name.startsWith("pl.hejtownik.android.quests.reminder.") || it.name.startsWith("pl.hejtownik.android.messages.notify.QuestNotificationAdapter") }
+        assertTrue(reminderClasses.size >= 8, "the scan reaches the reminder classes: ${reminderClasses.map { it.simpleName }}")
+        for (forbidden in listOf(pl.hejtownik.android.interact.PostInteractions::class.java, QuestsViewModel::class.java, pl.hejtownik.core.repo.PostRepository::class.java)) {
+            val offenders = reminderClasses.filter { it.holds(forbidden) }.map { it.name }
+            assertEquals(emptyList(), offenders, "no reminder class holds ${forbidden.simpleName}")
+        }
+    }
+
+    @Test
+    fun theGiveViewModelGivesALikeOnlyThroughTheSharedLayerAndNeverUnlikesOnItsOwn() {
+        val methods = GivePiorunyViewModel::class.java.declaredMethods.map { it.name }.toSet()
+        assertTrue(methods.none { "unlike" in it.lowercase() || "likeall" in it.lowercase() || "giveall" in it.lowercase() }, "no un-like, no like-all: $methods")
+    }
 }

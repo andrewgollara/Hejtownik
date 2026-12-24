@@ -4,6 +4,7 @@
     <string name="ds_tag_label">#%1$s</string>
     <string name="ds_like">Piorunuj</string>
     <string name="ds_unlike">Cofnij piorun</string>
+    <string name="ds_like_given">Dałeś piorun</string>
     <string name="ds_who_reacted">Kto piorunuje</string>
     <string name="ds_likes_one">%1$s polubienie</string>
     <string name="ds_likes_few">%1$s polubienia</string>

@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -104,7 +105,7 @@ internal fun HejtoCardActionRow(
             horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            LikePill(liked = post.liked, count = post.likeCount, onToggle = onLikeToggle, enabled = post.likesEnabled, haptics = likeHaptics, onShowReactions = onShowReactions)
+            LikePill(liked = post.liked, count = post.likeCount, onToggle = onLikeToggle, enabled = post.likesEnabled, haptics = likeHaptics, locked = post.likeLocked && post.liked, onShowReactions = onShowReactions)
             CommentPill(count = post.commentCount, onClick = onCommentsClick)
             if (post.hot) HotMarker()
         }
@@ -142,6 +143,7 @@ internal fun LikePill(
     haptics: Boolean = true,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onShowReactions: (() -> Unit)? = null,
+    locked: Boolean = false,
 ) {
     val feedback = LocalHapticFeedback.current
     val reducedMotion = LocalReducedMotion.current
@@ -171,7 +173,8 @@ internal fun LikePill(
         }
     }
 
-    val action = stringResource(if (liked) R.string.ds_unlike else R.string.ds_like)
+
+    val action = stringResource(if (locked) R.string.ds_like_given else if (liked) R.string.ds_unlike else R.string.ds_like)
     val countLabel = polishPluralString(count, R.string.ds_likes_one, R.string.ds_likes_few, R.string.ds_likes_many)
     val disabledReason = stringResource(R.string.ds_likes_disabled)
     val whoReacted = stringResource(R.string.ds_who_reacted)
@@ -204,14 +207,17 @@ internal fun LikePill(
                 contentDescription = action
                 stateDescription = state
                 toggleableState = ToggleableState(liked)
+                if (locked) disabled()
             }
+
 
             .combinedClickable(
                 enabled = enabled,
                 role = Role.Checkbox,
                 onLongClickLabel = if (showReactions != null) whoReacted else null,
                 onLongClick = showReactions,
-                onClick = {
+                onClick = onClick@{
+                    if (locked) return@onClick
                     val nowLiked = !liked
 
                     if (haptics) feedback.performHapticFeedback(if (nowLiked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -238,6 +244,11 @@ internal fun LikePill(
                         scaleY = scale.value
                     },
             )
+            if (locked) {
+
+                Spacer(Modifier.size(HejtoSpacing.xs))
+                Text(text = action, style = MaterialTheme.typography.labelLarge, color = content, modifier = Modifier.clearAndSetSemantics { })
+            }
             if (showCounters) {
                 AnimatedContent(
                     targetState = count,

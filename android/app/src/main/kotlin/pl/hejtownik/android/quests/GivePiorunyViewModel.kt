@@ -29,7 +29,7 @@ import pl.hejtownik.core.repo.FeedSort
 import pl.hejtownik.core.repo.Period
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.QuestPlan
-import pl.hejtownik.core.repo.QuestRepository
+import pl.hejtownik.core.repo.QuestReader
 import java.time.ZoneId
 import kotlin.time.Clock
 
@@ -47,7 +47,7 @@ data class GivePiorunyUiState(
 
     fun shownList(ownName: String?): PostListState {
         if (loginRequired) return PostListState(loadState = FeedLoadState.Empty, endReached = true)
-        return list.withoutGiven(likedHere, ownName)
+        return list.withoutGiven(likedHere, ownName).withLocks(likedHere)
     }
 }
 
@@ -60,9 +60,15 @@ fun PostListState.withoutGiven(likedHere: Set<String>, ownName: String?): PostLi
     return copy(items = kept, loadState = if (kept.isEmpty() && endReached) FeedLoadState.Empty else loadState)
 }
 
+fun PostListState.withLocks(likedHere: Set<String>): PostListState {
+    if (likedHere.isEmpty() || loadState != FeedLoadState.Content) return this
+    val locked = items.map { item -> if (item.slug in likedHere && item.card.liked && !item.card.likeLocked) item.copy(card = item.card.copy(likeLocked = true)) else item }
+    return if (locked.indices.all { locked[it] === items[it] }) this else copy(items = locked)
+}
+
 class GivePiorunyViewModel(
     posts: PostRepository,
-    private val quests: QuestRepository,
+    private val quests: QuestReader,
     private val sessionManager: SessionManager,
     interactions: PostInteractions,
     strings: FeedStrings,
@@ -146,6 +152,9 @@ class GivePiorunyViewModel(
     fun toggleFollow(slug: String, wantsFollowed: Boolean, onRequireLogin: () -> Unit) = list.toggleFollow(slug, wantsFollowed, onRequireLogin)
 
     fun toggleLike(slug: String, wantsLiked: Boolean, onRequireLogin: () -> Unit) {
+        val here = slug in _state.value.likedHere
+        if (here && !wantsLiked) return
+        if (here && _state.value.list.items.any { it.slug == slug && it.card.liked }) return
         list.toggleLike(slug, wantsLiked, onRequireLogin)
         if (wantsLiked && sessionManager.state.value is SessionState.LoggedIn) {
             _state.update { it.copy(likedHere = it.likedHere + slug) }

@@ -16,6 +16,8 @@ import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.TestFeedStrings
 import pl.hejtownik.android.feed.testPost
 import pl.hejtownik.android.interact.InteractionHarness
+import pl.hejtownik.core.api.ApiError
+import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.repo.FeedSort
 import pl.hejtownik.core.repo.Period
@@ -92,6 +94,73 @@ class GivePiorunyViewModelTest {
         assertEquals(listOf("like:a"), posts.likeCalls)
         assertEquals(listOf("a", "b"), vm.slugs(), "the liked post stays, showing the piorun")
         assertTrue(vm.current.list.items.first { it.slug == "a" }.card.liked)
+    }
+
+    @Test
+    fun aSecondTapOnAPostLikedHereDoesNotTakeThePiorunBack() = runTest(dispatcher) {
+        val posts = FakePostRepository().apply { feedPages[1] = feed(testPost(slug = "a", authorName = "ola"), testPost(slug = "b", authorName = "ola")) }
+        val vm = viewModel(posts, FakeQuestRepository(), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = false) { error("a member is never sent to the login") }
+        advanceUntilIdle()
+        assertEquals(listOf("like:a"), posts.likeCalls, "no un-like: the button is locked, so is the call")
+        assertTrue(vm.current.list.items.first { it.slug == "a" }.card.liked)
+    }
+
+    @Test
+    fun aRepeatedLikeOfAPostLikedHereSendsNothingMore() = runTest(dispatcher) {
+        val posts = FakePostRepository().apply { feedPages[1] = feed(testPost(slug = "a", authorName = "ola")) }
+        val vm = viewModel(posts, FakeQuestRepository(), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = true) {}
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        assertEquals(listOf("like:a"), posts.likeCalls, "a double tap or a double delivery is one like")
+    }
+
+    @Test
+    fun aRowLikedHereIsLockedAndOneNotLikedIsNot() = runTest(dispatcher) {
+        val posts = FakePostRepository().apply { feedPages[1] = feed(testPost(slug = "a", authorName = "ola"), testPost(slug = "b", authorName = "ola")) }
+        val vm = viewModel(posts, FakeQuestRepository(), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        assertEquals(listOf(false, false), vm.current.shownList("kasia").items.map { it.card.likeLocked })
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        assertEquals(listOf(true, false), vm.current.shownList("kasia").items.map { it.card.likeLocked })
+    }
+
+    @Test
+    fun aLikeTheServerRefusedIsNotLockedAndCanBeTriedAgain() = runTest(dispatcher) {
+        val posts = FakePostRepository().apply {
+            feedPages[1] = feed(testPost(slug = "a", authorName = "ola"))
+            likeResult = ApiResult.Err(ApiError.Server(503))
+        }
+        val vm = viewModel(posts, FakeQuestRepository(), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        val row = vm.current.shownList("kasia").items.single()
+        assertEquals(false, row.card.liked, "the optimistic piorun was put back")
+        assertEquals(false, row.card.likeLocked, "a piorun that was not given cannot be locked")
+        assertEquals(listOf("a"), vm.slugs(), "the row stays where it was")
+        posts.likeResult = ApiResult.Ok(Unit)
+        vm.toggleLike("a", wantsLiked = true) {}
+        advanceUntilIdle()
+        assertEquals(listOf("like:a", "like:a"), posts.likeCalls, "the second try is allowed")
+        assertTrue(vm.current.shownList("kasia").items.single().card.likeLocked)
+    }
+
+    @Test
+    fun aGuestTapNeverLocksAnything() = runTest(dispatcher) {
+        val posts = FakePostRepository().apply { feedPages[1] = feed(testPost(slug = "a", authorName = "ola")) }
+        val vm = viewModel(posts, FakeQuestRepository(), guestSession(dispatcher))
+        advanceUntilIdle()
+        vm.toggleLike("a", wantsLiked = true) {}
+        assertEquals(emptySet(), vm.current.likedHere)
     }
 
     @Test

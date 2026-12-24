@@ -5,10 +5,8 @@ data class PostCardUi(
     val excerptMarkdown: String,
     val authorName: String,
     val authorAvatarUrl: String?,
-
     val authorSponsor: Boolean = false,
     val authorExSponsor: Boolean = false,
-
     val authorRank: String? = null,
     val authorRankColorRgb: Int? = null,
     val communityName: String?,
@@ -18,30 +16,19 @@ data class PostCardUi(
     val liked: Boolean,
     val commentCount: Int,
     val imageUrl: String? = null,
-
     val kind: PostCardKind = PostCardKind.Discussion,
-
     val price: PostPriceUi? = null,
-
     val linkHost: String? = null,
-
     val linkIsPreviewed: Boolean = false,
-
     val media: List<MediaUi> = emptyList(),
-
     val maskReason: String? = null,
-
     val moderationNote: String? = null,
-
     val deletedNotice: String? = null,
-
     val hot: Boolean = false,
-
     val likesEnabled: Boolean = true,
-
+    val likeLocked: Boolean = false,
     val favorited: Boolean = false,
     val followed: Boolean = false,
-
     val favoritesEnabled: Boolean = true,
 )
 

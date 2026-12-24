@@ -16,6 +16,8 @@ import kotlin.time.Instant
 
 internal class FakeQuestRepository(var items: List<UserQuest> = emptyList()) : QuestRepository {
     var listFailure: ApiError? = null
+
+    var listFailureDetail: String? = null
     var startResult: ApiResult<Unit> = ApiResult.Ok(Unit)
     var startGate: CompletableDeferred<Unit>? = null
     var lists = 0
@@ -23,7 +25,7 @@ internal class FakeQuestRepository(var items: List<UserQuest> = emptyList()) : Q
 
     override suspend fun list(page: Int, pageSize: Int, refreshOn401: Boolean): ApiResult<Page<UserQuest>> {
         lists++
-        listFailure?.let { return ApiResult.Err(it) }
+        listFailure?.let { return ApiResult.Err(it, listFailureDetail) }
         return ApiResult.Ok(Page(page = page, limit = pageSize, pages = 1, total = items.size, embedded = Embedded(items)))
     }
 

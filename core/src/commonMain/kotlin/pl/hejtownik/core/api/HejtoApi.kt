@@ -148,7 +148,8 @@ class HejtoApi(
         jsonBody: JsonElement? = null,
         authMode: AuthMode = AuthMode.Required,
         refreshOn401: Boolean = true,
-    ): ApiResult<Unit> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = false, refreshOn401 = refreshOn401)) {
+        explainRefusals: Boolean = false,
+    ): ApiResult<Unit> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = false, refreshOn401 = refreshOn401, explainRefusals = explainRefusals)) {
         is ApiResult.Err -> exchange
         is ApiResult.Ok -> ApiResult.Ok(Unit)
     }
@@ -194,6 +195,7 @@ class HejtoApi(
         upload: UploadPart? = null,
         refreshOn401: Boolean = true,
         detectChallenge: Boolean = false,
+        explainRefusals: Boolean = false,
     ): ApiResult<Reply> {
         val target = requestUrl(path, query)
         if (target == null) {
@@ -210,7 +212,7 @@ class HejtoApi(
         while (true) {
             val started = TimeSource.Monotonic.markNow()
             val reply = try {
-                roundTrip(method, target, jsonBody, token, readSuccessBody, upload)
+                roundTrip(method, target, jsonBody, token, readSuccessBody, upload, explainRefusals)
             } catch (e: CancellationException) {
 
                 currentCoroutineContext().ensureActive()
@@ -254,9 +256,10 @@ class HejtoApi(
             val retryAfter = RetryAfter.parse(reply.headers[HttpHeaders.RetryAfter], clock.now())
             if (status == HttpStatusCode.TooManyRequests) {
                 val wait = retryAfter ?: (rateLimitBaseDelay * (1 shl rateLimitRetries))
-                if (rateLimitRetries >= maxRateLimitRetries || wait > maxRateLimitWait) {
+
+                if (explainRefusals || rateLimitRetries >= maxRateLimitRetries || wait > maxRateLimitWait) {
                     logger.log("api: ${method.value} $logPath 429; not retrying (retries=$rateLimitRetries, wait=$wait)")
-                    return ApiResult.Err(ApiError.RateLimited(retryAfter))
+                    return ApiResult.Err(ApiError.RateLimited(retryAfter), explanationOf(status, reply.body?.let { ErrorBodyParser.parse(it, json) }, explainRefusals))
                 }
                 rateLimitRetries++
                 logger.log("api: ${method.value} $logPath 429; waiting $wait (retry $rateLimitRetries)")
@@ -270,12 +273,14 @@ class HejtoApi(
             }
             if (!status.isSuccess()) {
                 val body = reply.body?.let { ErrorBodyParser.parse(it, json) }
-                val explanation = if (status == HttpStatusCode.Forbidden || status.value in 500..599) (body?.detail ?: body?.title) else null
-                return ApiResult.Err(apiErrorFor(status.value, body, retryAfter), explanation)
+                return ApiResult.Err(apiErrorFor(status.value, body, retryAfter), explanationOf(status, body, explainRefusals))
             }
             return ApiResult.Ok(reply)
         }
     }
+
+    private fun explanationOf(status: HttpStatusCode, body: ErrorBody?, explainRefusals: Boolean): String? =
+        if (status == HttpStatusCode.Forbidden || (explainRefusals && status in EXPLAINED_STATUSES) || status.value in 500..599) (body?.detail ?: body?.title) else null
 
     private fun isChallenge(status: HttpStatusCode, body: String?): Boolean {
         if (!(status.isSuccess() || status == HttpStatusCode.Forbidden || status.value in 500..599)) return false
@@ -307,6 +312,7 @@ class HejtoApi(
         token: String?,
         readSuccessBody: Boolean,
         upload: UploadPart?,
+        explainRefusals: Boolean,
     ): Reply = client.prepareRequest {
         this.method = method
         url(target)
@@ -327,15 +333,15 @@ class HejtoApi(
                 socketTimeoutMillis = UPLOAD_TIMEOUT_MS
             }
         }
-    }.execute { response -> readReply(response, readSuccessBody) }
+    }.execute { response -> readReply(response, readSuccessBody, explainRefusals) }
 
-    private suspend fun readReply(response: HttpResponse, readSuccessBody: Boolean): Reply {
+    private suspend fun readReply(response: HttpResponse, readSuccessBody: Boolean, explainRefusals: Boolean): Reply {
         val status = response.status
         val wanted = if (status.isSuccess()) {
             readSuccessBody
         } else {
 
-            apiErrorFor(status.value, null, null) is ApiError.Validation || status == HttpStatusCode.Forbidden || status.value in 500..599
+            apiErrorFor(status.value, null, null) is ApiError.Validation || status == HttpStatusCode.Forbidden || (explainRefusals && status in EXPLAINED_STATUSES) || status.value in 500..599
         }
         var body: String? = null
         var tooLarge = false
@@ -378,6 +384,8 @@ class HejtoApi(
         const val HTTPS_PORT = 443
         const val MAX_BODY_BYTES = 1_048_576
         const val MAX_DETAIL = 200
+
+        val EXPLAINED_STATUSES = setOf(HttpStatusCode.Conflict, HttpStatusCode.TooManyRequests)
         const val MAX_HEADER_CHARS = 2_048
 
         const val UPLOAD_TIMEOUT_MS = 120_000L

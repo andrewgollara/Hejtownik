@@ -37,6 +37,7 @@ import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, qualifiers = "w411dp-h4000dp-xxhdpi")
@@ -99,6 +100,8 @@ class AccessibilityAuditTest {
         assertTrue(audited > 0, "$label at font scale $fontScale: no control was on screen, the audit would prove nothing")
     }
 
+
+
     @Test fun feedCardNormal() = auditScreen("feed card", 1f) { FeedCards() }
     @Test fun feedCardLargest() = auditScreen("feed card", 2f) { FeedCards() }
     @Test fun postScreenNormal() = auditScreen("post screen", 1f) { PostScreen() }
@@ -109,6 +112,50 @@ class AccessibilityAuditTest {
     @Test fun settingsLargest() = auditScreen("settings", 2f) { Settings() }
     @Test fun drawerNormal() = auditScreen("drawer", 1f) { Drawer() }
     @Test fun drawerLargest() = auditScreen("drawer", 2f) { Drawer() }
+
+
+
+
+    private val questZone = java.time.ZoneId.of("Europe/Warsaw")
+    private val questRunning = pl.hejtownik.android.quests.userQuest(
+        created = pl.hejtownik.android.quests.QuestNow - 5.hours, expires = pl.hejtownik.android.quests.QuestNow + 19.hours, progress = 12, threshold = 30,
+    )
+    private val questDone = pl.hejtownik.android.quests.userQuest(
+        uuid = "q0", status = pl.hejtownik.core.model.QuestStatus.Completed, created = pl.hejtownik.android.quests.QuestNow - 30.hours,
+        expires = pl.hejtownik.android.quests.QuestNow - 6.hours, progress = 30, threshold = 30, name = "Skomentuj 5 wpisów", points = 50,
+    )
+
+    private fun questsState(vararg quests: pl.hejtownik.core.model.UserQuest, notice: pl.hejtownik.android.quests.QuestNotice? = null) =
+        pl.hejtownik.android.quests.QuestsUiState(
+            now = pl.hejtownik.android.quests.QuestNow, loggedIn = true, load = pl.hejtownik.android.quests.QuestsLoad.Ready, quests = quests.toList(), notice = notice,
+        )
+
+    @Composable
+    private fun Quests(state: pl.hejtownik.android.quests.QuestsUiState) =
+        pl.hejtownik.android.ui.quests.QuestsContent(state, pl.hejtownik.android.ui.quests.QuestsActions(), zone = questZone)
+
+    @Test fun questsRunningNormal() = auditScreen("quests running", 1f) { Quests(questsState(questRunning, questDone)) }
+    @Test fun questsRunningLargest() = auditScreen("quests running", 2f) { Quests(questsState(questRunning, questDone)) }
+    @Test fun questsOfferNormal() = auditScreen("quests offer", 1f) { Quests(questsState(questDone)) }
+    @Test fun questsOfferLargest() = auditScreen("quests offer", 2f) { Quests(questsState(questDone)) }
+    @Test fun questsFailedNormal() = auditScreen("quests failed", 1f) {
+        Quests(pl.hejtownik.android.quests.QuestsUiState(now = pl.hejtownik.android.quests.QuestNow, loggedIn = true, load = pl.hejtownik.android.quests.QuestsLoad.Failed, problem = pl.hejtownik.core.repo.QuestProblem.Offline))
+    }
+    @Test fun questsFailedLargest() = auditScreen("quests failed", 2f) {
+        Quests(pl.hejtownik.android.quests.QuestsUiState(now = pl.hejtownik.android.quests.QuestNow, loggedIn = true, load = pl.hejtownik.android.quests.QuestsLoad.Failed, problem = pl.hejtownik.core.repo.QuestProblem.Offline))
+    }
+    @Test fun questsRefreshFailedNormal() = auditScreen("quests refresh failed", 1f) {
+        Quests(questsState(questRunning, notice = pl.hejtownik.android.quests.QuestNotice.RefreshFailed(pl.hejtownik.core.repo.QuestProblem.NotAllowed("Brak dostępu"))))
+    }
+    @Test fun questsRefreshFailedLargest() = auditScreen("quests refresh failed", 2f) {
+        Quests(questsState(questRunning, notice = pl.hejtownik.android.quests.QuestNotice.RefreshFailed(pl.hejtownik.core.repo.QuestProblem.NotAllowed("Brak dostępu"))))
+    }
+    @Test fun giveHeaderNormal() = auditScreen("give header", 1f) {
+        pl.hejtownik.android.ui.quests.GivePiorunyHeader(pl.hejtownik.android.quests.GivePiorunyUiState(loggedIn = true, quest = questRunning), onMode = {})
+    }
+    @Test fun giveHeaderLargest() = auditScreen("give header", 2f) {
+        pl.hejtownik.android.ui.quests.GivePiorunyHeader(pl.hejtownik.android.quests.GivePiorunyUiState(loggedIn = true, quest = questRunning), onMode = {})
+    }
 
     @Composable
     private fun BottomBar(fontScale: Float = 1f) {

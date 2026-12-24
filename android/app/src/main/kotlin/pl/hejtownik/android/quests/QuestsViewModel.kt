@@ -138,7 +138,7 @@ class QuestsViewModel(
                     it.copy(now = clock.now(), load = QuestsLoad.Ready, quests = result.value.items, problem = null, refreshing = false)
                 }
                 is ApiResult.Err -> {
-                    val problem = result.error.toQuestProblem()
+                    val problem = result.toQuestProblem()
                     _state.update {
                         if (it.load == QuestsLoad.Ready && problem != QuestProblem.SignedOut) {
                             it.copy(refreshing = false, notice = QuestNotice.RefreshFailed(problem))
@@ -178,7 +178,7 @@ class QuestsViewModel(
                     load(refreshing = true)
                 }
                 is ApiResult.Err -> {
-                    _state.update { it.copy(starting = false, notice = QuestNotice.StartFailed(result.error.toQuestProblem())) }
+                    _state.update { it.copy(starting = false, notice = QuestNotice.StartFailed(result.toQuestProblem())) }
 
                     load(refreshing = _state.value.load == QuestsLoad.Ready)
                 }
