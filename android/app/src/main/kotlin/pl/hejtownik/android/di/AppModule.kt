@@ -31,6 +31,34 @@ import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.interact.PostStateStore
 import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.image.createMediaSaveClient
+import pl.hejtownik.android.image.routedImageEngine
+import pl.hejtownik.android.automation.questAutomationModules
+import pl.hejtownik.android.route.HttpTunnelPortSource
+import pl.hejtownik.android.route.LazyWebViewGate
+import pl.hejtownik.android.route.RouteSettingsViewModel
+import pl.hejtownik.android.route.RouteWebViewGuard
+import pl.hejtownik.android.route.WebViewGate
+import pl.hejtownik.android.route.platformWebViewProxy
+import pl.hejtownik.android.route.RouteModeStore
+import pl.hejtownik.android.route.RouteSwitcher
+import pl.hejtownik.android.route.TorHeldNotice
+import pl.hejtownik.android.route.TorOffer
+import pl.hejtownik.android.route.RoutedPlayers
+import pl.hejtownik.android.route.createTorModuleManager
+import pl.hejtownik.android.route.RouteEngine
+import pl.hejtownik.android.route.defaultRouteEngines
+import pl.hejtownik.android.route.torKeptInBackground
+import pl.hejtownik.android.route.platformTorEngine
+import pl.hejtownik.android.route.torEngineFor
+import pl.hejtownik.android.route.torModuleManagerFor
+import pl.hejtownik.android.BuildConfig
+import pl.hejtownik.android.route.proxy.PrefsProxyEndpointStore
+import pl.hejtownik.android.route.proxy.ProxyRoute
+import pl.hejtownik.android.route.wg.WgConfigStore
+import pl.hejtownik.android.route.wg.WireGuardRoute
+import pl.hejtownik.android.route.wg.platformTunnelBackend
+import pl.hejtownik.core.route.RouteController
+import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.android.mediasave.KtorMediaFetcher
 import pl.hejtownik.android.mediasave.MediaSaveViewModel
 import pl.hejtownik.android.mediasave.MediaSaver
@@ -79,6 +107,7 @@ import pl.hejtownik.android.quests.reminder.WorkManagerQuestReminderScheduler
 import pl.hejtownik.android.messages.notify.ResourceNotifyStrings
 import pl.hejtownik.android.messages.notify.SystemSettingsLinks
 import pl.hejtownik.android.nav.ShellRequests
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import pl.hejtownik.android.messages.ConversationViewModel
@@ -137,6 +166,15 @@ import pl.hejtownik.android.tinder.ActiveOnlyWordCache
 import pl.hejtownik.android.tinder.DataStoreTinderStore
 import pl.hejtownik.android.tinder.DataStoreWordCache
 import pl.hejtownik.android.tinder.TinderForgetter
+import pl.hejtownik.android.stats.DataStoreStatsLimits
+import pl.hejtownik.android.stats.DataStoreStatsPairing
+import pl.hejtownik.android.stats.HejtoStatsGate
+import pl.hejtownik.android.stats.MyMonthFigures
+import pl.hejtownik.android.stats.StatsChallengesViewModel
+import pl.hejtownik.android.stats.StatsPairingStore
+import pl.hejtownik.android.stats.StatsRankingViewModel
+import pl.hejtownik.android.stats.StatsUserViewModel
+import pl.hejtownik.android.stats.tinderHoldOff
 import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.android.tinder.TinderMyWordsViewModel
 import pl.hejtownik.android.tinder.TinderStartupCheck
@@ -144,6 +182,9 @@ import pl.hejtownik.android.tinder.TinderStore
 import pl.hejtownik.android.tinder.TinderViewModel
 import pl.hejtownik.android.tinder.WordCacheStore
 import pl.hejtownik.core.repo.LimitsStore
+import pl.hejtownik.core.stats.HejtoStatsClient
+import pl.hejtownik.core.stats.HejtoStatsRepository
+import pl.hejtownik.core.stats.StatsLimitsStore
 import pl.hejtownik.core.repo.WordMatchRepository
 import pl.hejtownik.core.repo.WordMatchSession
 import pl.hejtownik.core.repo.wordMatchRepository
@@ -166,6 +207,7 @@ import pl.hejtownik.core.di.coreModule
 import pl.hejtownik.core.platform.defaultUserAgent
 
 internal const val APPLICATION_SCOPE = "applicationScope"
+internal const val TOR_ENGINE = "torEngine"
 
 val appModule: Module = module {
 
@@ -192,12 +234,73 @@ val appModule: Module = module {
 
     single {
         MediaSaver(
-            fetcher = KtorMediaFetcher { createMediaSaveClient(maxBytes = VIDEO_SAVE_MAX_BYTES) },
+            fetcher = KtorMediaFetcher {
+                val route = get<RoutePolicy>()
+                createMediaSaveClient(maxBytes = VIDEO_SAVE_MAX_BYTES, engine = routedImageEngine(route, VIDEO_SAVE_MAX_BYTES))
+            },
             gallery = MediaStoreGallery(androidContext()),
             io = Dispatchers.IO,
         )
     }
     viewModel { MediaSaveViewModel(get()) }
+
+    single { RoutedPlayers(route = get()) }
+
+
+    single { WgConfigStore(get<SecretStore>()) }
+    single {
+        WireGuardRoute(
+            backend = platformTunnelBackend(androidContext()),
+            store = get(),
+            scope = get(named(APPLICATION_SCOPE)),
+
+            foreground = get<ForegroundState>().foreground,
+        )
+    }
+
+    single { ProxyRoute(store = PrefsProxyEndpointStore.of(androidContext()), scope = get(named(APPLICATION_SCOPE))) }
+
+
+
+
+    single<RouteEngine>(named(TOR_ENGINE)) {
+        torEngineFor(TorOffer.offered) {
+            platformTorEngine(
+                context = androidContext(),
+                scope = get(named(APPLICATION_SCOPE)),
+                foreground = get<ForegroundState>().foreground,
+                keepInBackground = combine(get<SessionManager>().state, get<LocalSettingsStore>().settings) { session, settings ->
+                    torKeptInBackground(session is SessionState.LoggedIn, settings.messaging.anyKindOn, settings.elite.questRemindersActive)
+                }.distinctUntilChanged(),
+            )
+        }
+    }
+
+
+    single {
+        RouteSwitcher(
+            controller = get<RoutePolicy>() as? RouteController,
+            engines = defaultRouteEngines(wireGuard = get<WireGuardRoute>(), tor = get<RouteEngine>(named(TOR_ENGINE)), proxy = get<ProxyRoute>()),
+            scope = get(named(APPLICATION_SCOPE)),
+        )
+    }
+
+
+
+    single { torModuleManagerFor(TorOffer.offered) { createTorModuleManager(androidContext(), get(named(APPLICATION_SCOPE)), get()) } }
+    single { RouteModeStore.of(androidContext()).let { store -> TorHeldNotice(!TorOffer.offered && store.torHeldNoticePending()) { store.clearTorHeldNotice() } } }
+    viewModel {
+        RouteSettingsViewModel(
+            switcher = get(),
+            wireGuard = get<WireGuardRoute>(),
+            module = get(),
+            proxy = get<ProxyRoute>(),
+            offersTor = TorOffer.offered,
+            offersWireGuard = BuildConfig.ROUTE_WIREGUARD,
+            torHeldNotice = get(),
+            notificationsAllowed = { SystemNotificationPermission(androidContext()).allowed() },
+        )
+    }
     single {
         PostInteractions(
             posts = get(),
@@ -244,9 +347,19 @@ val appModule: Module = module {
         if (ModerationFeatures.writesEnabled) HejtoModerationWrites(get()) { viewerStore.moderatorLevel.value } else UnavailableModerationWrites
     }
 
+
+
+    single<WebViewGate> {
+        RouteWebViewGuard(
+            route = get(),
+            proxy = platformWebViewProxy(),
+            httpTunnelPort = { (get<RouteEngine>(named(TOR_ENGINE)) as? HttpTunnelPortSource)?.httpTunnelPort?.value },
+            scope = get(named(APPLICATION_SCOPE)),
+        )
+    }
     single<WebLoginDriver> {
         val scope = this
-        AndroidWebLoginDriver { scope.androidContext() }
+        AndroidWebLoginDriver(contextProvider = { scope.androidContext() }, gate = LazyWebViewGate(lazy { get<WebViewGate>() }))
     }
     single<ModerationEffectTexts> { ResourceModerationEffectTexts(androidContext()) }
     viewModel { ReportsViewModel(moderation = get(), viewer = get()) }
@@ -477,6 +590,7 @@ val appModule: Module = module {
             notificationsAllowed = { SystemNotificationPermission(androidContext()).allowed() },
             isForeground = { get<ForegroundState>().isForeground },
             notifier = get(),
+            route = get(),
         )
     }
     single<QuestReminderScheduler> { WorkManagerQuestReminderScheduler(androidContext()) }
@@ -502,6 +616,7 @@ val appModule: Module = module {
             isForeground = { get<ForegroundState>().isForeground },
             notifier = get<NotificationAdapter>(),
             notificationStrings = get(),
+            route = get(),
         )
     }
     single {
@@ -585,6 +700,9 @@ val appModule: Module = module {
             runner = get(),
             reportAccount = get<AccountPreferences>()::report,
             tinder = get(),
+            stats = get(),
+            route = get(),
+            notices = get(),
         )
     }
 
@@ -620,9 +738,32 @@ val appModule: Module = module {
     }
 }
 
-fun hejtownikModules(secretStore: SecretStore, userAgent: String = defaultUserAgent()): List<Module> = listOf(
-    coreModule(userAgent),
+fun hejtownikModules(secretStore: SecretStore, route: RoutePolicy, userAgent: String = defaultUserAgent()): List<Module> = listOf(
+
+
+    module { single<RoutePolicy> { route } },
+    coreModule(userAgent, route = route),
     authModule(secretStore, userAgent),
     contentModule(),
+    statsModule(userAgent),
     appModule,
-)
+) + questAutomationModules()
+
+internal fun statsModule(userAgent: String): Module = module {
+    single<StatsLimitsStore> { DataStoreStatsLimits.open(androidContext()) }
+    single<StatsPairingStore> { DataStoreStatsPairing.open(androidContext()) }
+    single { MyMonthFigures() }
+    single<HejtoStatsRepository> {
+        HejtoStatsClient(
+            client = get(),
+            userAgent = userAgent,
+            limits = get<StatsLimitsStore>(),
+
+            holdOff = { tinderHoldOff(get<LimitsStore>()) { System.currentTimeMillis() }() },
+        )
+    }
+    single { HejtoStatsGate(store = get(), sessionManager = get(), repository = get(), figures = get(), scope = get(named(APPLICATION_SCOPE))) }
+    viewModel { StatsChallengesViewModel(paired = get<HejtoStatsGate>().enabled, sessionManager = get(), figures = get()) }
+    viewModel { params -> StatsRankingViewModel(tag = params.get(), paired = get<HejtoStatsGate>().enabled, sessionManager = get(), repository = get(), figures = get()) }
+    viewModel { params -> StatsUserViewModel(name = params.get(), paired = get<HejtoStatsGate>().enabled, sessionManager = get(), repository = get()) }
+}

@@ -106,6 +106,8 @@ class NotificationsViewModelTest {
 
     private fun NotificationsViewModel.ids() = current.items.map { it.id }
 
+
+
     @Test
     fun aGuestNeverAsksForNotificationsNotEvenWhilePolling() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
@@ -116,6 +118,8 @@ class NotificationsViewModelTest {
         assertEquals(emptyList(), repo.listCalls)
         polling.cancel()
     }
+
+
 
     @Test
     fun aLoggedInViewerGetsTheFirstPageOfTheirOwnNotifications() = runTest(dispatcher) {
@@ -199,6 +203,8 @@ class NotificationsViewModelTest {
         assertNull(vm.current.appendError)
     }
 
+
+
     @Test
     fun theScopeToggleReloadsFromTheFirstPageOfThatScope() = runTest(dispatcher) {
         repo.pages[NotificationScope.My to 1] = page("a")
@@ -243,6 +249,8 @@ class NotificationsViewModelTest {
         assertEquals(listOf("f"), vm.ids())
     }
 
+
+
     @Test
     fun pullToRefreshKeepsTheListUnderTheIndicatorUntilTheNewPageArrives() = runTest(dispatcher) {
         repo.pages[NotificationScope.My to 1] = page("a")
@@ -272,6 +280,8 @@ class NotificationsViewModelTest {
         assertEquals(FeedError.Decoding, vm.current.refreshError)
         assertFalse(vm.current.refreshing)
     }
+
+
 
     @Test
     fun loggingInLoadsTheNotificationsAndLoggingOutClearsThem() = runTest(dispatcher) {
@@ -308,6 +318,8 @@ class NotificationsViewModelTest {
         assertEquals(emptyList(), vm.ids())
         assertFalse(vm.current.loggedIn)
     }
+
+
 
     @Test
     fun markAllReadMarksTheListClearsTheBadgeAndSaysSo() = runTest(dispatcher) {
@@ -427,6 +439,8 @@ class NotificationsViewModelTest {
         assertEquals(1, logins)
         assertEquals(0, repo.markAllReadCalls)
     }
+
+
 
     private fun TestScope.backgroundPolling(vm: NotificationsViewModel) = backgroundScope.launch { vm.pollWhileShown() }
 
@@ -583,6 +597,8 @@ class NotificationsViewModelTest {
         assertEquals(1, repo.listCalls.size)
     }
 
+
+
     private fun NotificationsViewModel.unreadIds() = current.items.filter { it.unread }.map { it.id }
 
     @Test
@@ -712,7 +728,7 @@ class NotificationsViewModelTest {
         repo.markReadResult = ApiResult.Ok(1)
         vm.markRead("a")
         advanceUntilIdle()
-        assertEquals(2, repo.markReadCalls.size)
+        assertEquals(4, repo.markReadCalls.size, "three tries for the first tap (two retries), one for the second")
         assertEquals(emptyList(), vm.unreadIds())
         assertEquals(6, unread.count.value)
     }
@@ -786,6 +802,8 @@ class NotificationsViewModelTest {
         assertEquals(0, unread.count.value)
     }
 
+
+
     private fun serverCountsUnread(count: Int) {
         accountReads.account = ApiResult.Ok(Account(username = "kasia", numUnreadNotifications = count))
     }
@@ -794,7 +812,9 @@ class NotificationsViewModelTest {
         testNotification(uuid = id, raw = buildJsonObject { put("post_slug", slug) })
 
     @Test
-    fun aRowThatLeadsToAPostFlipsLocallyAndSendsNoWriteOfItsOwn() = runTest(dispatcher) {
+    fun aRowThatLeadsToAPostFlipsLocallyAndSendsNoWriteAtTheTap() = runTest(dispatcher) {
+
+
 
         repo.pages[NotificationScope.My to 1] = listOf(postRow("a"), postRow("b", "inny"))
         val vm = viewModel(loggedInSession(dispatcher))
@@ -802,27 +822,28 @@ class NotificationsViewModelTest {
         assertNotNull(vm.current.items.first { it.id == "a" }.target)
 
         vm.markRead("a")
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(listOf("b"), vm.unreadIds(), "the tint is gone at once")
         assertEquals(6, unread.count.value, "and the badge dropped")
-        assertEquals(emptyList(), repo.markReadCalls, "no per-row PUT")
+        assertEquals(emptyList(), repo.markReadCalls, "no per-row PUT at the tap")
         assertEquals(emptyList(), accountReads.calls, "the post screen refreshes the count after its own mark")
         assertNull(messages.current.value)
     }
 
     @Test
-    fun aPostRowTheServerStillCallsUnreadComesBackOnTheNextRefresh() = runTest(dispatcher) {
+    fun aPostRowStaysReadOnTheNextRefreshBecauseItsOwnUuidIsWrittenAsAFallback() = runTest(dispatcher) {
+
         repo.pages[NotificationScope.My to 1] = listOf(postRow("a"))
         val vm = viewModel(loggedInSession(dispatcher))
         advanceUntilIdle()
         vm.markRead("a")
         advanceUntilIdle()
         assertEquals(emptyList(), vm.unreadIds())
-
+        assertEquals(listOf(listOf("a")), repo.markReadCalls)
         vm.refresh()
         advanceUntilIdle()
-        assertEquals(listOf("a"), vm.unreadIds())
+        assertEquals(emptyList(), vm.unreadIds())
     }
 
     @Test
@@ -855,7 +876,7 @@ class NotificationsViewModelTest {
     }
 
     @Test
-    fun aServerThatMarkedNothingKeepsTheRowReadForNowThenShowsTheServersTruth() = runTest(dispatcher) {
+    fun aServerThatMarkedNothingAndStillHoldsTheRowUnreadPutsItBackWithAMessage() = runTest(dispatcher) {
         repo.pages[NotificationScope.My to 1] = page("a", "b")
         repo.markReadResult = ApiResult.Ok(0)
         repo.markReadGate = CompletableDeferred()
@@ -873,7 +894,7 @@ class NotificationsViewModelTest {
         assertEquals(2, repo.listCalls.size, "marked == 0: the list is asked for again")
         assertEquals(listOf("a", "b"), vm.unreadIds(), "the server still has it unread, so the row says so")
         assertEquals(7, unread.count.value, "and the badge is the server's")
-        assertNull(messages.current.value, "no failure message: the request itself did not fail")
+        assertEquals(SnackbarText.WriteFailed(WriteKind.MarkRead, FailureReason.Other, ""), messages.current.value?.text, "and the person is told")
     }
 
     @Test
@@ -888,6 +909,11 @@ class NotificationsViewModelTest {
         assertEquals(emptyList(), accountReads.calls)
         assertEquals(7, unread.count.value)
     }
+
+
+
+
+
 
     private suspend fun TestScope.swipeSetup(vararg ids: String = arrayOf("a", "b", "c")): NotificationsViewModel {
         repo.pages[NotificationScope.My to 1] = page(*ids)
@@ -1012,6 +1038,7 @@ class NotificationsViewModelTest {
         vm.markReadWithUndo("a")
         runCurrent()
         letTheSnackbarGo()
+        advanceUntilIdle()
         assertEquals(listOf("a", "b", "c"), vm.unreadIds())
         assertEquals(7, unread.count.value)
         assertEquals(SnackbarText.WriteFailed(WriteKind.MarkRead, FailureReason.Server, ""), messages.current.value?.text)
@@ -1065,6 +1092,8 @@ class NotificationsViewModelTest {
     }
 
     private fun unreadRow() = NotificationItem("u", NotificationKind.Like, "t", null, true, "", NotificationNow, null)
+
+
 
     private fun clear(vm: NotificationsViewModel) {
         val store = ViewModelStore()
@@ -1238,6 +1267,8 @@ class NotificationsViewModelTest {
         assertEquals(listOf(NotificationDay.Earlier), groupByDay(vm.current.items).map { it.day })
     }
 
+
+
     @Test
     fun markAllReadIsOfferedWhileSomethingIsUnreadOrTheBadgeSaysSo() {
         assertTrue(NotificationsUiState(loggedIn = true, items = listOf(unreadRow())).canMarkAllRead(badgeCount = 0))
@@ -1269,6 +1300,8 @@ class NotificationsViewModelTest {
         assertEquals(1, repo.markAllReadCalls)
         assertEquals(0, unread.count.value)
     }
+
+
 
     @Test
     fun withoutAnyRowFlagTheNewestRowsUpToTheBadgeAreShownUnread() = runTest(dispatcher) {

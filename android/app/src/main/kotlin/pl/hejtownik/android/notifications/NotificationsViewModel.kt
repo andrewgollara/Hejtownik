@@ -26,6 +26,7 @@ import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.interact.SnackbarLength
 import pl.hejtownik.android.interact.SnackbarMessage
 import pl.hejtownik.android.interact.SnackbarText
+import pl.hejtownik.android.interact.FailureReason
 import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.interact.WriteOutcome
 import pl.hejtownik.android.interact.toCreateOutcome
@@ -70,7 +71,6 @@ class NotificationsViewModel(
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val pollIntervalMillis: Long = POLL_INTERVAL_MILLIS,
     private val uptimeMillis: () -> Long = { pl.hejtownik.android.clock.uptimeMillis() },
-
     private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -86,6 +86,8 @@ class NotificationsViewModel(
     private var appendJob: Job? = null
 
     private val marking = HashSet<String>()
+
+    private val readLocally = HashMap<String, Int>()
 
     private val pendingSwipes = HashMap<String, PendingSwipe>()
 
@@ -110,6 +112,8 @@ class NotificationsViewModel(
         if (_state.value.loggedIn) loadFirstPage(refreshing = false)
         reloadWhenTheSessionChanges()
     }
+
+
 
     private fun reloadWhenTheSessionChanges() {
 
@@ -137,6 +141,7 @@ class NotificationsViewModel(
         fallbackIds.clear()
         firstShape = null
         marking.clear()
+        readLocally.clear()
 
         dropPendingSwipes()
         nextPage = 1
@@ -145,6 +150,10 @@ class NotificationsViewModel(
     }
 
     private fun isLoggedIn() = sessionManager.state.value is SessionState.LoggedIn
+
+    private fun currentUser(): String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
+
+
 
     fun setScope(scope: NotificationScope) {
         if (scope == _state.value.scope) return
@@ -233,7 +242,7 @@ class NotificationsViewModel(
         firstShape = describeShapes(page.items).takeIf { it.isNotEmpty() }
         var items = mapNew(page.items, markedAllAtRequest)
         fallbackIds.clear()
-        if (_state.value.scope == NotificationScope.My && markedAll == markedAllAtRequest && marking.isEmpty()) {
+        if (_state.value.scope == NotificationScope.My && markedAll == markedAllAtRequest && marking.isEmpty() && readLocally.isEmpty()) {
             val shown = withBadgeFallback(items, unread.count.value)
             fallbackIds.addAll(shown.filterIndexed { i, row -> row.unread && !items[i].unread }.map { it.id })
             items = shown
@@ -274,10 +283,17 @@ class NotificationsViewModel(
     private fun mapNew(fetched: List<Notification>, markedAllAtRequest: Int): List<NotificationItem> {
         val now = clock.now()
         val zone = zone()
-        return fetched.filter { seen.add(it.uuid) }.map { it.toItem(now, zone, strings).keepingPendingRead().readAfterMarkAll(markedAllAtRequest) }
+        return fetched.filter { seen.add(it.uuid) }.map { it.toItem(now, zone, strings).keepingLocalRead().readAfterMarkAll(markedAllAtRequest) }
     }
 
-    private fun NotificationItem.keepingPendingRead(): NotificationItem = if (unread && id in marking) copy(unread = false) else this
+    private fun NotificationItem.keepingLocalRead(): NotificationItem {
+        val readWith = readLocally[id] ?: return this
+        if (!unread || groupCount > readWith) {
+            readLocally.remove(id)
+            return this
+        }
+        return copy(unread = false)
+    }
 
     private fun NotificationItem.readAfterMarkAll(markedAllAtRequest: Int): NotificationItem =
         if (unread && markedAll != markedAllAtRequest) copy(unread = false) else this
@@ -297,6 +313,8 @@ class NotificationsViewModel(
             )
         }
     }
+
+
 
     suspend fun pollWhileShown() {
         sessionManager.state.map { it is SessionState.LoggedIn }.distinctUntilChanged().collectLatest { loggedIn ->
@@ -330,7 +348,7 @@ class NotificationsViewModel(
         val now = clock.now()
         val zone = zone()
         val shownUnread = _state.value.items.filter { it.unread && it.id in fallbackIds }.mapTo(HashSet()) { it.id }
-        val fresh = page.items.distinctBy { it.uuid }.map { it.toItem(now, zone, strings).keepingPendingRead().readAfterMarkAll(markedAllAtRequest) }
+        val fresh = page.items.distinctBy { it.uuid }.map { it.toItem(now, zone, strings).keepingLocalRead().readAfterMarkAll(markedAllAtRequest) }
             .map { if (it.id in shownUnread && markedAll == markedAllAtRequest) it.copy(unread = true) else it }
         val freshIds = fresh.mapTo(HashSet()) { it.id }
         seen.addAll(freshIds)
@@ -346,17 +364,39 @@ class NotificationsViewModel(
         }
     }
 
+
+
     fun markRead(id: String) {
         if (!isLoggedIn()) return
         val row = _state.value.items.firstOrNull { it.id == id } ?: return
         if (!row.unread) return
+        val owner = currentUser() ?: return
         setUnread(id, unread = false)
         unread.set(unread.count.value - 1)
-
-        if (row.target is NotificationTarget.Post && row.kind != NotificationKind.Post) return
+        readLocally[id] = row.groupCount
         marking += id
         val markedAllBefore = markedAll
-        viewModelScope.launch { sendRead(id, markedAllBefore) }
+        val postSlug = (row.target as? NotificationTarget.Post)?.slug
+
+
+        applicationScope.launch {
+
+
+
+
+
+
+            if (postSlug != null && row.kind != NotificationKind.Post) {
+                delay(POST_MARK_GRACE_MILLIS)
+
+
+                if (currentUser() != owner || markedAll != markedAllBefore || id !in readLocally) {
+                    marking -= id
+                    return@launch
+                }
+            }
+            sendRead(id, markedAllBefore, owner = owner, postSlug = postSlug)
+        }
     }
 
     fun markReadWithUndo(id: String) {
@@ -364,6 +404,7 @@ class NotificationsViewModel(
         val row = _state.value.items.firstOrNull { it.id == id } ?: return
         if (!row.unread || id in marking) return
         setUnread(id, unread = false)
+        readLocally[id] = row.groupCount
 
         val badgeBefore = unread.count.value
         unread.set(badgeBefore - 1)
@@ -374,6 +415,8 @@ class NotificationsViewModel(
             text = SnackbarText.NotificationMarkedRead(id),
             action = SnackbarAction(SnackbarActionLabel.Undo) { undoSwipe(id) },
         )
+        val postSlug = (row.target as? NotificationTarget.Post)?.slug
+        val owner = currentUser() ?: return
         val swipe = PendingSwipe(message, badgeDrop)
         pendingSwipes[id] = swipe
         swipe.waiting = viewModelScope.launch {
@@ -384,7 +427,7 @@ class NotificationsViewModel(
             delay(UNDO_GRACE_MILLIS)
             pendingSwipes.remove(id)
 
-            applicationScope.launch { sendRead(id, markedAllBefore, badgeDrop) }
+            applicationScope.launch { sendRead(id, markedAllBefore, owner, badgeDrop, postSlug) }
         }
         messages.show(message)
     }
@@ -393,6 +436,7 @@ class NotificationsViewModel(
         val swipe = pendingSwipes.remove(id) ?: return
         swipe.waiting.cancel()
         marking -= id
+        readLocally -= id
         setUnread(id, unread = true)
         unread.set(unread.count.value + swipe.badgeDrop)
     }
@@ -411,25 +455,70 @@ class NotificationsViewModel(
         super.onCleared()
     }
 
-    private suspend fun sendRead(id: String, markedAllBefore: Int, badgeDrop: Int = 1) {
-        val result = notifications.markRead(listOf(id))
-        val outcome = result.toCreateOutcome()
-        marking -= id
-        if (outcome == WriteOutcome.Done) {
-            if (!isLoggedIn()) return
-
-            unreadCount.refresh()
-
-            if ((result as? ApiResult.Ok)?.value == 0) quietRefresh()
+    private suspend fun sendRead(id: String, markedAllBefore: Int, owner: String, badgeDrop: Int = 1, postSlug: String? = null) {
+        if (currentUser() != owner) {
+            marking -= id
             return
         }
-        if (markedAll != markedAllBefore || !isLoggedIn()) return
+        var result = notifications.markRead(listOf(id))
+        var outcome = result.toCreateOutcome()
+        for (waitMillis in WRITE_RETRY_DELAYS_MILLIS) {
+            if (outcome !is WriteOutcome.Failed || outcome.reason == FailureReason.Forbidden) break
+            delay(waitMillis)
+            if (currentUser() != owner || markedAll != markedAllBefore) break
+            result = notifications.markRead(listOf(id))
+            outcome = result.toCreateOutcome()
+        }
+        marking -= id
+        if (outcome == WriteOutcome.Done) {
+            if (currentUser() != owner) return
 
+            unreadCount.refresh()
+            if ((result as? ApiResult.Ok)?.value == 0) settleNothingMarked(id, markedAllBefore, owner, postSlug)
+            return
+        }
+        if (markedAll != markedAllBefore || currentUser() != owner) return
+
+        readLocally -= id
         setUnread(id, unread = true)
         unread.set(unread.count.value + badgeDrop)
         if (outcome is WriteOutcome.Failed) {
-            messages.show(SnackbarMessage(SnackbarText.WriteFailed(WriteKind.MarkRead, outcome.reason, "")))
+            messages.show(
+                SnackbarMessage(
+                    text = SnackbarText.WriteFailed(WriteKind.MarkRead, outcome.reason, ""),
+                    action = SnackbarAction(SnackbarActionLabel.Retry) { markRead(id) },
+                ),
+            )
         }
+    }
+
+    private suspend fun settleNothingMarked(id: String, markedAllBefore: Int, owner: String, postSlug: String?) {
+        if (!serverStillHoldsUnread(id, owner)) return
+        if (markedAll != markedAllBefore || currentUser() != owner) return
+        if (postSlug != null) {
+            val viaPost = notifications.markPostRead(postSlug)
+            if (viaPost is ApiResult.Ok && viaPost.value != 0) {
+                unreadCount.refresh()
+                return
+            }
+        }
+        if (markedAll != markedAllBefore || currentUser() != owner) return
+        readLocally -= id
+        setUnread(id, unread = true)
+        messages.show(SnackbarMessage(SnackbarText.WriteFailed(WriteKind.MarkRead, FailureReason.Other, "")))
+    }
+
+    private suspend fun serverStillHoldsUnread(id: String, owner: String): Boolean {
+        val requestGeneration = generation
+        val markedAllAtRequest = markedAll
+        val result = notifications.list(page = 1, scope = _state.value.scope, pageSize = PAGE_SIZE) as? ApiResult.Ok ?: return false
+
+        if (currentUser() != owner) return false
+        val page = result.value
+        val row = page.items.firstOrNull { it.uuid == id }?.toItem(clock.now(), zone(), strings)
+        if (row?.unread == true) return true
+        if (requestGeneration == generation && _state.value.let { it.loggedIn && !it.refreshing && !it.appending }) merge(page, markedAllAtRequest)
+        return false
     }
 
     private fun setUnread(id: String, unread: Boolean) {
@@ -437,6 +526,8 @@ class NotificationsViewModel(
             current.copy(items = current.items.map { if (it.id == id && it.unread != unread) it.copy(unread = unread) else it })
         }
     }
+
+
 
     fun markAllRead(onRequireLogin: () -> Unit) {
         if (!isLoggedIn()) {
@@ -450,6 +541,8 @@ class NotificationsViewModel(
             _state.update { it.copy(markingRead = false) }
             when (outcome) {
                 WriteOutcome.Done -> {
+
+                    _state.value.items.filter { it.unread }.forEach { readLocally[it.id] = it.groupCount }
                     _state.update { current -> current.copy(items = current.items.map { it.copy(unread = false) }) }
                     markedAll++
 
@@ -471,12 +564,13 @@ class NotificationsViewModel(
         }
     }
 
+
+
     private fun restoredScope(): NotificationScope =
         (savedState.get<Any?>(KEY_SCOPE) as? String)?.let { saved -> NotificationScope.entries.firstOrNull { it.name == saved } }
             ?: NotificationScope.My
 
     companion object {
-
         const val PAGE_SIZE = 20
 
         const val POLL_INTERVAL_MILLIS = 60_000L
@@ -484,6 +578,10 @@ class NotificationsViewModel(
         const val UNDO_GRACE_MILLIS = 50L
 
         const val UNDO_FALLBACK_MILLIS = 30_000L
+
+        const val POST_MARK_GRACE_MILLIS = 20_000L
+
+        val WRITE_RETRY_DELAYS_MILLIS: List<Long> = listOf(2_000L, 5_000L)
 
         internal const val KEY_SCOPE = "notifications_scope"
     }

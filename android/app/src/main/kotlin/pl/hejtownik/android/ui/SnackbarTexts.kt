@@ -20,6 +20,7 @@ fun interface StringSource {
 
 internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, zone: ZoneId = ZoneId.systemDefault()): String = when (this) {
 
+
     is SnackbarText.WriteFailed -> if (what == WriteKind.Comment && reason == FailureReason.Network) {
         strings.get(R.string.snackbar_comment_unconfirmed)
     } else if (reason == FailureReason.Forbidden && ban != null) {
@@ -27,6 +28,7 @@ internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, 
         ban.refusedWriteSentence(strings, zone)
     } else {
         val failed = strings.get(what.failedRes)
+
 
         val why = if (reason == FailureReason.Forbidden && what == WriteKind.FollowUser) R.string.snackbar_reason_user_forbidden else reason.reasonRes
         if (why == null) failed else strings.get(R.string.snackbar_failed_with_reason, failed, strings.get(why))
@@ -49,6 +51,7 @@ internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, 
     is SnackbarText.NotificationMarkedRead -> strings.get(R.string.snackbar_notification_marked_read)
     is SnackbarText.ConversationArchived -> strings.get(R.string.snackbar_conversation_archived)
     is SnackbarText.ConversationActionFailed -> strings.get(what.failedRes)
+    SnackbarText.EliteLockRefused -> strings.get(R.string.snackbar_elite_lock_refused)
 }
 
 private val ConversationAction.failedRes: Int

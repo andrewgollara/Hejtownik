@@ -9,6 +9,9 @@ import pl.hejtownik.android.quests.userQuest
 import pl.hejtownik.android.settings.QuietHoursSetting
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.model.QuestStatus
+import pl.hejtownik.core.route.RouteController
+import pl.hejtownik.core.route.RouteMode
+import pl.hejtownik.core.route.RoutePolicy
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +44,7 @@ class QuestReminderRunnerTest {
     private var quiet = QuietHoursSetting()
     private var allowed = true
     private var foreground = false
+    private var route: RoutePolicy = RoutePolicy.Off
 
     private fun runner() = QuestReminderRunner(
         session = object : PollSession { override suspend fun loggedInUser() = user },
@@ -53,6 +57,7 @@ class QuestReminderRunnerTest {
         notifier = notifier,
         clock = clock,
         zone = { ZoneId.of("UTC") },
+        route = route,
     )
 
     @Test
@@ -207,5 +212,30 @@ class QuestReminderRunnerTest {
         clock.advance(7.hours)
         runner().run(0)
         assertEquals(0, repo.starts)
+    }
+
+
+
+    @Test
+    fun withTorNotReadyTheRunAsksNothingSpendsNoDailyBudgetAndRetriesOnce() = runTest {
+        for (mode in listOf(RouteMode.Tor, RouteMode.WireGuard, RouteMode.Proxy)) {
+            route = RouteController(mode)
+            assertEquals(QuestReminderNext.Retry, runner().run(0), "$mode")
+            assertEquals(QuestReminderNext.After(QuestReminderRunner.MIN_GAP), runner().run(1), "$mode: then the next run is an hour away, not a loop")
+        }
+        assertEquals(0, repo.lists, "no request at all")
+        assertEquals(0, store.state.requestsToday, "a blocked route does not use up the day's reads")
+        assertTrue(notifier.events.isEmpty())
+    }
+
+    @Test
+    fun onceTheRouteIsReadyTheRunReadsOverIt() = runTest {
+        val controller = RouteController(RouteMode.Tor)
+        route = controller
+        repo.items = listOf(userQuest(uuid = "a", status = QuestStatus.Completed, created = QuestNow - 10.hours))
+        assertEquals(QuestReminderNext.Retry, runner().run(0))
+        controller.reportReady(RouteMode.Tor, 9050)
+        assertTrue(runner().run(0) is QuestReminderNext.After)
+        assertEquals(1, repo.lists)
     }
 }

@@ -58,7 +58,7 @@ class SettingsLayoutScreenshotTest {
             CompositionLocalProvider(LocalDensity provides Density(phone.density, fontScale)) {
                 KoinApplication(application = { modules(module { single { ViewerStore() } }) }) {
                     HejtownikTheme(themeMode = mode, dynamicColor = false) {
-                        Surface { SettingsContent(state = member, version = AppVersion(name = "0.6.1", code = 61), actions = SettingsActions()) }
+                        Surface { SettingsContent(state = member, version = AppVersion(name = "0.6.1", code = 61), actions = SettingsActions(), routeRows = true) }
                     }
                 }
             }

@@ -27,6 +27,8 @@ import okio.buffer
 import pl.hejtownik.core.link.isHejtoHttpsUrl
 import pl.hejtownik.core.link.isPublicHttpsImage
 import pl.hejtownik.core.platform.defaultUserAgent
+import pl.hejtownik.core.route.RoutePolicy
+import pl.hejtownik.core.route.applyRoute
 import java.io.IOException
 
 internal const val IMAGE_MAX_BYTES: Long = 5L * 1024 * 1024
@@ -72,17 +74,22 @@ private fun imageRedirects(hopAllowed: (String) -> Boolean) = createClientPlugin
 }
 
 fun createImageHttpClient(
-    engine: HttpClientEngine = OkHttp.create { addNetworkInterceptor(ImageBodyLimitInterceptor(IMAGE_MAX_BYTES)) },
+    engine: HttpClientEngine,
     userAgent: String = defaultUserAgent(),
     callTimeoutMs: Long = IMAGE_CALL_TIMEOUT_MS,
 ): HttpClient = buildImageClient(engine, userAgent, callTimeoutMs, IMAGE_MAX_BYTES) { true }
 
 fun createMediaSaveClient(
     maxBytes: Long,
-    engine: HttpClientEngine = OkHttp.create { addNetworkInterceptor(ImageBodyLimitInterceptor(maxBytes)) },
+    engine: HttpClientEngine,
     userAgent: String = defaultUserAgent(),
     callTimeoutMs: Long = MEDIA_SAVE_CALL_TIMEOUT_MS,
 ): HttpClient = buildImageClient(engine, userAgent, callTimeoutMs, maxBytes, ::isHejtoHttpsUrl)
+
+fun routedImageEngine(route: RoutePolicy, maxBytes: Long): HttpClientEngine = OkHttp.create {
+    addNetworkInterceptor(ImageBodyLimitInterceptor(maxBytes))
+    config { applyRoute(route) }
+}
 
 internal const val MEDIA_SAVE_CALL_TIMEOUT_MS: Long = 10L * 60 * 1000
 

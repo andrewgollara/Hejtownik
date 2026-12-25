@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Hejtownik"
 
-include(":core", ":android:app", ":android:designsystem")
+include(":core", ":android:app", ":android:designsystem", ":android:tor-host")

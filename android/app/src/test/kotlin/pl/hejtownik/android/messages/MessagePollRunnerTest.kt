@@ -24,6 +24,9 @@ import pl.hejtownik.core.model.UserProfile
 import pl.hejtownik.core.repo.ConversationListStatus
 import pl.hejtownik.core.repo.ConversationRepository
 import pl.hejtownik.core.repo.NotificationScope
+import pl.hejtownik.core.route.RouteController
+import pl.hejtownik.core.route.RouteMode
+import pl.hejtownik.core.route.RoutePolicy
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +92,7 @@ class MessagePollRunnerTest {
         unreadConversations: Int = 1,
         unreadNotifications: Int = 0,
         val zone: ZoneId = ZoneId.of("Europe/Warsaw"),
+        route: RoutePolicy = RoutePolicy.Off,
     ) {
         val clock = TestClock(Instant.parse("2026-11-17T12:00:00+01:00"))
         val store = MemoryMessagingState(state)
@@ -109,11 +113,14 @@ class MessagePollRunnerTest {
             notificationStrings = TestNotificationStrings,
             clock = clock,
             zone = { zone },
+            route = route,
         )
     }
 
     private fun unread(uuid: String, lastUuid: String, from: String = "anna_test", status: ConversationStatus = ConversationStatus.Active, isRead: Boolean = false) =
         conversation(uuid, with = from, isRead = isRead, status = status, last = message(lastUuid, author = from, content = "Cześć, to ja", excerpt = "Cześć, to ja"))
+
+
 
     @Test
     fun aRunWithTheAppInTheForegroundIsOneRequestAndPostsNothing() = runTest {
@@ -149,6 +156,58 @@ class MessagePollRunnerTest {
         assertTrue(h.users.calls.isEmpty(), "no request before notBefore")
     }
 
+
+
+    @Test
+    fun withTorNotReadyARunMakesNoRequestAndAsksForOneRetryOnly() = runTest {
+        for (mode in listOf(RouteMode.Tor, RouteMode.WireGuard, RouteMode.Proxy)) {
+            val h = Harness(route = RouteController(mode))
+            h.conversations.page = listOf(unread("c1", "m1"))
+
+            assertEquals(PollOutcome.Retry, h.runner.run(0), "$mode: offline, try again once")
+            assertEquals(PollOutcome.Done, h.runner.run(1), "$mode: and not a second time")
+
+            assertTrue(h.users.calls.isEmpty(), "$mode: not even GET /account")
+            assertEquals(0, h.conversations.listCalls)
+            assertEquals(0, h.feed.listCalls.size, "$mode: nor the notifications feed")
+            assertTrue(h.notifier.messages.isEmpty() && h.notifier.replies.isEmpty())
+        }
+    }
+
+    @Test
+    fun aBlockedRouteDoesNotEvenRestoreTheSessionOrTouchTheStoredState() = runTest {
+        val h = Harness(route = RouteController(RouteMode.Tor), state = MessagingState(account = "kasia", access = MessagingAccess.Verified, baselined = true))
+        val before = h.store.state.value
+        h.runner.run(0)
+        assertEquals(before, h.store.state.value)
+    }
+
+    @Test
+    fun onceTheRouteIsReadyTheRunPollsOverIt() = runTest {
+        val route = RouteController(RouteMode.Tor)
+        val h = Harness(route = route)
+        h.conversations.page = listOf(unread("c1", "m1"))
+        assertEquals(PollOutcome.Retry, h.runner.run(0))
+        route.reportReady(RouteMode.Tor, 9050)
+        assertEquals(PollOutcome.Done, h.runner.run(0))
+        assertEquals(listOf("me"), h.users.calls)
+        assertEquals(listOf("m1"), h.notifier.messages.map { it.first.messageUuid })
+    }
+
+    @Test
+    fun aSwitchOffCannotLetARunThroughBeforeTheOldEngineIsGone() = runTest {
+        val route = RouteController(RouteMode.Tor).also { it.reportReady(RouteMode.Tor, 9050) }
+        val h = Harness(route = route)
+        route.beginSwitch(RouteMode.Off)
+        assertEquals(PollOutcome.Retry, h.runner.run(0))
+        assertTrue(h.users.calls.isEmpty())
+        route.completeSwitch()
+        assertEquals(PollOutcome.Done, h.runner.run(0))
+        assertEquals(listOf("me"), h.users.calls)
+    }
+
+
+
     @Test
     fun nothingRunsWithoutAConsentedKindOfNotification() = runTest {
         val h = Harness(settings = MessagingSettings())
@@ -180,6 +239,8 @@ class MessagePollRunnerTest {
         assertEquals(PollOutcome.Stop, h.runner.run(0))
         assertTrue(h.users.calls.isEmpty())
     }
+
+
 
     @Test
     fun anUnreadMessageOfSomebodyElseIsAnnouncedWithOneListRequestAndNeverADetailsCall() = runTest {
@@ -283,6 +344,8 @@ class MessagePollRunnerTest {
         assertEquals("m2", h.store.state.value.announced["c2"], "a message that was filtered out is not asked about again")
     }
 
+
+
     @Test
     fun aSessionLostWhileTheListIsInFlightPostsNothingAndWritesNothingIntoTheResetState() = runTest {
         val h = Harness()
@@ -340,10 +403,13 @@ class MessagePollRunnerTest {
         assertTrue(h.notifier.messages.isEmpty())
     }
 
+
+
     @Test
     fun repliesThatArriveDuringTheForegroundOrQuietHoursAreAnnouncedLateNotLost() = runTest {
         val h = Harness(settings = MessagingSettings(repliesEnabled = true), unreadConversations = 0, unreadNotifications = 0, foreground = true)
         h.store.update { it.copy(repliesWatermark = Instant.parse("2026-11-17T11:00:00+01:00")) }
+
 
         h.users.account = ApiResult.Ok(Account(username = "kasia", numUnreadNotifications = 1))
         h.feed.pages[NotificationScope.My to 1] = listOf(reply("n1", minute = 30))
@@ -351,10 +417,13 @@ class MessagePollRunnerTest {
         assertTrue(h.notifier.replies.isEmpty())
         assertEquals(0, h.store.state.value.unreadNotifications)
 
+
         h.foreground = false
         h.runner.run(0)
         assertEquals(1, h.notifier.replies.size)
     }
+
+
 
     @Test
     fun aServerErrorEndsTheRunQuietlyWithNoRetryAndNoSecondRequest() = runTest {
@@ -407,6 +476,8 @@ class MessagePollRunnerTest {
         assertEquals(listOf("me"), h.users.calls)
     }
 
+
+
     private fun reply(uuid: String, type: String = "post_comment", minute: Int, readAt: Instant? = null, resourceName: String? = null) =
         testNotification(uuid = uuid, type = type, createdAt = Instant.parse("2026-11-17T11:%02d:00+01:00".format(minute)), readAt = readAt, resourceName = resourceName, sender = "anna_test", excerpt = "Odpowiedź $uuid")
 
@@ -433,6 +504,7 @@ class MessagePollRunnerTest {
         assertTrue(h.notifier.replies.isEmpty(), "what was there before the switch is not announced")
         assertEquals(Instant.parse("2026-11-17T11:06:00+01:00"), h.store.state.value.repliesWatermark)
         assertEquals(0, h.conversations.listCalls, "no messages kind: no conversations request")
+
 
         h.users.account = ApiResult.Ok(Account(username = "kasia", numUnreadNotifications = 7))
         h.feed.pages[NotificationScope.My to 1] = listOf(

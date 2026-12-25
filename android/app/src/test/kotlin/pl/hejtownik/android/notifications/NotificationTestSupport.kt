@@ -110,10 +110,12 @@ internal class FakeNotificationRepository : NotificationRepository {
     var markReadResult: ApiResult<Int?> = ApiResult.Ok(1)
     var markReadGate: CompletableDeferred<Unit>? = null
 
+    val markReadResults = ArrayDeque<ApiResult<Int?>>()
+
     override suspend fun markRead(uuids: List<String>): ApiResult<Int?> {
         markReadCalls += uuids
         markReadGate?.await()
-        return markReadResult
+        return markReadResults.removeFirstOrNull() ?: markReadResult
     }
 
     val markPostReadCalls = mutableListOf<Pair<String, Boolean>>()

@@ -21,6 +21,7 @@ import pl.hejtownik.android.settings.AppVersion
 import pl.hejtownik.android.settings.EliteSettings
 import pl.hejtownik.android.settings.LocalSettings
 import pl.hejtownik.android.settings.SettingsUiState
+import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import kotlin.test.assertEquals
 
@@ -36,12 +37,18 @@ class EliteOptionsScreenTest {
 
     private val compose: ComposeContentTestRule get() = rules.compose
 
-    private fun show(unlocked: Boolean, actions: SettingsActions = SettingsActions()) = compose.setContent {
+    private fun show(
+        unlocked: Boolean,
+        actions: SettingsActions = SettingsActions(),
+        routeRows: Boolean = true,
+        routeMode: RouteMode = RouteMode.Off,
+    ) = compose.setContent {
         HejtownikTheme(dynamicColor = false) {
             SettingsContent(
-                state = SettingsUiState(local = LocalSettings(elite = EliteSettings(unlocked = unlocked))),
+                state = SettingsUiState(local = LocalSettings(elite = EliteSettings(unlocked = unlocked)), routeMode = routeMode),
                 version = AppVersion(name = "0.1.0", code = 1),
                 actions = actions,
+                routeRows = routeRows,
             )
         }
     }
@@ -105,5 +112,55 @@ class EliteOptionsScreenTest {
         show(unlocked = false)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("O aplikacji"))
         compose.onNodeWithText("Biblioteka lore").assertDoesNotExist()
+    }
+
+
+
+    @Test
+    fun theGithubFlavorShowsTheRouteRowInTheEliteGroupAndItOpensTheScreen() {
+        val calls = mutableListOf<String>()
+        show(unlocked = true, actions = SettingsActions(onOpenRouteSettings = { calls += "route" }), routeRows = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Kierowanie ruchu"))
+        compose.onNodeWithText("Kierowanie ruchu", useUnmergedTree = true).assertIsDisplayed().performClick()
+        assertEquals(listOf("route"), calls)
+    }
+
+    @Test
+    fun theRowShowsTheModeInForce() {
+        show(unlocked = true, routeMode = RouteMode.WireGuard)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Kierowanie ruchu"))
+        compose.onNodeWithText("WireGuard", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun thePlayFlavorShowsNoRouteRowAndTheSearchFindsNone() {
+        show(unlocked = true, routeRows = false)
+        compose.onNodeWithText("Kierowanie ruchu").assertDoesNotExist()
+        type("kierowanie")
+        compose.onNodeWithText("Nic nie znaleziono").assertIsDisplayed()
+    }
+
+    @Test
+    fun whileLockedTheRouteRowIsNotFoundBySearch() {
+        show(unlocked = false, routeRows = true)
+        type("kierowanie")
+        compose.onNodeWithText("Nic nie znaleziono").assertIsDisplayed()
+        compose.onNodeWithText("Kierowanie ruchu").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutSayingSoTheRowFollowsTheDistributionOfThisBuild() {
+        compose.setContent {
+            HejtownikTheme(dynamicColor = false) {
+                SettingsContent(
+                    state = SettingsUiState(local = LocalSettings(elite = EliteSettings(unlocked = true))),
+                    version = AppVersion(name = "0.1.0", code = 1),
+                    actions = SettingsActions(),
+                )
+            }
+        }
+        type("kierowanie")
+
+        compose.onNodeWithText("Kierowanie ruchu").assertIsDisplayed()
     }
 }

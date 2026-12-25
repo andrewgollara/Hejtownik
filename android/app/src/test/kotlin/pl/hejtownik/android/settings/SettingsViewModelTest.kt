@@ -41,6 +41,9 @@ import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.auth.SessionStore
 import pl.hejtownik.core.model.AccountFlag
+import pl.hejtownik.core.route.RouteController
+import pl.hejtownik.core.route.RouteMode
+import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.core.model.AccountSettings
 import pl.hejtownik.core.model.DefaultPostType
 import pl.hejtownik.core.model.DefaultSort
@@ -78,13 +81,15 @@ class SettingsViewModelTest {
     private var logins = 0
     private val reported = mutableListOf<AccountSettings>()
 
-    private fun viewModel(session: SessionManager) = SettingsViewModel(
+    private fun viewModel(session: SessionManager, route: RoutePolicy = RoutePolicy.Off) = SettingsViewModel(
         accountSettings = account,
         sessionManager = session,
         local = local,
         viewer = viewer,
         runner = InteractionRunner({ session.state.value is SessionState.LoggedIn }, appScope, messages),
         reportAccount = { reported += it },
+        route = route,
+        notices = messages,
     )
 
     private val SettingsViewModel.current get() = state.value
@@ -99,6 +104,8 @@ class SettingsViewModelTest {
         store.savePassword("not-a-real-password")
         return SessionManager(NeverLogin, store, workContext = dispatcher).also { it.restore() }
     }
+
+
 
     @Test
     fun aGuestHasNoAccountSettingsAndNothingIsAskedForThem() = runTest(dispatcher) {
@@ -157,6 +164,8 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(ThemeChoice.Light, vm.current.local.theme)
     }
+
+
 
     @Test
     fun aMemberSeesLoadingThenTheirSettings() = runTest(dispatcher) {
@@ -224,6 +233,7 @@ class SettingsViewModelTest {
         val vm = viewModel(loggedInSession(dispatcher))
         advanceUntilIdle()
 
+
         val slow = CompletableDeferred<Unit>()
         account.settingsGate = slow
         account.settingsResult = ApiResult.Ok(AccountSettings(showNsfw = false))
@@ -256,6 +266,8 @@ class SettingsViewModelTest {
         assertEquals(AccountPanel.Guest, vm.current.account)
         assertNull(vm.current.accountName, "the account that left leaves nothing on the screen")
     }
+
+
 
     @Test
     fun aFlagChangesOnScreenBeforeTheServerAnswersAndSendsOnlyThatField() = runTest(dispatcher) {
@@ -445,6 +457,8 @@ class SettingsViewModelTest {
         assertEquals(SnackbarText.WriteFailed(WriteKind.Setting, FailureReason.Server, "default_sort"), messages.current.value?.text)
     }
 
+
+
     @Test
     fun theScreenKnowsWhetherAPasswordIsKeptAndForgettingItKeepsTheSession() = runTest(dispatcher) {
         val session = loggedInWithPassword()
@@ -468,6 +482,8 @@ class SettingsViewModelTest {
         assertFalse(vm.current.passwordStored)
     }
 
+
+
     @Test
     fun lockingTheEliteOptionsKeepsTheTextsAndTheRestOfTheLocalSettings() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher))
@@ -480,6 +496,58 @@ class SettingsViewModelTest {
         assertEquals(EliteSettings(unlocked = false, memorialTexts = listOf("a")), vm.current.local.elite)
         assertEquals(ThemeChoice.Dark, vm.current.local.theme)
     }
+
+
+
+    @Test
+    fun lockingIsRefusedWithAReasonWhileTheRouteIsNotOffAndNothingIsLocked() = runTest(dispatcher) {
+        for (mode in listOf(RouteMode.Tor, RouteMode.WireGuard)) {
+            local.update { it.copy(elite = EliteSettings(unlocked = true)) }
+            val vm = viewModel(guestSession(dispatcher), route = RouteController(mode))
+            advanceUntilIdle()
+            assertFalse(vm.lockElite(), "$mode")
+            advanceUntilIdle()
+            assertTrue(vm.current.local.elite.unlocked, "$mode: a lock would hide the only door to the switch")
+            assertEquals(SnackbarText.EliteLockRefused, messages.current.value?.text, "$mode")
+            messages.dismissed(messages.current.value!!)
+        }
+    }
+
+    @Test
+    fun lockingWorksWhileTheRouteIsOffAndTheRowShowsTheMode() = runTest(dispatcher) {
+        local.update { it.copy(elite = EliteSettings(unlocked = true)) }
+        val route = RouteController(RouteMode.Off)
+        val vm = viewModel(guestSession(dispatcher), route = route)
+        advanceUntilIdle()
+        assertEquals(RouteMode.Off, vm.current.routeMode)
+        assertTrue(vm.lockElite())
+        advanceUntilIdle()
+        assertFalse(vm.current.local.elite.unlocked)
+        assertEquals(null, messages.current.value)
+    }
+
+    @Test
+    fun theModeOfTheRouteFollowsTheRouteWhileTheScreenIsOpen() = runTest(dispatcher) {
+        val route = RouteController(RouteMode.Off)
+        val vm = viewModel(guestSession(dispatcher), route = route)
+        advanceUntilIdle()
+        route.beginSwitch(RouteMode.Tor)
+        advanceUntilIdle()
+        assertEquals(RouteMode.Tor, vm.current.routeMode)
+        route.beginSwitch(RouteMode.Off)
+        route.completeSwitch()
+        advanceUntilIdle()
+        assertEquals(RouteMode.Off, vm.current.routeMode)
+    }
+
+    @Test
+    fun theModeOfTheRouteIsInTheStateOfTheScreen() = runTest(dispatcher) {
+        val vm = viewModel(guestSession(dispatcher), route = RouteController(RouteMode.Tor))
+        advanceUntilIdle()
+        assertEquals(RouteMode.Tor, vm.current.routeMode)
+    }
+
+
 
     @Test
     fun theHomeViewAndTheSizesAreLocalChoicesOfAGuestToo() = runTest(dispatcher) {
@@ -527,6 +595,8 @@ class SettingsViewModelTest {
         assertEquals(LocalSettings(animatedAvatars = false, animatedImages = AnimatedImages.Never), local.settings.value)
         assertEquals(emptyList(), account.updates, "nothing about them reaches the account")
     }
+
+
 
     @Test
     fun theLookIsLocalAndEveryPartOfItIsChangedAloneForAGuestToo() = runTest(dispatcher) {

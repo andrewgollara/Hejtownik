@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import androidx.compose.ui.platform.UriHandler
 
 private val OpenableSchemes = setOf("http", "https", "mailto")
@@ -68,6 +70,29 @@ internal fun Context.startSharing(text: String, chooserTitle: String?, chooserFo
     if (this !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     return try {
         startActivity(chooser)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+}
+
+const val CUSTOM_TAB_SESSION_EXTRA = "android.support.customtabs.extra.SESSION"
+
+fun customTabIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+    addCategory(Intent.CATEGORY_BROWSABLE)
+    putExtras(Bundle().apply { putBinder(CUSTOM_TAB_SESSION_EXTRA, null) })
+}
+
+fun Context.openCustomTab(raw: String): Boolean = startCustomTab(raw, ::customTabIntent)
+
+internal fun Context.startCustomTab(raw: String, intentFor: (String) -> Intent): Boolean {
+    val url = safeExternalUrlOrNull(raw)?.takeIf { it.startsWith("https://") } ?: return false
+    val intent = intentFor(url)
+    if (this !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
         false

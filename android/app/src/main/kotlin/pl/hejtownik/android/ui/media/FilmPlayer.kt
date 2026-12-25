@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +42,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import org.koin.compose.koinInject
 import pl.hejtownik.android.R
+import pl.hejtownik.android.route.RoutedPlayers
 import pl.hejtownik.designsystem.theme.MinTouchTarget
 
 @OptIn(UnstableApi::class)
@@ -50,6 +53,7 @@ fun FilmPlayer(
     videoUrl: String,
     muted: Boolean,
     modifier: Modifier = Modifier,
+    players: RoutedPlayers = koinInject(),
 ) {
     if (!videoUrl.startsWith("https://")) return
     val context = LocalContext.current
@@ -60,8 +64,11 @@ fun FilmPlayer(
     val label = stringResource(R.string.media_player_label)
     val paused = stringResource(R.string.videos_paused)
 
-    DisposableEffect(videoUrl, attempt) {
-        val created = newFilmPlayer(context, videoUrl, muted)
+
+    val routeEpoch by players.epoch.collectAsState()
+
+    DisposableEffect(videoUrl, attempt, routeEpoch) {
+        val created = newFilmPlayer(context, players, videoUrl, muted)
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 failed = true
@@ -131,8 +138,8 @@ fun FilmPlayer(
 private val filmAudioAttributes: AudioAttributes =
     AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
 
-private fun newFilmPlayer(context: Context, videoUrl: String, muted: Boolean): ExoPlayer =
-    ExoPlayer.Builder(context)
+private fun newFilmPlayer(context: Context, players: RoutedPlayers, videoUrl: String, muted: Boolean): ExoPlayer =
+    players.newBuilder(context)
         .setAudioAttributes(filmAudioAttributes,  !muted)
         .setHandleAudioBecomingNoisy(true)
         .build()

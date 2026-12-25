@@ -1,5 +1,6 @@
 package pl.hejtownik.android.settings
 
+import pl.hejtownik.android.stats.HejtoStatsGate
 import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.designsystem.component.ThrobberStyle
 import androidx.lifecycle.ViewModel
@@ -16,7 +17,13 @@ import kotlinx.coroutines.launch
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.feed.toFeedError
 import pl.hejtownik.android.interact.InteractionRunner
+import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.interact.SnackbarMessage
+import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.Toggle
+import pl.hejtownik.android.route.view
+import pl.hejtownik.core.route.RouteMode
+import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.android.interact.WriteKind
 import pl.hejtownik.android.media.EmbedConsentEpoch
 import pl.hejtownik.android.profile.ViewerAccount
@@ -54,9 +61,13 @@ data class SettingsUiState(
     val viewer: ViewerAccount? = null,
     val messaging: MessagingPanel = MessagingPanel(),
     val tinder: TinderPanel = TinderPanel(),
+    val stats: StatsPanel = StatsPanel(),
+    val routeMode: RouteMode = RouteMode.Off,
 )
 
 data class TinderPanel(val enabled: Boolean = false)
+
+data class StatsPanel(val enabled: Boolean = false)
 
 class SettingsViewModel(
     private val accountSettings: AccountSettingsRepository,
@@ -66,6 +77,9 @@ class SettingsViewModel(
     private val runner: InteractionRunner,
     private val reportAccount: (AccountSettings) -> Unit = {},
     private val tinder: TinderGate? = null,
+    private val stats: HejtoStatsGate? = null,
+    private val route: RoutePolicy = RoutePolicy.Off,
+    private val notices: SnackbarController? = null,
 ) : ViewModel() {
 
     private var sessionName: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
@@ -76,6 +90,7 @@ class SettingsViewModel(
             accountName = nameOfAccount(),
             account = if (sessionName != null) AccountPanel.Loading else AccountPanel.Guest,
             viewer = viewer.account.value,
+            routeMode = route.mode,
         ),
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -88,6 +103,8 @@ class SettingsViewModel(
             _state.map { (it.account as? AccountPanel.Ready)?.settings }.filterNotNull().distinctUntilChanged().collect(reportAccount)
         }
         tinder?.let { gate -> viewModelScope.launch { gate.enabled.collect { on -> _state.update { it.copy(tinder = TinderPanel(on)) } } } }
+        stats?.let { gate -> viewModelScope.launch { gate.enabled.collect { on -> _state.update { it.copy(stats = StatsPanel(on)) } } } }
+        viewModelScope.launch { route.view().collect { view -> _state.update { it.copy(routeMode = view.mode) } } }
         viewModelScope.launch { viewer.account.collect { account -> _state.update { it.copy(viewer = account) } } }
         viewModelScope.launch { viewer.username.collect { _state.update { it.copy(accountName = nameOfAccount()) } } }
         viewModelScope.launch {
@@ -202,6 +219,14 @@ class SettingsViewModel(
         }
     }
 
+    fun enableStats() {
+        viewModelScope.launch { stats?.enable() }
+    }
+
+    fun disableStats() {
+        viewModelScope.launch { stats?.disable() }
+    }
+
     fun enableTinder() {
         viewModelScope.launch { tinder?.enable() }
     }
@@ -216,7 +241,14 @@ class SettingsViewModel(
 
     fun setQuestReminders(on: Boolean) = local.update { it.copy(elite = it.elite.copy(questReminders = on)) }
 
-    fun lockElite() = local.update { it.withEliteLocked() }
+    fun lockElite(): Boolean {
+        if (route.mode != RouteMode.Off) {
+            notices?.show(SnackbarMessage(SnackbarText.EliteLockRefused))
+            return false
+        }
+        local.update { it.withEliteLocked() }
+        return true
+    }
 
     private fun load() {
         loadJob?.cancel()

@@ -2,6 +2,7 @@ package pl.hejtownik.android.image
 
 import android.content.Context
 import coil3.ImageLoader
+import coil3.serviceLoaderEnabled
 import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
 import coil3.request.ErrorResult
@@ -28,6 +29,8 @@ class PickedImageOnlyInterceptor : Interceptor {
 
 fun createPickedImageLoader(context: Context): ImageLoader =
     ImageLoader.Builder(context)
+
+        .serviceLoaderEnabled(false)
         .components { add(PickedImageOnlyInterceptor()) }
         .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.05).build() }
         .build()

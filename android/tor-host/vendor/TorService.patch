@@ -1,0 +1,33 @@
+--- upstream/org/torproject/jni/TorService.java (tor-android 0.4.9.18.1, sources jar)
++++ src/main/java/org/torproject/jni/TorService.java
+@@ -12,6 +12,7 @@
+ import net.freehaven.tor.control.RawEventListener;
+ import net.freehaven.tor.control.TorControlCommands;
+ import net.freehaven.tor.control.TorControlConnection;
++import pl.hejtownik.tor.TorNativeLibrary;
+ 
+ import java.io.File;
+ import java.io.FileDescriptor;
+@@ -163,7 +164,10 @@
+     }
+ 
+     static {
+-        System.loadLibrary("tor");
++        // HEJTOWNIK CHANGE 1 of 2 (android/tor-host/VENDORED.md): upstream loads the library by its name, which only finds a library inside the APK. The
++        // module is downloaded, so it is loaded by TorNativeLibrary.load(file, pin) (size, read-only mode and SHA-256 re-checked right before System.load) in the
++        // :tor process BEFORE this class is first used; this class refuses to initialise otherwise and never loads anything by name.
++        TorNativeLibrary.requireLoaded();
+     }
+ 
+     volatile static String currentStatus = STATUS_OFF;
+@@ -275,7 +279,9 @@
+             try {
+                 final var countDownLatch = new CountDownLatch(1);
+                 final var observeDir = getAppTorServiceDataDir(TorService.this).getAbsolutePath();
+-                var controlPortFileObserver = new FileObserver(new File(observeDir)) {
++                // HEJTOWNIK CHANGE 2 of 2: FileObserver(File) exists from API 29, the app's minSdk is 28; the String constructor (deprecated since 29) works on all.
++                @SuppressWarnings("deprecation")
++                var controlPortFileObserver = new FileObserver(observeDir) {
+                     @Override
+                     public void onEvent(int event, @Nullable String name) {
+                         if ((event & FileObserver.CREATE) > 0 && CONTROL_SOCKET_NAME.equals(name)) {

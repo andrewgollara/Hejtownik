@@ -16,34 +16,42 @@ import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.root.RootUiState
 import pl.hejtownik.android.root.RootViewModel
 import pl.hejtownik.android.root.contentKey
+import pl.hejtownik.android.automation.QuestAutomationBannerHost
+import pl.hejtownik.android.ui.route.RouteBannerHost
 
 @Composable
 fun RootScreen(viewModel: RootViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val stateHolder = rememberSaveableStateHolder()
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        AnimatedContent(
-            targetState = state,
-            contentKey = { it.contentKey },
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "root",
-        ) { current ->
-            stateHolder.SaveableStateProvider(current.contentKey) {
-                when (current) {
-                    RootUiState.Splash -> SplashScreen()
-                    is RootUiState.Login -> LoginScreen(
-                        sessionExpired = current.sessionExpired,
-                        onBrowseAsGuest = viewModel::browseAsGuest,
 
-                        onBack = if (current.fromGuest) viewModel::browseAsGuest else null,
-                    )
-                    is RootUiState.Main -> MainScreen(
-                        username = current.username,
-                        onShowLogin = viewModel::showLogin,
-                        onLogout = viewModel::logout,
-                    )
+        RouteBannerHost {
+
+          QuestAutomationBannerHost {
+            AnimatedContent(
+                targetState = state,
+                contentKey = { it.contentKey },
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "root",
+            ) { current ->
+                stateHolder.SaveableStateProvider(current.contentKey) {
+                    when (current) {
+                        RootUiState.Splash -> SplashScreen()
+                        is RootUiState.Login -> LoginScreen(
+                            sessionExpired = current.sessionExpired,
+                            onBrowseAsGuest = viewModel::browseAsGuest,
+
+                            onBack = if (current.fromGuest) viewModel::browseAsGuest else null,
+                        )
+                        is RootUiState.Main -> MainScreen(
+                            username = current.username,
+                            onShowLogin = viewModel::showLogin,
+                            onLogout = viewModel::logout,
+                        )
+                    }
                 }
             }
+          }
         }
     }
 }

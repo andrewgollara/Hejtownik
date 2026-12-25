@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
+import pl.hejtownik.android.ui.route.LocalRouteMode
 import pl.hejtownik.android.login.LoginUiState
 import pl.hejtownik.android.login.LoginViewModel
 import pl.hejtownik.core.auth.LoginError
@@ -76,6 +77,7 @@ fun LoginScreen(
     val password = remember { TextFieldState() }
     val focusManager = LocalFocusManager.current
 
+
     LaunchedEffect(password) {
         snapshotFlow { password.text.isNotEmpty() }.collect { viewModel.onPasswordEntered(it) }
     }
@@ -83,6 +85,7 @@ fun LoginScreen(
     LaunchedEffect(state.passwordResets) {
         if (state.passwordResets != 0) password.clearText()
     }
+
 
     SecureWindowWhile(state.showPassword)
 
@@ -124,6 +127,8 @@ fun LoginContent(
 ) {
     val focusManager = LocalFocusManager.current
     Scaffold(modifier = modifier) { innerPadding ->
+
+
 
         Column(
             modifier = Modifier
@@ -217,6 +222,7 @@ private fun LoginBrandMoment() {
             contentAlignment = Alignment.Center,
         ) {
 
+
             HejtoSheepHero(size = mark, decorative = true, calm = true)
         }
     }
@@ -262,11 +268,13 @@ private fun LoginMessage(error: LoginError?, sessionExpired: Boolean) {
     val text = when {
         error != null -> {
             val minutes = loginErrorMinutes(error)
-            if (minutes != null) {
+            val note = loginWebHeldNoteRes(error, LocalRouteMode.current)?.let { stringResource(it) }
+            val first = if (minutes != null) {
                 stringResource(loginErrorMessageRes(error), minutes.toString())
             } else {
                 stringResource(loginErrorMessageRes(error))
             }
+            if (note != null) "$first\n$note" else first
         }
         sessionExpired -> stringResource(R.string.login_session_expired)
         else -> return
@@ -278,6 +286,7 @@ private fun LoginMessage(error: LoginError?, sessionExpired: Boolean) {
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
+
 
         Text(
             text = text,

@@ -1,6 +1,7 @@
 package pl.hejtownik.android.ui.settings
 
 import androidx.annotation.StringRes
+import pl.hejtownik.android.automation.QuestAutomationEliteRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,10 +30,12 @@ import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.settings.AccountPanel
 import pl.hejtownik.android.settings.AppVersion
 import pl.hejtownik.android.settings.LocalSettings
+import pl.hejtownik.android.route.routeModeNameRes
 import pl.hejtownik.android.settings.SettingsUiState
 import pl.hejtownik.android.ui.feed.messageRes
 import pl.hejtownik.core.model.AccountFlag
 import pl.hejtownik.core.model.AccountSettings
+import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoSegmentedControl
 import pl.hejtownik.designsystem.component.HejtoSettingsChevron
@@ -58,6 +61,8 @@ internal object SettingsGroupIds {
     const val Messages = "messages"
 
     const val Tinder = "tinder"
+
+    const val HejtoStats = "hejtostats"
     const val Account = "account"
     const val About = "about"
 
@@ -78,6 +83,7 @@ internal class SettingsGroupScope(
     val version: AppVersion,
     val actions: SettingsActions,
     val dialogs: SettingsDialogRequests = SettingsDialogRequests(),
+    val routeRows: Boolean = false,
 )
 
 internal class SettingsDialogRequests(
@@ -104,6 +110,7 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
 
         add(messagesGroup(scope))
         add(tinderGroup(scope))
+        add(hejtoStatsGroup(scope))
         add(accountGroup(scope))
     }
     add(aboutGroup(scope))
@@ -373,6 +380,17 @@ private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
             icon = HejtoIcons.MenuBook,
         )
 
+        if (scope.routeRows) {
+            HejtoSettingsRow(
+                title = stringResource(R.string.route_row_title),
+                infoNote = stringResource(R.string.route_row_note),
+                value = stringResource(routeModeNameRes(scope.state.routeMode)),
+                onClick = scope.actions.onOpenRouteSettings,
+                trailing = { HejtoSettingsChevron() },
+                icon = HejtoIcons.Link,
+            )
+        }
+
         HejtoSwitchRow(
             label = stringResource(R.string.settings_elite_quest_reminders),
             checked = scope.state.local.elite.questReminders,
@@ -380,6 +398,9 @@ private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
             infoNote = stringResource(R.string.settings_elite_quest_reminders_note),
             icon = HejtoIcons.Flame,
         )
+
+        QuestAutomationEliteRow(onOpen = scope.actions.onOpenQuestAutomation)
+        if (scope.state.routeMode == RouteMode.Tor) HejtoSettingsNote(stringResource(R.string.route_background_note))
         HejtoSettingsRow(
             title = stringResource(R.string.settings_elite_lock),
             infoNote = stringResource(R.string.settings_elite_lock_note),

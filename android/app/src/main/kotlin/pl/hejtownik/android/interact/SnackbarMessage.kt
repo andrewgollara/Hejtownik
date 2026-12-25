@@ -45,6 +45,10 @@ sealed interface SnackbarText {
         override val key: String get() = "conversation-archived:$uuid"
     }
 
+    data object EliteLockRefused : SnackbarText {
+        override val key: String get() = "elite-lock-refused"
+    }
+
     data class ConversationActionFailed(val what: ConversationAction, val uuid: String) : SnackbarText {
         override val key: String get() = "conversation-failed:${what.name}:$uuid"
     }

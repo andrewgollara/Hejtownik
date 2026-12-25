@@ -22,12 +22,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pl.hejtownik.android.profile.ProfileTarget
 import pl.hejtownik.android.standing.RecordsKind
+import pl.hejtownik.android.route.FakeRoutePolicy
 import pl.hejtownik.core.auth.SecretStore
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+
 
 @OptIn(ExperimentalCoroutinesApi::class, KoinInternalApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -48,7 +50,7 @@ class KoinGraphTest {
 
     private fun startKoin(): Koin = koinApplication {
         androidContext(ApplicationProvider.getApplicationContext<Application>())
-        modules(hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)"))
+        modules(hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)"))
     }.koin
 
     private fun Koin.primaryTypes(): List<KClass<*>> = instanceRegistry.instances.values.map { it.beanDefinition.primaryType }.distinct()
@@ -65,6 +67,8 @@ class KoinGraphTest {
             "CommunityPageViewModel" -> parametersOf("hydepark")
             "CommunityPostsViewModel" -> parametersOf(SavedStateHandle(), "hydepark")
             "ConversationViewModel" -> parametersOf(SavedStateHandle(), "00000000-0000-0000-0000-000000000001")
+            "StatsRankingViewModel" -> parametersOf("rowerowyrownik")
+            "StatsUserViewModel" -> parametersOf("kasia")
             "StartConversationViewModel" -> parametersOf(SavedStateHandle(), "someone")
             else -> parametersOf(SavedStateHandle())
         }

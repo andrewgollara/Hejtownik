@@ -61,6 +61,8 @@ import pl.hejtownik.designsystem.component.rememberHejtoSheetState
 import pl.hejtownik.designsystem.markdown.shareText
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
+import pl.hejtownik.android.ui.route.LeaveKind
+import pl.hejtownik.android.ui.route.LocalExternalLeave
 
 @Composable
 fun SummonSheet(request: SummonRequest, onDismiss: () -> Unit) {
@@ -70,6 +72,7 @@ fun SummonSheet(request: SummonRequest, onDismiss: () -> Unit) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
+    val leave = LocalExternalLeave.current
     val scope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.summon_share_title)
     ModalBottomSheet(
@@ -86,7 +89,7 @@ fun SummonSheet(request: SummonRequest, onDismiss: () -> Unit) {
             onCancel = viewModel::cancel,
             onBack = viewModel::back,
             onCopy = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, text))) } },
-            onShare = { text -> context.shareText(text, shareTitle) },
+            onShare = { text -> leave.request(LeaveKind.Share) { context.shareText(text, shareTitle) } },
             onClose = onDismiss,
         )
     }

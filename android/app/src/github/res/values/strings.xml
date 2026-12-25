@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_row_title">Automatyzacja wyzwań</string>
+    <string name="qa_row_on">Włączona</string>
+    <string name="qa_row_off">Wyłączona</string>
+
+    <string name="qa_title">Automatyzacja wyzwań</string>
+    <string name="qa_intro">Po włączeniu aplikacja wykonuje na Twoim koncie akcje wyzwań bez Twojego dotknięcia: do 12 na godzinę i do 40 na dobę, z odstępem od 20 do 90 sekund. Limity są stałe.</string>
+    <string name="qa_banner">Automatyzacja wyzwań włączona</string>
+    <string name="qa_stop">Zatrzymaj</string>
+    <string name="qa_stop_description">Zatrzymaj automatyzację wyzwań</string>
+
+    <string name="qa_master">Automatyzacja wyzwań</string>
+    <string name="qa_master_hint_on">Włączona. Banner na górze ekranu jest widoczny, dopóki działa.</string>
+    <string name="qa_master_hint_off">Wyłączona.</string>
+    <string name="qa_master_locked">Wyłączona do %1$s. Powód: %2$s</string>
+
+    <string name="qa_kinds_heading">Co ma robić</string>
+    <string name="qa_kind_piorun">Rozdawaj pioruny</string>
+    <string name="qa_kind_piorun_hint">Przy wyzwaniu „daj N piorunów” daje pioruny wpisom z kanału, których jeszcze nie piorunowałeś, aż do progu wyzwania i nie dalej.</string>
+    <string name="qa_kind_start">Rozpoczynaj kolejne wyzwanie</string>
+    <string name="qa_kind_start_hint">Gdy lista wyzwań pokazuje, że można zacząć nowe.</string>
+    <string name="qa_kind_comment">Komentuj</string>
+    <string name="qa_kind_comment_hint">Tylko przy wyzwaniu, które wymaga komentarzy, i tylko tekstami z Twojej listy poniżej. Przy pustej liście ten krok jest pomijany.</string>
+
+    <string name="qa_comments_heading">Twoje teksty komentarzy</string>
+    <string name="qa_comments_field">Jeden tekst w wierszu</string>
+    <string name="qa_comments_hint">Aplikacja losuje tekst z listy i nie używa tego samego dwa razy z rzędu, więc wpisz co najmniej dwa. Maksymalnie %1$d tekstów po %2$d znaków.</string>
+    <string name="qa_comments_save">Zapisz teksty</string>
+    <string name="qa_comments_saved">Zapisanych tekstów: %1$d</string>
+
+    <string name="qa_counters_heading">Dziś</string>
+    <string name="qa_counter_hour">Ostatnia godzina: %1$d z %2$d</string>
+    <string name="qa_counter_day">Ostatnie 24 godziny: %1$d z %2$d</string>
+    <string name="qa_last_stop">Ostatni powód zatrzymania: %1$s</string>
+    <string name="qa_no_stop">Brak zatrzymań.</string>
+
+    <string name="qa_consent_title">Włączyć automatyzację wyzwań?</string>
+    <string name="qa_consent_text">Aplikacja będzie sama wykonywać na Twoim koncie akcje: dawać pioruny, komentować i rozpoczynać wyzwania. Konto może zostać ograniczone lub zablokowane. Robisz to na własne ryzyko.</string>
+    <string name="qa_consent_confirm">Włączam</string>
+    <string name="qa_consent_cancel">Anuluj</string>
+
+    <string name="qa_reason_signed_out">sesja wygasła lub nie jest już ważna</string>
+    <string name="qa_reason_forbidden">serwis odmówił dostępu</string>
+    <string name="qa_reason_too_many">serwis odpowiedział, że zapytań jest za dużo</string>
+    <string name="qa_reason_challenge">serwis pokazał stronę weryfikacji</string>
+    <string name="qa_reason_ban_hint">odpowiedź serwisu wskazuje na ograniczenie konta</string>
+    <string name="qa_reason_no_progress">licznik wyzwania nie rośnie</string>
+    <string name="qa_reason_refused">serwis odrzucił kilka akcji z rzędu</string>
+    <string name="qa_reason_state_lost">zapisany stan automatyzacji był nieczytelny</string>
+    <string name="qa_reason_manual">zatrzymane przez Ciebie</string>
+
+    <string name="qa_notify_channel_name">Automatyzacja wyzwań</string>
+    <string name="qa_notify_channel_description">Pokazuje, że automatyzacja wyzwań działa w tle, i że się zatrzymała.</string>
+    <string name="qa_notify_running_title">Automatyzacja wyzwań działa</string>
+    <string name="qa_notify_running_text">Aplikacja działa na Twoim koncie w ramach wyzwań.</string>
+    <string name="qa_notify_stopped_title">Automatyzacja wyzwań zatrzymana</string>
+    <string name="qa_notify_stopped_text">Powód: %1$s. Wyłączona na 24 godziny.</string>
+    <string name="qa_notify_stopped_text_short">Powód: %1$s.</string>
+</resources>

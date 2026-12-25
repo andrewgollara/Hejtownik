@@ -9,6 +9,7 @@ import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pl.hejtownik.android.route.FakeRoutePolicy
 import pl.hejtownik.android.messages.notify.QuestNotificationAdapter
 import pl.hejtownik.android.quests.reminder.DataStoreQuestReminderStore
 import pl.hejtownik.android.quests.reminder.QuestNotifier
@@ -35,7 +36,7 @@ class QuestWiringTest {
 
     private fun startKoin(): Koin = koinApplication {
         androidContext(ApplicationProvider.getApplicationContext<Application>())
-        modules(hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)"))
+        modules(hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)"))
     }.koin
 
     @Test

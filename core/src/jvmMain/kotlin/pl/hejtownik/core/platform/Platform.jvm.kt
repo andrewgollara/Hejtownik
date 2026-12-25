@@ -4,10 +4,12 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import okhttp3.CookieJar
 import okhttp3.OkHttpClient
+import pl.hejtownik.core.route.RoutePolicy
 
 actual fun platformName(): String = "JVM"
 
-actual fun createHttpClientEngine(): HttpClientEngine = OkHttp.create {
+@Suppress("UNUSED_PARAMETER")
+actual fun createHttpClientEngine(route: RoutePolicy): HttpClientEngine = OkHttp.create {
     config { applyHejtoOkHttpPolicy() }
 }
 

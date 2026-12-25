@@ -8,6 +8,8 @@ import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.repo.QuestOffer
 import pl.hejtownik.core.repo.QuestPlan
 import pl.hejtownik.core.repo.QuestReader
+import pl.hejtownik.core.route.RouteBlockedException
+import pl.hejtownik.core.route.RoutePolicy
 import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -57,9 +59,15 @@ class QuestReminderRunner(
     private val notifier: QuestNotifier,
     private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+    private val route: RoutePolicy = RoutePolicy.Off,
 ) {
     suspend fun run(attempt: Int): QuestReminderNext {
         if (!enabled()) return QuestReminderNext.Stop
+        try {
+            route.check()
+        } catch (_: RouteBlockedException) {
+            return if (attempt < MAX_NETWORK_RETRIES) QuestReminderNext.Retry else QuestReminderNext.After(MIN_GAP)
+        }
         val user = session.loggedInUser() ?: return QuestReminderNext.Stop
         val now = clock.now()
         val today = java.time.Instant.ofEpochMilli(now.toEpochMilliseconds()).atZone(zone()).toLocalDate().toString()

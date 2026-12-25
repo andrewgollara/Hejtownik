@@ -3,6 +3,7 @@ package pl.hejtownik.android.ui
 import androidx.annotation.StringRes
 import pl.hejtownik.android.R
 import pl.hejtownik.core.auth.LoginError
+import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.designsystem.text.PolishPlural
 import pl.hejtownik.designsystem.text.PolishPluralForm
 import kotlin.time.Duration
@@ -24,6 +25,18 @@ fun loginErrorMessageRes(error: LoginError): Int = when (error) {
     }
     is LoginError.Network -> R.string.login_error_network
 }
+
+@StringRes
+fun loginWebHeldNoteRes(error: LoginError, mode: RouteMode): Int? =
+    if (error is LoginError.FlowChanged || error == LoginError.BotProtection) {
+        when (mode) {
+            RouteMode.Tor -> R.string.login_web_held_tor
+            RouteMode.Proxy -> R.string.login_web_held_proxy
+            RouteMode.Off, RouteMode.WireGuard -> null
+        }
+    } else {
+        null
+    }
 
 fun loginErrorMinutes(error: LoginError): Int? = (error as? LoginError.RateLimited)?.let(::waitMinutes)
 

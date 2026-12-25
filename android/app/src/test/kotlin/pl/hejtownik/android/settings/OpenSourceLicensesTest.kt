@@ -1,5 +1,6 @@
 package pl.hejtownik.android.settings
 
+import pl.hejtownik.android.BuildConfig
 import pl.hejtownik.designsystem.markdown.safeExternalUrlOrNull
 import java.io.File
 import kotlin.test.Test
@@ -48,16 +49,43 @@ class OpenSourceLicensesTest {
         Regex("""(?m)^\s*(?:implementation|api)\(libs\.([A-Za-z0-9.]+)\)""").findAll(File(repoRoot, buildFile).readText())
             .map { it.groupValues[1].replace('.', '-') }.toSet()
 
+    private fun githubOnlyAliases(buildFile: String): Set<String> =
+        Regex("""(?m)^\s*"githubImplementation"\(libs\.([A-Za-z0-9.]+)\)""").findAll(File(repoRoot, buildFile).readText())
+            .map { it.groupValues[1].replace('.', '-') }.toSet()
+
     @Test
     fun everyLibraryTheAppShipsIsOnTheList() {
         val groupOf = catalog()
         assertTrue(groupOf.isNotEmpty(), "the version catalog was not read")
-        val aliases = shippedAliases("android/app/build.gradle.kts") + shippedAliases("android/designsystem/build.gradle.kts") + shippedAliases("core/build.gradle.kts")
+        val githubOnly = githubOnlyAliases("android/app/build.gradle.kts")
+        assertTrue(githubOnly.isNotEmpty(), "the github-only dependencies were not read")
+        val aliases = shippedAliases("android/app/build.gradle.kts") + shippedAliases("android/designsystem/build.gradle.kts") + shippedAliases("core/build.gradle.kts") +
+            if (BuildConfig.FLAVOR == "github") githubOnly else emptySet()
         assertTrue(aliases.size > 15, "the build files were not read: $aliases")
         val covered = OpenSourceLicenses.flatMap { it.groups }
         val missing = aliases.mapNotNull { alias -> groupOf[alias]?.takeIf { group -> covered.none { group == it || group.startsWith("$it.") } } }
         assertEquals(emptyList(), missing.distinct(), "a library the app ships is not on the licences screen: add it to OpenSourceLicenses.kt")
     }
+
+    @Test
+    fun theWireGuardLibraryIsCreditedInTheGithubBuildOnlyAndTheListIsStillSorted() {
+        val wireGuard = OpenSourceLicenses.filter { "com.wireguard.android" in it.groups }
+        if (BuildConfig.FLAVOR == "github") {
+            assertEquals(1, wireGuard.size, "the github build ships the WireGuard tunnel library and must credit it")
+            assertTrue("Apache" in wireGuard.single().licence && "MIT" in wireGuard.single().licence, "the library's licence and the embedded wireguard-go's")
+        } else {
+            assertEquals(emptyList(), wireGuard, "a build without the library does not credit it")
+        }
+    }
+
+    @Test
+    fun thePublicNoticesNameWireGuardWithItsLicencesAndSaySoWhichBuildShipsIt() {
+        val notices = File(repoRoot, "scripts/export/overlay/THIRD_PARTY_NOTICES.md").readText()
+        assertTrue("WireGuard" in notices && "wireguard-go" in notices && "MIT" in notices && "Apache" in notices, "THIRD_PARTY_NOTICES.md lists the WireGuard tunnel library and wireguard-go")
+        assertTrue(Regex("""(?i)github""").containsMatchIn(notices.substringAfter("WireGuard")), "the notice says it is the GitHub build that ships it")
+    }
+
+
 
     private fun rawFile(font: FontLicense): File = File(appDir, "src/main/res/raw/ofl_${font.name.lowercase().replace(' ', '_')}.txt")
 

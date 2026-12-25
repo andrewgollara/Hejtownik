@@ -11,11 +11,13 @@ import pl.hejtownik.core.api.HejtoJson
 import pl.hejtownik.core.api.createHejtoHttpClient
 import pl.hejtownik.core.platform.createHttpClientEngine
 import pl.hejtownik.core.platform.defaultUserAgent
+import pl.hejtownik.core.route.RoutePolicy
 
 fun coreModule(
     userAgent: String = defaultUserAgent(),
     logger: CoreLogger = CoreLogger.None,
-): Module = coreModuleOver(userAgent, logger, ::createHttpClientEngine)
+    route: RoutePolicy = RoutePolicy.Off,
+): Module = coreModuleOver(userAgent, logger) { createHttpClientEngine(route) }
 
 internal fun coreModuleOver(
     userAgent: String,

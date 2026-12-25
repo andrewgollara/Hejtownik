@@ -67,6 +67,8 @@ class MainBackStackTest {
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(emptyList()))
     }
 
+
+
     @Test
     fun openingAPostPushesItAboveTheCurrentScreenAndLeavesTheTabAlone() {
         val s = stack(MainDestination.Feed)
@@ -136,6 +138,8 @@ class MainBackStackTest {
         assertFalse(MainBackStack.isFeedOnTop(emptyList()))
     }
 
+
+
     @Test
     fun theShellChromeShowsOnEveryTab() {
         assertTrue(MainBackStack.showsShellChrome(stack(MainDestination.Feed)))
@@ -176,6 +180,8 @@ class MainBackStackTest {
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(stack(MainDestination.Feed, PostDetail("a"))))
         assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Notifications, MainDestination.Profile), mainTabs)
     }
+
+
 
     @Test
     fun openingAProfileOrATagPushesItAndHidesTheShellChrome() {
@@ -260,6 +266,8 @@ class MainBackStackTest {
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(stack(MainDestination.Feed, UserProfile("kasia"))))
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(stack(MainDestination.Feed, TagPage("kot"))))
     }
+
+
 
     @Test
     fun openingTheSearchPushesItOnceAndHidesTheShellChrome() {
@@ -357,6 +365,8 @@ class MainBackStackTest {
         assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Notifications), s)
     }
 
+
+
     @Test
     fun settingsOpenFromTheProfileTabOnceAndHideTheShellChrome() {
         val s = stack(MainDestination.Feed, MainDestination.Profile)
@@ -379,6 +389,18 @@ class MainBackStackTest {
         assertTrue(MainBackStack.openMemorialTexts(s))
         assertFalse(MainBackStack.openMemorialTexts(s), "a double tap opens one editor")
         assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Profile, Settings, MemorialTextsEditor), s)
+        assertFalse(MainBackStack.showsShellChrome(s))
+        s.removeLastOrNull()
+        assertEquals(Settings, s.last())
+    }
+
+    @Test
+    fun theRouteScreenStacksOnSettingsOnceAndHasItsOwnBar() {
+        val s = stack(MainDestination.Feed, MainDestination.Profile)
+        MainBackStack.openSettings(s)
+        assertTrue(MainBackStack.openRouteSettings(s))
+        assertFalse(MainBackStack.openRouteSettings(s), "a double tap opens one screen")
+        assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Profile, Settings, pl.hejtownik.android.nav.RouteSettings), s)
         assertFalse(MainBackStack.showsShellChrome(s))
         s.removeLastOrNull()
         assertEquals(Settings, s.last())
@@ -421,6 +443,8 @@ class MainBackStackTest {
         assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Notifications), s)
     }
 
+
+
     @Test
     fun openingTheComposerPushesItOnTheFeedAndHidesTheShellChrome() {
         val s = stack(MainDestination.Feed)
@@ -452,6 +476,8 @@ class MainBackStackTest {
     fun theComposerIsNotATab() {
         assertEquals(MainDestination.Feed, MainBackStack.currentTopLevel(stack(MainDestination.Feed, ComposePost)))
     }
+
+
 
     @Test
     fun openingTheEditorPushesItOnThePostScreenAndHidesTheShellChrome() {

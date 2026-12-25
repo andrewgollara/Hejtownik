@@ -32,4 +32,19 @@ class ForegroundStateTest {
         state.activityStarted()
         assertTrue(state.isForeground, "one start is one start, whatever stray stops came before")
     }
+
+    @Test
+    fun theFlowFollowsTheCount() {
+        val state = ForegroundState()
+        assertFalse(state.foreground.value)
+        state.activityStarted()
+        state.activityStarted()
+        assertTrue(state.foreground.value)
+        state.activityStopped()
+        assertTrue(state.foreground.value, "one of two is still up")
+        state.activityStopped()
+        assertFalse(state.foreground.value)
+        state.activityStopped()
+        assertFalse(state.foreground.value)
+    }
 }

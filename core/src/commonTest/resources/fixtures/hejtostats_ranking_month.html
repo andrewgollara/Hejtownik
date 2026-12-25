@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+	<meta charset="utf-8">
+	<title>HejtoStats.pl</title>
+	<link rel="stylesheet" href="./app/css/hejtostats.css?_t=1">
+</head>
+<body>
+<!-- HAND-MADE, anonymised from the structure of a guest GET of /rowerowyrownik/month (2026-12-24); not a recording -->
+<ul class="menu-list">
+	<li>
+		<a href="rowerowyrownik" class="is-flex tag-link"><span class="material-symbols-rounded">directions_bike</span><b>#rowerowyrownik</b></a>
+	</li>
+	<li>
+		<a href="bębensmalcu" class="is-flex tag-link"><span class="material-symbols-rounded">savings</span><b>#bębensmalcu</b></a>
+	</li>
+</ul>
+<nav class="navbar notification">
+	<h2 class="tag-header">
+		<span class="material-symbols-rounded">directions_bike</span>				<a href="https://www.hejto.pl/tag/rowerowyrownik" target="_blank"><b>#rowerowyrownik</b></a> &mdash; statystyki miesięczne
+	</h2>
+	<form action="/rowerowyrownik/month" data-target="month" data-tag="rowerowyrownik">
+		<select name="month"><option value="11">listopad</option><option value="12" selected>grudzień</option></select>
+	</form>
+</nav>
+<div class="chart mb-4" data-type="week-stats" style="--canvas-height: 150px">
+	<canvas data-value-label="Dystans" data-activities-label="Aktywności" data-value-unit="km" />
+</div>
+<div class="table-container">
+	<table class="table is-fullwidth is-hoverable" aria-label="Podsumowanie tagu #rowerowyrownik - 2026-12">
+		<thead>
+			<tr>
+				<th style="width: 1%"><abbr title="Liczba porządkowa">Lp.</abbr></th>
+				<th>Użytkownik</th>
+				<th class="has-text-right">Całkowity dystans</th>
+				<th class="has-text-right">Liczba aktywności</th>
+				<th class="has-text-right">Średni dystans</th>
+				<th class="has-text-right">Najdłuższa aktywność</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td class="nowrap">
+					<span class="is-flex is-justify-content-space-between">
+						<span>
+							1.
+						</span>
+						<span class="trophy">
+							🥇
+						</span>
+					</span>
+				</td>
+				<td>
+					<div class="is-flex author">
+						<a href="stats/user/rider_one" class="is-flex" title="statystyki użytkownika @rider_one">
+							<figure class="image is-32x32">
+								<img src="https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000001.png" class="is-rounded" alt="avatar użytkownika @rider_one">
+							</figure>
+							rider_one
+						</a>
+					</div>
+				</td>
+				<td class="has-text-right">
+					<div class="is-flex with-gap">
+						<span>655 km</span>
+						<span class="prev" title=" 757 km w analogicznym okresie miesiąc wcześniej"><b class="material-symbols-rounded has-text-danger">trending_down</b></span>
+					</div>
+				</td>
+				<td class="has-text-right">
+					<div class="is-flex with-gap">
+						<span>20</span>
+						<span class="prev" title=" 18 aktywności w analogicznym okresie miesiąc wcześniej"><b class="material-symbols-rounded has-text-success">trending_up</b></span>
+					</div>
+				</td>
+				<td class="has-text-right"><span>33 km</span></td>
+				<td class="has-text-right"><span>108 km</span></td>
+			</tr>
+			<tr>
+				<td class="nowrap">
+					<span class="is-flex is-justify-content-space-between">
+						<span>
+							2.
+						</span>
+						<span class="trophy">
+							🥈
+						</span>
+					</span>
+				</td>
+				<td>
+					<div class="is-flex author">
+						<a href="stats/user/Rider.Two" class="is-flex" title="statystyki użytkownika @Rider.Two">
+							<figure class="image is-32x32">
+								<img src="https://cdn.hejto.pl/uploads/users/images/avatars/250x250/00000000000000000000000000000002.jpg" class="is-rounded" alt="avatar użytkownika @Rider.Two">
+							</figure>
+							Rider.Two
+						</a>
+					</div>
+				</td>
+				<td class="has-text-right">
+					<div class="is-flex with-gap">
+						<span>1&nbsp;528 km</span>
+						<span class="prev" title="brak danych z analogicznego okresu miesiąc wcześniej"><b class="material-symbols-rounded has-text-success">trending_up</b></span>
+					</div>
+				</td>
+				<td class="has-text-right">
+					<div class="is-flex with-gap">
+						<span>7</span>
+						<span class="prev" title="brak danych z wcześniejszego okresu"><b class="material-symbols-rounded has-text-info">stat_0</b></span>
+					</div>
+				</td>
+				<td class="has-text-right"><span>218 km</span></td>
+				<td class="has-text-right"><span>400 km</span></td>
+			</tr>
+			<tr>
+				<td class="nowrap">
+					<span class="is-flex is-justify-content-space-between">
+						<span>
+							3.
+						</span>
+						<span class="trophy">
+							🥉
+						</span>
+					</span>
+				</td>
+				<td>
+					<div class="is-flex author">
+						<a href="stats/user/rider_three" class="is-flex" title="statystyki użytkownika @rider_three">
+							rider_three
+						</a>
+					</div>
+				</td>
+				<td class="has-text-right"><span>12 107 km</span></td>
+				<td class="has-text-right"><span>4</span></td>
+				<td class="has-text-right"><span>3 km</span></td>
+				<td class="has-text-right"><span>9 km</span></td>
+				<td class="has-text-right"><span>a column this parser has never heard of</span></td>
+			</tr>
+			<tr>
+				<td class="nowrap"><span><span>4.</span></span></td>
+				<td><a href="stats/user/rider_four">rider_four</a></td>
+				<td class="has-text-right"><span>1 km</span></td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+<div class="has-text-centered is-size-7">
+	ostatnia aktualizacja: 2026-12-24, 22:15
+</div>
+<script src="./app/js/hejtostats.js?_t=1798147126" defer></script>
+<script data-json="week-stats" type="application/json">[{"week":202601,"distance":"352.00","activities":"12","week_nr":1,"week_year":2026},{"week":202602,"distance":"697.30","activities":"43","week_nr":2,"week_year":2026},{"week":"202653","distance":0,"activities":0,"week_nr":53,"week_year":2026}]</script>
+<script data-json="month-stats" type="application/json">[{"month":1,"distance":"4253.30","activities":"280","name":"stycze\u0144"},{"month":2,"distance":"6390.00","activities":"383","name":"luty"}]</script>
+</body>
+</html>

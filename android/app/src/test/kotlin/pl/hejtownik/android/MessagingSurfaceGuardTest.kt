@@ -20,9 +20,11 @@ class MessagingSurfaceGuardTest {
     private fun withoutComments(source: String): String = stripKotlinComments(source)
 
     private val allSources: List<File>
-        get() = listOf("main", "debug", "release").flatMap { kotlinSources(File(appDir, "src/$it")) }
+        get() = listOf("main", "debug", "release", "github", "play").flatMap { kotlinSources(File(appDir, "src/$it")) }
 
-    private class Component(val kind: String, val name: String, val exported: Boolean, val permission: String?)
+
+
+    private class Component(val kind: String, val name: String, val exported: Boolean, val permission: String?, val foregroundServiceType: String? = null, val process: String? = null)
 
     private class Merged(val variant: String, val permissions: Set<String>, val maxSdk: Map<String, String>, val components: List<Component>, val application: Map<String, String>, val topLevel: Set<String>)
 
@@ -55,6 +57,8 @@ class MessagingSurfaceGuardTest {
                         name = component.getAttributeNS(android, "name"),
                         exported = exported,
                         permission = component.getAttributeNS(android, "permission").takeIf { it.isNotEmpty() },
+                        foregroundServiceType = component.getAttributeNS(android, "foregroundServiceType").takeIf { it.isNotEmpty() },
+                        process = component.getAttributeNS(android, "process").takeIf { it.isNotEmpty() },
                     )
                 }
             }
@@ -65,10 +69,13 @@ class MessagingSurfaceGuardTest {
         return Merged(variant, permissions, maxSdk, components, application, children(root).map { it.tagName }.toSet())
     }
 
-    private val variants = listOf("debug", "release")
+    private val flavors = listOf("github", "play")
+    private val variants = flavors.flatMap { listOf("${it}Debug", "${it}Release") }
+    private fun isDebug(variant: String) = variant.endsWith("Debug")
+    private fun flavorOf(variant: String) = variant.removeSuffix("Debug").removeSuffix("Release")
 
     @Test
-    fun exactlyTheDebugAndReleaseMergedManifestsAreHandedOverAndNothingElse() {
+    fun exactlyTheMergedManifestsOfTheFourVariantsAreHandedOverAndNothingElse() {
 
         val handedOver = System.getProperties().stringPropertyNames().filter { it.startsWith("merged.manifest.") }.map { it.removePrefix("merged.manifest.") }.sorted()
         assertEquals(variants.sorted(), handedOver, "the variants whose merged manifest Gradle hands to the tests")
@@ -76,17 +83,19 @@ class MessagingSurfaceGuardTest {
 
     @Test
     fun theMergedReleaseManifestIsNotDebuggableDoesNotAllowBackupOrCleartextAndAddsNoQueriesOrFeatures() {
-        val release = mergedManifest("release")
-        assertTrue(release.application["android:debuggable"] != "true", "release must not be debuggable")
-        assertEquals("false", release.application["android:allowBackup"], "the merge keeps allowBackup=false")
-        assertEquals("false", release.application["android:usesCleartextTraffic"], "the merge keeps cleartext traffic off")
-        for (name in listOf("queries", "uses-feature")) {
-            assertFalse(name in release.topLevel, "a library must not add <$name> to the release manifest (package visibility and the Play device filter are decisions)")
+        for (variant in variants.filterNot(::isDebug)) {
+            val release = mergedManifest(variant)
+            assertTrue(release.application["android:debuggable"] != "true", "$variant must not be debuggable")
+            assertEquals("false", release.application["android:allowBackup"], "$variant: the merge keeps allowBackup=false")
+            assertEquals("false", release.application["android:usesCleartextTraffic"], "$variant: the merge keeps cleartext traffic off")
+            for (name in listOf("queries", "uses-feature")) {
+                assertFalse(name in release.topLevel, "a library must not add <$name> to the $variant manifest (package visibility and the Play device filter are decisions)")
+            }
         }
     }
 
     @Test
-    fun theMergedManifestsOfBothVariantsAreReadAndNeverSkipped() {
+    fun theMergedManifestsOfEveryVariantAreReadAndNeverSkipped() {
         for (variant in variants) {
             val merged = mergedManifest(variant)
             assertTrue("android.permission.INTERNET" in merged.permissions, "the $variant manifest was read but has no INTERNET: is it the right file?")
@@ -96,6 +105,8 @@ class MessagingSurfaceGuardTest {
 
     @Test
     fun theMergedManifestsExportExactlyTheAllowListedComponents() {
+
+
 
         val allowed = mapOf(
             "pl.hejtownik.android.MainActivity" to null,
@@ -107,7 +118,7 @@ class MessagingSurfaceGuardTest {
         val debugOnlyExported = mapOf("androidx.compose.ui.tooling.PreviewActivity" to null)
         for (variant in variants) {
             val exported = mergedManifest(variant).components.filter { it.exported }
-            val allowedHere = if (variant == "debug") allowed + debugOnlyExported else allowed
+            val allowedHere = if (isDebug(variant)) allowed + debugOnlyExported else allowed
             for (component in exported) {
                 assertTrue(component.name in allowedHere, "$variant: ${component.name} is exported and not on the allow-list (${allowedHere.keys})")
                 assertEquals(allowedHere.getValue(component.name), component.permission, "$variant: ${component.name} must be exported behind ${allowedHere[component.name]}")
@@ -124,12 +135,17 @@ class MessagingSurfaceGuardTest {
             "pl.hejtownik.android.messages.MessageReplyReceiver", "pl.hejtownik.android.messages.MessageMarkReadReceiver",
         )
 
+
+        val githubOnly = setOf("pl.hejtownik.tor.TorHostService", "pl.hejtownik.tor.TorRunnerService", "pl.hejtownik.android.route.tor.TorStopReceiver", "pl.hejtownik.android.automation.QuestAutomationStopReceiver")
+
         val debugOnly = setOf("pl.hejtownik.android.ui.profile.ProfileFixtureActivity")
-        val release = mergedManifest("release").components.map { it.name }.filter { it.startsWith("pl.hejtownik.") }.toSet()
-        assertEquals(own, release, "release: the app's own components (no debug-only one)")
-        val debugMerge = mergedManifest("debug")
-        val debug = debugMerge.components.map { it.name }.filter { it.startsWith("pl.hejtownik.") }.toSet()
-        assertEquals(own + debugOnly, debug, "debug: the app's own components plus the debug-only ones")
+        for (flavor in flavors) {
+            val release = mergedManifest("${flavor}Release").components.map { it.name }.filter { it.startsWith("pl.hejtownik.") }.toSet()
+            val ownHere = if (flavor == "github") own + githubOnly else own
+            assertEquals(ownHere, release, "${flavor}Release: the app's own components (no debug-only one)")
+            val debug = mergedManifest("${flavor}Debug").components.map { it.name }.filter { it.startsWith("pl.hejtownik.") }.toSet()
+            assertEquals(ownHere + debugOnly, debug, "${flavor}Debug: the app's own components plus the debug-only ones")
+        }
         val mainManifest = File(appDir, "src/main/AndroidManifest.xml").readText()
         val debugManifest = File(appDir, "src/debug/AndroidManifest.xml")
         assertTrue(debugManifest.isFile, "src/debug/AndroidManifest.xml declares the debug-only components")
@@ -142,21 +158,30 @@ class MessagingSurfaceGuardTest {
             assertTrue(element != null, "$name is declared in src/debug/AndroidManifest.xml")
             assertTrue("""android:exported="false"""" in element, "$name is declared with android:exported=\"false\"")
             assertFalse(name.substringAfterLast('.') in mainManifest, "$name is debug-only: it is absent from src/main/AndroidManifest.xml")
-            assertTrue(debugMerge.components.single { it.name == name }.let { !it.exported }, "$name is not exported in the merged debug manifest")
-            assertFalse(name in mergedManifest("release").components.map { it.name }, "$name is absent from the release merge")
+            for (flavor in flavors) {
+                assertTrue(mergedManifest("${flavor}Debug").components.single { it.name == name }.let { !it.exported }, "$name is not exported in the merged ${flavor}Debug manifest")
+                assertFalse(name in mergedManifest("${flavor}Release").components.map { it.name }, "$name is absent from the ${flavor}Release merge")
+            }
         }
 
         val exportedEverywhere = variants.flatMap { v -> mergedManifest(v).components.filter { it.exported }.map { it.name } }
         for (name in debugOnly) assertFalse(name in exportedEverywhere, "$name must never be exported")
     }
 
-    private val reviewedPermissions = setOf(
+    private val commonPermissions = setOf(
         "android.permission.INTERNET",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.WRITE_EXTERNAL_STORAGE",
     )
+
+    private val githubForegroundPermissions = setOf(
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+    )
+
+    private val reviewedPermissions: Map<String, Set<String>> = mapOf("github" to commonPermissions + githubForegroundPermissions, "play" to commonPermissions)
 
     private val signaturePermission = "pl.hejtownik.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
@@ -165,14 +190,16 @@ class MessagingSurfaceGuardTest {
     @Test
     fun theReleaseWorkflowsPermissionAssertionIsTheGuardsListAndTheDocsSayTheSameThing() {
 
+
         val workflow = File(repoRoot, ".github/workflows/release.yml").readText()
         val printf = Regex("""printf '%s\\n' ([^|\n]+)\| sort -u > "\$\{RUNNER_TEMP\}/allowed\.txt"""").find(workflow)
         assertTrue(printf != null, "release.yml must keep the 'printf ... | sort -u > allowed.txt' allow-list of the aapt2 assertion")
         val inWorkflow = printf.groupValues[1].trim().split(Regex("\\s+")).toSet()
-        assertEquals(reviewedPermissions + signaturePermission, inWorkflow, "release.yml's allow-list and the guard's reviewed list must be identical")
+
+        assertEquals(reviewedPermissions.getValue("github") + signaturePermission, inWorkflow, "release.yml's allow-list and the guard's reviewed list of the github flavor must be identical")
         assertTrue("grep -qxF android.permission.INTERNET" in workflow, "release.yml still insists on INTERNET")
 
-        val short = reviewedPermissions.map { it.removePrefix("android.permission.") }
+        val short = reviewedPermissions.values.flatten().toSet().map { it.removePrefix("android.permission.") }
         for (doc in listOf("docs/release.md", "PRIVACY.md")) {
             val text = File(repoRoot, doc).readText()
             for (name in short) assertTrue(name in text, "$doc must name $name (the same list as the guard)")
@@ -189,7 +216,7 @@ class MessagingSurfaceGuardTest {
     }
 
     @Test
-    fun theStoragePermissionIsMergedWithMaxSdk28InBothVariants() {
+    fun theStoragePermissionIsMergedWithMaxSdk28InEveryVariant() {
         for (variant in variants) {
             assertEquals("28", mergedManifest(variant).maxSdk["android.permission.WRITE_EXTERNAL_STORAGE"], "$variant: WRITE_EXTERNAL_STORAGE is declared up to API 28 only")
         }
@@ -200,13 +227,17 @@ class MessagingSurfaceGuardTest {
     @Test
     fun theMergedManifestsAskForExactlyTheReviewedPermissions() {
 
-        val reviewed = reviewedPermissions
+
+
         for (variant in variants) {
+            val reviewed = reviewedPermissions.getValue(flavorOf(variant))
             val permissions = mergedManifest(variant).permissions.filterNot { it.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") }.toSet()
             assertEquals(reviewed, permissions, "$variant: the merged permissions changed; a new one needs a review (docs/development.md)")
             for (forbidden in permissions) {
                 assertFalse(forbidden == "android.permission.SYSTEM_ALERT_WINDOW", "$variant: no overlay permission, ever (bubbles are the platform's own)")
-                assertFalse(forbidden.startsWith("android.permission.FOREGROUND_SERVICE"), "$variant: no foreground service of any type ($forbidden)")
+
+                assertFalse(flavorOf(variant) == "play" && forbidden.startsWith("android.permission.FOREGROUND_SERVICE"), "$variant: no foreground service of any type ($forbidden)")
+                assertFalse(flavorOf(variant) == "play" && forbidden.contains("VPN"), "$variant: no VPN permission in the play flavor ($forbidden)")
                 assertFalse(forbidden.contains("EXACT_ALARM"), "$variant: no exact alarms ($forbidden)")
                 assertFalse(forbidden == "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "$variant: no battery-optimisation exemption")
             }
@@ -215,6 +246,8 @@ class MessagingSurfaceGuardTest {
 
     @Test
     fun theWakeLockIsRemovedFromTheMergedManifest() {
+
+
 
         for (variant in variants) {
             assertFalse("android.permission.WAKE_LOCK" in mergedManifest(variant).permissions, "$variant: WAKE_LOCK must stay removed from the merge")
@@ -229,8 +262,74 @@ class MessagingSurfaceGuardTest {
         }
         val source = File(appDir, "src/main/AndroidManifest.xml").readText()
         assertTrue(Regex("""<service[^>]*SystemForegroundService[^>]*tools:node="remove"""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(source), "the source manifest removes SystemForegroundService with tools:node=\"remove\"")
-        assertTrue(Regex("""FOREGROUND_SERVICE[^>]*tools:node="remove"|tools:node="remove"[^>]*FOREGROUND_SERVICE""").containsMatchIn(source) || "FOREGROUND_SERVICE" !in source, "FOREGROUND_SERVICE* permissions are only ever removed")
+
+
+        val declaration = Regex("""<uses-permission\b[^>]*FOREGROUND_SERVICE[^>]*>""")
+        assertTrue(declaration.findAll(source).none(), "src/main/AndroidManifest.xml must not mention FOREGROUND_SERVICE*: the removal is in the flavor manifests")
+        val play = File(appDir, "src/play/AndroidManifest.xml").readText()
+        val playDeclarations = declaration.findAll(play).map { it.value }.toList()
+        assertTrue(playDeclarations.isNotEmpty(), "src/play/AndroidManifest.xml removes WorkManager's FOREGROUND_SERVICE")
+        assertTrue(playDeclarations.all { """tools:node="remove"""" in it }, "FOREGROUND_SERVICE* permissions are only ever removed in the play flavor")
+        assertFalse("<service" in play, "the play flavor declares no service of its own")
     }
+
+    @Test
+    fun onlyTheGithubFlavorHasAForegroundServiceAndItIsTheNotExportedSpecialUseTorHostInItsOwnProcess() {
+
+
+        val github = File(appDir, "src/github/AndroidManifest.xml").readText()
+        for (permission in listOf("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE")) {
+            assertTrue(Regex("""<uses-permission\s+android:name="android.permission.$permission"\s*/>""").containsMatchIn(github), "src/github/AndroidManifest.xml asks for $permission")
+        }
+        assertFalse("tools:node=\"remove\"" in github, "the github flavor no longer removes the foreground service permission")
+        for (variant in variants) {
+            val withType = mergedManifest(variant).components.filter { it.foregroundServiceType != null }
+            if (flavorOf(variant) == "github") {
+                assertEquals(listOf("pl.hejtownik.tor.TorHostService"), withType.map { it.name }, "$variant: exactly the Tor host is a foreground service")
+                val host = withType.single()
+                assertEquals("specialUse", host.foregroundServiceType, "$variant: the type is specialUse")
+                assertFalse(host.exported, "$variant: the Tor host is not exported")
+                assertEquals(":tor", host.process, "$variant: the Tor host runs in the :tor process")
+                val raw = File(checkNotNull(System.getProperty("merged.manifest.$variant"))).readText()
+                assertTrue(Regex("""PROPERTY_SPECIAL_USE_FGS_SUBTYPE"\s+android:value="[^"]+"""").containsMatchIn(raw), "$variant: the specialUse subtype property is declared with a value")
+                val runner = mergedManifest(variant).components.single { it.name == "pl.hejtownik.tor.TorRunnerService" }
+                assertFalse(runner.exported, "$variant: the runner is not exported")
+                assertEquals(":tor", runner.process, "$variant: the runner runs in the :tor process")
+                assertEquals(null, runner.foregroundServiceType, "$variant: the runner is no foreground service of its own")
+                val receiver = mergedManifest(variant).components.single { it.name == "pl.hejtownik.android.route.tor.TorStopReceiver" }
+                assertFalse(receiver.exported, "$variant: the stop receiver is not exported")
+                assertEquals(null, receiver.process, "$variant: the stop receiver runs in the main process")
+            } else {
+                assertEquals(emptyList(), withType.map { it.name }, "$variant: no foreground service in the play flavor")
+                assertFalse(mergedManifest(variant).components.any { it.name.startsWith("pl.hejtownik.tor.") || it.process != null }, "$variant: no Tor component and no second process in the play flavor")
+            }
+        }
+    }
+
+    @Test
+    fun onlyTheGithubFlavorHasAVpnServiceAndItIsTheLibrarysOwnNotExportedBehindTheSystemPermission() {
+
+
+        val vpnService = "com.wireguard.android.backend.GoBackend\$VpnService"
+        for (variant in variants) {
+            val merged = mergedManifest(variant)
+            val services = merged.components.filter { it.kind == "service" }
+            val vpn = services.filter { it.name.contains("VpnService") }
+            if (flavorOf(variant) == "github") {
+                assertEquals(listOf(vpnService), vpn.map { it.name }, "$variant: exactly the tunnel library's VpnService")
+                assertFalse(vpn.single().exported, "$variant: the VpnService is not exported")
+                assertEquals("android.permission.BIND_VPN_SERVICE", vpn.single().permission, "$variant: only the system may bind the VpnService")
+            } else {
+                assertEquals(emptyList(), vpn.map { it.name }, "$variant: the play flavor has no VpnService")
+                val raw = File(checkNotNull(System.getProperty("merged.manifest.$variant"))).readText()
+                assertFalse(raw.contains("wireguard", ignoreCase = true) || raw.contains("android.net.VpnService"), "$variant: nothing of WireGuard or a VPN service in the merged manifest")
+            }
+
+            assertFalse(merged.permissions.any { it.contains("VPN", ignoreCase = true) }, "$variant: no VPN permission (the consent is the system dialog of VpnService.prepare)")
+        }
+    }
+
+
 
     @Test
     fun noSourceFileKeepsAWakeLockStartsAForegroundServiceExpeditesWorkOrSetsAnExactAlarm() {
@@ -238,8 +337,15 @@ class MessagingSurfaceGuardTest {
             """\bcreateChooser\b|\bShareCompat\b|\bstartChooser\b|\bparseUri\b|\bACTION_SEND\b|\bACTION_SENDTO\b|\bACTION_DIAL\b|\bACTION_CALL\b|\bnewWakeLock\b|\bsetWakeMode\b|\bsetForeground\b|\bForegroundInfo\b|\bstartForegroundService\b|\bstartForeground\b|\bsetExpedited\b|\bOutOfQuotaPolicy\b|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|\bsetExact\w*\(|\bsetAlarmClock\b|\bAlarmManager\b|SYSTEM_ALERT_WINDOW|TYPE_APPLICATION_OVERLAY|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS""",
         )
         assertTrue(allSources.size > 100, "the scan must reach the whole app")
+        val serviceStarters = Regex("""\bstartForegroundService\b""")
         for (file in allSources) {
-            val hit = forbidden.find(withoutComments(file.readText()))
+            var code = withoutComments(file.readText())
+
+            if (file.name == "TorKeeper.kt" && "/src/github/" in file.invariantSeparatorsPath && "/route/tor/" in file.invariantSeparatorsPath) {
+                assertEquals(1, serviceStarters.findAll(code).count(), "TorKeeper.kt starts the Tor service in exactly one place")
+                code = serviceStarters.replace(code, "")
+            }
+            val hit = forbidden.find(code)
             assertTrue(hit == null, "${file.path}: ${hit?.value} is never used (spec 11 T8, 16.10)")
         }
     }
@@ -256,10 +362,15 @@ class MessagingSurfaceGuardTest {
     @Test
     fun theOnlyIntentsAreBuiltInTheTwoNotifyFilesAndTheyHoldNoUrlAndNoImplicitIntent() {
 
+
         val twoFiles = setOf("PendingIntents.kt", "SystemSettingsLinks.kt")
         val launch = Regex("""\bIntent\(|\bstartActivity\(|\bstartActivities\(|\bTaskStackBuilder\b|\bsendBroadcast\(""")
         for (file in allSources) {
             if (file.name in twoFiles && "/messages/notify/" in file.invariantSeparatorsPath) continue
+
+            if (file.name == "TorIntents.kt" && "/src/github/" in file.invariantSeparatorsPath && "/route/tor/" in file.invariantSeparatorsPath) continue
+
+            if (file.name == "AutomationIntents.kt" && "/src/github/" in file.invariantSeparatorsPath && "/automation/" in file.invariantSeparatorsPath) continue
 
             if (file.name == "OpenSavedMedia.kt" && "/mediasave/" in file.invariantSeparatorsPath) continue
             val hit = launch.find(withoutComments(file.readText()))
@@ -330,9 +441,11 @@ class MessagingSurfaceGuardTest {
     fun everyPendingIntentIsMadeInOneFileAndEachCallHasImmutableFlagsExceptTheTwoAnnotatedMutableOnes() {
         val pendingCall = Regex("""\bPendingIntent\.get\w+\(|\bgetPendingIntent\(""")
         val owners = allSources.filter { pendingCall.containsMatchIn(withoutComments(it.readText())) }
-        assertEquals(listOf("PendingIntents.kt"), owners.map { it.name }, "PendingIntents are made in messages/notify/PendingIntents.kt only")
+
+        assertEquals(listOf("AutomationIntents.kt", "PendingIntents.kt", "TorIntents.kt"), owners.map { it.name }.sorted(), "PendingIntents are made in messages/notify/PendingIntents.kt, route/tor/TorIntents.kt and automation/AutomationIntents.kt only")
         val raw = File(appDir, "src/main/kotlin/pl/hejtownik/android/messages/notify/PendingIntents.kt").readText()
         val code = withoutComments(raw)
+
 
         val mutableConstants = setOf("MUTABLE_REPLY_FLAGS", "MUTABLE_BUBBLE_FLAGS")
         val definitions = Regex("""const val (\w*FLAGS)\s*=\s*([^\n]*)""").findAll(code).associate { it.groupValues[1] to it.groupValues[2] }
@@ -349,6 +462,7 @@ class MessagingSurfaceGuardTest {
         assertFalse(Regex("""FLAG_MUTABLE""").containsMatchIn(code.replace(Regex("""const val MUTABLE_\w+\s*=[^\n]*"""), "")), "FLAG_MUTABLE appears only in an annotated constant")
         assertFalse(Regex("""FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT""").containsMatchIn(code))
 
+
         val calls = listOf("PendingIntent.getActivity(", "PendingIntent.getBroadcast(", "PendingIntent.getService(", "PendingIntent.getActivities(", ".getPendingIntent(")
             .flatMap { opening -> callArguments(code, opening).map { opening to it } }
         assertTrue(calls.isNotEmpty(), "the scan must reach the PendingIntent calls")
@@ -356,6 +470,7 @@ class MessagingSurfaceGuardTest {
             val last = arguments.substringAfterLast(',').trim()
             assertTrue(last == "FLAGS" || last in mutableConstants, "a PendingIntent call must end with FLAGS (or an annotated mutable constant), found '$last' in ($arguments)")
         }
+
 
         assertEquals(mutableConstants, definitions.keys - "FLAGS", "both annotated mutable constants exist, and nothing else")
         val mutableCalls = calls.filter { (_, arguments) -> arguments.substringAfterLast(',').trim() in mutableConstants }
@@ -370,6 +485,38 @@ class MessagingSurfaceGuardTest {
         assertFalse(Regex("""\bhashCode\(\)""").containsMatchIn(code), "the hash code of a uuid is never a request code (spec 16.2)")
         assertTrue(Regex("""\bsetData\(""").containsMatchIn(code), "every conversation PendingIntent gets its identity through the data of the intent (spec 16.2)")
     }
+
+    @Test
+    fun theTorStopActionNeedsAnUnlockedPhone() {
+
+        val host = withoutComments(File(repoRoot, "android/tor-host/src/main/kotlin/pl/hejtownik/tor/TorHostService.kt").readText())
+        val action = host.substringAfter("private fun stopAction(").substringBefore("private fun enterForeground(")
+        assertTrue("setAuthenticationRequired(true)" in action, "the stop action requires authentication on API 31+")
+        val receiver = withoutComments(File(appDir, "src/github/kotlin/pl/hejtownik/android/route/tor/TorStopReceiver.kt").readText())
+        val onReceive = receiver.substringAfter("override fun onReceive(")
+        assertTrue(onReceive.indexOf("isDeviceLocked") in 0 until onReceive.indexOf("disableAndThen"), "the receiver refuses while the device is locked, before it turns the route off")
+        assertTrue("goAsync()" in onReceive, "the receiver holds the broadcast open until the route has settled")
+    }
+
+    @Test
+    fun theTorIntentsAreExplicitImmutableAndInOneFile() {
+        val file = File(appDir, "src/github/kotlin/pl/hejtownik/android/route/tor/TorIntents.kt")
+        assertTrue(file.isFile, "route/tor/TorIntents.kt must exist in the github flavor")
+        val code = withoutComments(file.readText())
+        val bad = Regex("""ACTION_VIEW|ACTION_SEND|createChooser|\bUri\.parse\(|"(file|https?|intent|mailto|content|javascript|tel|sms):|setPackage\(|FLAG_GRANT|parseUri\(|Intent\.getIntent|\.putExtra\(|\.setData\(|FLAG_MUTABLE|sendBroadcast""")
+        assertTrue(bad.find(code) == null, "TorIntents.kt: no URL, no viewer, no data, no extra, no mutable PendingIntent (${bad.find(code)?.value})")
+        for (create in Regex("""\bIntent\(([^)]*)\)""").findAll(code)) {
+
+            assertTrue(create.groupValues[1].isBlank() || Regex("""\w+,\s*\w+::class\.java""").containsMatchIn(create.groupValues[1]), "TorIntents.kt: Intent(${create.groupValues[1]}) must be explicit")
+        }
+        assertTrue(Regex("""\.setClassName\(context\.packageName,\s*TorHostComponents\.HOST_CLASS\)""").containsMatchIn(code), "the host intent names our own package and the host class")
+        val calls = listOf("PendingIntent.getActivity(", "PendingIntent.getBroadcast(").flatMap { opening -> callArguments(code, opening).map { opening to it } }
+        assertEquals(2, calls.size, "exactly two PendingIntents: the stop action and the open tap")
+        for ((_, arguments) in calls) assertEquals("FLAGS", arguments.trim().removeSuffix(",").substringAfterLast(',').trim(), "a Tor PendingIntent ends with FLAGS ($arguments)")
+        assertTrue(Regex("""const val FLAGS\s*=\s*PendingIntent\.FLAG_IMMUTABLE\b[^\n]*""").containsMatchIn(code) && "MUTABLE" !in code.replace("FLAG_IMMUTABLE", ""), "FLAGS is immutable")
+    }
+
+
 
     @Test
     fun backupRulesExcludeTheMessagesStateAndWorkManagersDatabase() {
@@ -392,7 +539,7 @@ class MessagingSurfaceGuardTest {
     @Test
     fun theFakeEndpointAndItsPlaceholderTokenExistInTheDebugSourceSetOnly() {
 
-        for (dir in listOf("src/main", "src/release")) {
+        for (dir in listOf("src/main", "src/release", "src/github", "src/play")) {
             for (file in kotlinSources(File(appDir, dir))) {
                 val text = file.readText()
                 assertFalse("placeholder-not-a-token" in text || "fakeMessagingModule" in text, "${file.path}: the fake endpoint and its placeholder token are debug-only")
@@ -410,6 +557,8 @@ class MessagingSurfaceGuardTest {
             assertTrue(hit == null, "${file.path}: nothing goes into WorkManager Data (${hit?.value}): the worker reads its state from the stores (spec 6.2, 16.9)")
         }
     }
+
+
 
     private fun mainFile(relative: String): String = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/$relative").readText())
 

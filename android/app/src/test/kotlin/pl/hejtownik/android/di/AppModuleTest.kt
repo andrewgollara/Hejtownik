@@ -23,6 +23,7 @@ import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.login.LoginUiState
 import pl.hejtownik.android.login.LoginViewModel
 import pl.hejtownik.android.notifications.UnreadBadgeViewModel
+import pl.hejtownik.android.route.FakeRoutePolicy
 import pl.hejtownik.android.notifications.UnreadNotificationsStore
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.search.MemorySearchHistory
@@ -54,12 +55,12 @@ class AppModuleTest {
     }
 
     private fun koin() = koinApplication {
-        modules(hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)"))
+        modules(hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)"))
     }.koin
 
     private fun koinWithTestStrings() = koinApplication {
         modules(
-            hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)") +
+            hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)") +
 
                 module {
                     single<FeedStrings> { TestFeedStrings }
@@ -133,7 +134,7 @@ class AppModuleTest {
         Dispatchers.setMain(StandardTestDispatcher())
         val koin = koinApplication {
             modules(
-                hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)") +
+                hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)") +
                     module {
                         single<FeedStrings> { TestFeedStrings }
                         single<LocalSettingsStore> { InMemoryLocalSettings() }
@@ -192,10 +193,12 @@ class AppModuleTest {
         val store = InMemoryLocalSettings()
         val koin = koinApplication {
             modules(
-                hejtownikModules(secretStore = FakeSecretStore(), userAgent = "Hejtownik/test (JVM)") + module {
+                hejtownikModules(secretStore = FakeSecretStore(), route = FakeRoutePolicy(), userAgent = "Hejtownik/test (JVM)") + module {
                     single<LocalSettingsStore> { store }
                     single<pl.hejtownik.android.tinder.TinderStore> { pl.hejtownik.android.tinder.MemoryTinderStore() }
                     single<pl.hejtownik.android.tinder.WordCacheStore> { pl.hejtownik.android.tinder.MemoryWordCacheStore() }
+                    single<pl.hejtownik.android.stats.StatsPairingStore> { pl.hejtownik.android.stats.MemoryStatsPairingStore() }
+                    single<pl.hejtownik.core.stats.StatsLimitsStore> { pl.hejtownik.core.stats.MemoryStatsLimitsStore() }
                 },
             )
         }.koin

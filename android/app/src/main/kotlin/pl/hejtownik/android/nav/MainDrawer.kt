@@ -19,6 +19,8 @@ sealed interface DrawerTarget {
 
     data object Quests : DrawerTarget
 
+    data object HejtoStats : DrawerTarget
+
     data object UsersDirectory : DrawerTarget
 
     data object Communities : DrawerTarget
@@ -50,7 +52,7 @@ data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.U
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder, Quests }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder, Quests, Stats }
 
 enum class DrawerBadge { Notifications, Messages }
 
@@ -102,8 +104,8 @@ val moderationDrawerSection: DrawerSection = DrawerSection(
     listOf(DrawerEntry(DrawerTarget.Reports, R.string.drawer_reports, DrawerIcon.Reports)),
 )
 
-fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false, tinder: Boolean = false): List<DrawerSection> =
-    (if (tinder) drawerSections.map(::withTinderEntry) else drawerSections) +
+fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false, tinder: Boolean = false, hejtoStats: Boolean = false): List<DrawerSection> =
+    (if (tinder) drawerSections.map(::withTinderEntry) else drawerSections).let { sections -> if (hejtoStats) sections.map(::withStatsEntry) else sections } +
         listOfNotNull(if (gift) giftDrawerSection else null, if (moderator) moderationDrawerSection else null)
 
 private val tinderDrawerEntry = DrawerEntry(DrawerTarget.Tinder, R.string.drawer_tinder, DrawerIcon.Tinder)
@@ -113,6 +115,11 @@ private fun withTinderEntry(section: DrawerSection): DrawerSection {
     if (at < 0) return section
     return section.copy(entries = section.entries.take(at + 1) + tinderDrawerEntry + section.entries.drop(at + 1))
 }
+
+private val statsDrawerEntry = DrawerEntry(DrawerTarget.HejtoStats, R.string.drawer_hejtostats, DrawerIcon.Stats)
+
+private fun withStatsEntry(section: DrawerSection): DrawerSection =
+    if (section.title == R.string.drawer_section_discover) section.copy(entries = section.entries + statsDrawerEntry) else section
 
 val giftDrawerSection: DrawerSection = DrawerSection(
     R.string.drawer_section_gift,
@@ -148,6 +155,10 @@ object MainDrawer {
         }
         DrawerTarget.Quests -> {
             MainBackStack.openQuests(backStack)
+            null
+        }
+        DrawerTarget.HejtoStats -> {
+            MainBackStack.openHejtoStats(backStack)
             null
         }
         DrawerTarget.UsersDirectory -> {

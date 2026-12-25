@@ -36,6 +36,7 @@ import pl.hejtownik.android.settings.QuietHoursSetting
 import pl.hejtownik.android.ui.feed.messageRes
 import pl.hejtownik.android.ui.messages.BubbleOfferSheet
 import pl.hejtownik.core.model.MessagingAccess
+import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.designsystem.component.HejtoChoice
 import pl.hejtownik.designsystem.component.HejtoChoiceDialog
 import pl.hejtownik.designsystem.component.HejtoSettingsChevron
@@ -71,13 +72,13 @@ class MessagingActions(
 internal fun messagesGroup(scope: SettingsGroupScope) = SettingsGroup(
     id = SettingsGroupIds.Messages,
     titleRes = R.string.settings_section_messages,
-    content = { MessagesRows(scope.state.messaging, scope.actions.messaging) },
+    content = { MessagesRows(scope.state.messaging, scope.actions.messaging, scope.state.routeMode) },
 )
 
 private enum class MessagesDialog { None, Interval, QuietFrom, QuietTo, Clear }
 
 @Composable
-private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingActions) {
+private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingActions, routeMode: RouteMode) {
     val settings = panel.settings
     var dialog by rememberSaveable { mutableStateOf(MessagesDialog.None) }
 
@@ -107,6 +108,8 @@ private fun ColumnScope.MessagesRows(panel: MessagingPanel, actions: MessagingAc
         enabled = panel.messagesSwitchEnabled,
         icon = HejtoIcons.Mail,
     )
+
+    if (routeMode == RouteMode.Tor) HejtoSettingsNote(stringResource(R.string.route_background_note))
     HejtoSwitchRow(
         label = stringResource(R.string.settings_messages_replies),
         checked = settings.repliesEnabled,
@@ -351,7 +354,7 @@ private fun noticeText(notice: MessagingNotice): String? = when (notice) {
 private fun MessagesGroupPreviewBody(panel: MessagingPanel) {
     HejtownikTheme(dynamicColor = false) {
         Surface {
-            Column { HejtoSettingsGroupSurface { MessagesRows(panel, MessagingActions()) } }
+            Column { HejtoSettingsGroupSurface { MessagesRows(panel, MessagingActions(), RouteMode.Off) } }
         }
     }
 }

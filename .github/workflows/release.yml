@@ -26,13 +26,13 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --install "platforms;android-37.0" "build-tools;37.0.0"
       - name: Build APK
-        run: ./gradlew :android:app:assembleDebug --stacktrace
+        run: ./gradlew :android:app:assembleGithubDebug --stacktrace
       - name: Name the file
         run: |
           set -eu
           tag="${GITHUB_REF_NAME}"
           [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="dev-${GITHUB_RUN_NUMBER}"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "Hejtownik-${tag}.apk"
+          cp android/app/build/outputs/apk/github/debug/app-github-debug.apk "Hejtownik-${tag}.apk"
           echo "TAG=${tag}" >> "$GITHUB_ENV"
       - name: Publish release
         env:
@@ -57,3 +57,32 @@ jobs:
     uses: ./.github/workflows/ios-ipa.yml
     with:
       tag: ${{ github.ref_name }}
+
+  altstore:
+    needs: ios
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the source generator
+        run: python3 -m unittest scripts/test_make_altstore_source.py
+      - name: Build altstore.json from the released IPA and upload it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          ipa="$(gh release view "${TAG}" --repo "${REPO}" --json assets --jq '[.assets[].name | select(endswith("-ios-unsigned.ipa"))][0] // empty')"
+          if [ -z "${ipa}" ]; then
+            echo "::warning::The release has no IPA asset, so no altstore.json was published"
+            exit 0
+          fi
+          mkdir -p ipa
+          gh release download "${TAG}" --repo "${REPO}" --pattern "${ipa}" --dir ipa
+          python3 scripts/make-altstore-source.py --ipa "ipa/${ipa}" --tag "${TAG}" --repo "${REPO}" --output altstore.json
+          cat altstore.json
+          gh release upload "${TAG}" altstore.json --repo "${REPO}" --clobber

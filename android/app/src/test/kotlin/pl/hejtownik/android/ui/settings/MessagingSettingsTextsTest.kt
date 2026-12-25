@@ -55,7 +55,7 @@ class MessagingSettingsTextsTest {
     fun theTextModeIsNeverWrappedInADimmedRowAndOnlyTheMessagesSwitchSaysWhyItIsOff() {
         val textMode = group.substringAfter("// --- Treść w powiadomieniu").substringBefore("// --- Dymki")
         assertFalse("Dependent(" in textMode, "the text mode stays open before any consent")
-        assertEquals(1, Regex("""MessagingAccess\.NoAccess -> R\.string\.messages_problem_no_access""").findAll(group).count(), "only the messages switch says why a refused account is off (backlog 72)")
+        assertEquals(1, Regex("""MessagingAccess\.NoAccess -> R\.string\.messages_problem_no_access""").findAll(group).count(), "only the messages switch says why a refused account is off")
         val repliesRow = group.substringAfter("settings_messages_replies)").substringBefore("settings_messages_followed")
         assertFalse("NoAccess" in repliesRow || "unchecked" in repliesRow, "the replies row never talks about the messages verdict: $repliesRow")
         assertTrue("settings_messages_unchecked_hint" in group && "settings_messages_unchecked_note" in group)

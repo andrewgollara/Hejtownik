@@ -87,6 +87,48 @@ class AppConfigGuardTest {
     }
 
     @Test
+    fun backupRulesExcludeTheRouteMode() {
+
+        val store = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/route/RouteModeStore.kt").readText())
+        assertTrue("\"hejtownik_route\"" in store, "the route file is named hejtownik_route")
+        for (name in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
+            val rules = File(appDir, "src/main/res/xml/$name").readText()
+            assertTrue("""<exclude domain="sharedpref" path="hejtownik_route.xml" />""" in rules, "$name must exclude the route mode")
+        }
+        val extraction = File(appDir, "src/main/res/xml/data_extraction_rules.xml").readText()
+        assertTrue(Regex("""<exclude\s+domain="sharedpref"\s+path="hejtownik_route\.xml"\s*/>""").findAll(extraction).count() >= 2, "excluded from cloud-backup AND device-transfer")
+    }
+
+    @Test
+    fun theTorModuleAndTorsDataLiveInNoBackupStorageAndTheBackupRulesSayNoAnyway() {
+
+        val source = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/route/TorModuleSource.kt").readText())
+        assertTrue(Regex("""fun torModuleStore\(context: Context\): TorModuleStore\s*=\s*TorModuleStore\(File\(context\.noBackupFilesDir, "tor-module"\)""").containsMatchIn(source), "the module store is rooted at noBackupFilesDir/tor-module")
+        assertTrue(Regex("""fun torDataDir\(context: Context\): File\s*=\s*File\(context\.noBackupFilesDir, "tor"\)""").containsMatchIn(source), "Tor's data directory is noBackupFilesDir/tor")
+
+        val torFiles = withoutComments(File(appDir.parentFile, "tor-host/src/main/kotlin/pl/hejtownik/tor/TorFiles.kt").readText())
+        assertTrue(Regex("""fun moduleRoot\(noBackupFilesDir: File\): File\s*=\s*File\(noBackupFilesDir, "tor-module"\)""").containsMatchIn(torFiles), "TorFiles roots the module at noBackupFilesDir/tor-module")
+        assertTrue(Regex("""fun dataDir\(noBackupFilesDir: File\): File\s*=\s*File\(noBackupFilesDir, "tor"\)""").containsMatchIn(torFiles), "TorFiles roots tor's data at noBackupFilesDir/tor")
+
+        val sources = listOf("main", "github").flatMap { set -> File(appDir, "src/$set/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+        for (file in sources.filter { it.name != "TorModuleSource.kt" }) {
+            val text = withoutComments(file.readText())
+            assertFalse(Regex("""\b(filesDir|cacheDir|getExternalFilesDir|externalCacheDir|getDir)\b[^\n]*"tor(-module)?"""").containsMatchIn(text), "${file.name} puts the Tor module or its data into a backed-up directory")
+        }
+
+        for (name in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
+            val rules = File(appDir, "src/main/res/xml/$name").readText()
+            for (path in listOf("tor-module", "tor-module-import", "tor")) {
+                assertTrue(Regex("""<exclude\s+domain="file"\s+path="$path"\s*/>""").containsMatchIn(rules), "$name must exclude $path")
+            }
+        }
+        val extraction = File(appDir, "src/main/res/xml/data_extraction_rules.xml").readText()
+        for (path in listOf("tor-module", "tor-module-import", "tor")) {
+            assertTrue(Regex("""<exclude\s+domain="file"\s+path="$path"\s*/>""").findAll(extraction).count() >= 2, "$path excluded from cloud-backup AND device-transfer")
+        }
+    }
+
+    @Test
     fun theDraftCodeNeverLogsOrPrintsWhatWasWritten() {
         val files = mainSources.filter { "/pl/hejtownik/android/editor/" in it.invariantSeparatorsPath }
         assertTrue(files.map { it.name }.containsAll(listOf("DraftPersistence.kt", "MarkupEditorState.kt", "MarkupEditorUi.kt")), "the scan must reach the editor files")
@@ -172,7 +214,19 @@ class AppConfigGuardTest {
     @Test
     fun urlsAreOpenedOnlyThroughTheSchemeAllowList() {
 
+
+
+
+
+
+
+
+
+
+
+
         val launchAnywhere = Regex("""\.openUri\(|ACTION_VIEW""")
+        val leaveHost = "/pl/hejtownik/android/ui/route/ExternalLeave.kt"
         val launchOutsideTheException = Regex("""startActivity\(|\bIntent\(""")
         val notifyExceptions = setOf("PendingIntents.kt", "SystemSettingsLinks.kt")
         for (file in mainSources) {
@@ -180,6 +234,10 @@ class AppConfigGuardTest {
             val isException = file.name in notifyExceptions && "/pl/hejtownik/android/messages/notify/" in file.invariantSeparatorsPath
             val code = file.readText()
             if (file.name == "OpenSavedMedia.kt" && "/pl/hejtownik/android/mediasave/" in file.invariantSeparatorsPath) continue
+            if (file.invariantSeparatorsPath.endsWith(leaveHost)) {
+                assertFalse(Regex("""ACTION_VIEW|startActivity\(|\bIntent\(""").containsMatchIn(code), "${file.path}: the leave dialog only hands the address on to the wrapped handler")
+                continue
+            }
             assertFalse(launchAnywhere.containsMatchIn(code), "${file.path}: open URLs with UriHandler.openExternalUrl / openHejtoLink, never directly")
             if (!isException) assertFalse(launchOutsideTheException.containsMatchIn(code), "${file.path}: open URLs with UriHandler.openExternalUrl / openHejtoLink, never directly")
         }
@@ -188,7 +246,9 @@ class AppConfigGuardTest {
     @Test
     fun screensAndViewModelsDependOnTheSessionManagerOnly() {
 
-        val compositionRoot = setOf("HejtownikApp.kt", "AppModule.kt")
+
+
+        val compositionRoot = setOf("HejtownikApp.kt", "AppModule.kt", "WgConfigStore.kt")
         val screens = featureSources.filter { it.name !in compositionRoot }
         assertTrue(screens.any { it.invariantSeparatorsPath.contains("/feed/") }, "the scan must reach the feed package too")
         for (file in screens) {
@@ -204,6 +264,8 @@ class AppConfigGuardTest {
             assertFalse(Regex("""\.cause\b""").containsMatchIn(file.readText()), "${file.path}: never read an exception cause or message from a LoginError")
         }
     }
+
+
 
     private val loginSources: List<File>
         get() = mainSources.filter {
@@ -248,6 +310,9 @@ class AppConfigGuardTest {
     @Test
     fun thePasswordFieldHidesWhatWasTypedFromAccessibilityServices() {
 
+
+
+
         val source = withoutComments(sources("HejtoPasswordField.kt").readText())
         assertTrue(Regex("""\beditableText\s*=""").containsMatchIn(source), "HejtoPasswordField must override editableText with a masked text")
         assertTrue(Regex("""\bcontentType\s*=\s*ContentType\.Password""").containsMatchIn(source), "the field must tell autofill it is a password")
@@ -255,6 +320,8 @@ class AppConfigGuardTest {
 
     @Test
     fun aRevealedPasswordIsShownInAWindowThatCannotBeCaptured() {
+
+
 
         val window = withoutComments(sources("SecureWindow.kt").readText())
         assertTrue("FLAG_SECURE" in window && Regex("""\baddFlags\(|\bsetFlags\(""").containsMatchIn(window), "SecureWindow.kt must set FLAG_SECURE")
@@ -294,6 +361,8 @@ class AppConfigGuardTest {
             ),
         )
     }
+
+
 
     private val writeSources: List<File>
         get() = mainSources.filter {
@@ -344,6 +413,7 @@ class AppConfigGuardTest {
     @Test
     fun aPollVoteIsSentOnlyByThePostScreensViewModelAndOnlyForAMember() {
 
+
         val callers = mainSources.filter { Regex("""\.votePoll\(""").containsMatchIn(withoutComments(it.readText())) }.map { it.name }.sorted()
         assertEquals(listOf("PostDetailScreen.kt", "PostDetailViewModel.kt"), callers)
         val screen = withoutComments(mainSources.single { it.name == "PostDetailScreen.kt" }.readText())
@@ -384,6 +454,7 @@ class AppConfigGuardTest {
     @Test
     fun theTextAFieldHoldsIsSavedByTheViewModelOnlyNeverByTheComposition() {
 
+
         for (name in listOf("CommentBar.kt", "ComposePostScreen.kt")) {
             val source = withoutComments(writeSources.single { it.name == name }.readText())
             assertFalse(Regex("""\brememberSaveable\b|\brememberTextFieldState\b""").containsMatchIn(source), "$name: the view model keeps the draft")
@@ -401,8 +472,11 @@ class AppConfigGuardTest {
         assertTrue("isPickedImageModel(" in reader, "only content addresses are opened, never a file path")
     }
 
+
+
     @Test
     fun everyScaffoldInTheShellDrawsTheShellSnackbarHost() {
+
 
         val scaffold = Regex("""\bScaffold\(""")
         val screens = mainSources.filter { it.name != "LoginScreen.kt" && scaffold.containsMatchIn(withoutComments(it.readText())) }
@@ -417,6 +491,7 @@ class AppConfigGuardTest {
 
     @Test
     fun pollingRunsOnlyWhileTheAppIsInTheForeground() {
+
 
         val callers = mainSources.filter { Regex("""\.pollWhile\w+\(""").containsMatchIn(withoutComments(it.readText())) }
         assertTrue(callers.size >= 2, "expected the shell and the notifications screen to poll, found ${callers.map { it.name }}")
@@ -443,6 +518,7 @@ class AppConfigGuardTest {
             assertTrue(hit == null, "${file.path}: no logging or printing near a notification payload (${hit?.value})")
         }
 
+
         for (file in notificationSources.filter { it.name in setOf("NotificationsViewModel.kt", "NotificationsScreen.kt", "UnreadBadgeViewModel.kt") }) {
             assertFalse(Regex("""\.raw\b|\braw\s*=""").containsMatchIn(withoutComments(file.readText())), "${file.path}: only the mapper reads a notification's raw JSON")
         }
@@ -450,6 +526,8 @@ class AppConfigGuardTest {
 
     @Test
     fun animatedContentKeysAreNotClasses() {
+
+
 
         val classKey = Regex("""contentKey\s*=\s*\{[^}\n]*::class""")
         for (file in mainSources) {
@@ -465,10 +543,16 @@ class AppConfigGuardTest {
         }
     }
 
+
+
     @Test
     fun aVideoPlayerIsBuiltInOneFileAndReleasedWhenItLeavesTheComposition() {
 
-        val builders = mainSources.filter { Regex("""\bExoPlayer\.Builder\(""").containsMatchIn(withoutComments(it.readText())) }
+
+
+
+        assertEquals(listOf("RoutedPlayers.kt"), mainSources.filter { Regex("""\bExoPlayer\.Builder\(""").containsMatchIn(withoutComments(it.readText())) }.map { it.name })
+        val builders = mainSources.filter { Regex("""\bplayers\.newBuilder\(""").containsMatchIn(withoutComments(it.readText())) }
         assertEquals(listOf("FilmPlayer.kt", "VideoPlayer.kt"), builders.map { it.name }.sorted())
         for (builder in builders) {
             val player = withoutComments(builder.readText())
@@ -478,6 +562,7 @@ class AppConfigGuardTest {
 
     @Test
     fun nothingPlaysBeforeThePersonPressesPlay() {
+
 
         for (file in mainSources) {
             val code = withoutComments(file.readText())
@@ -504,6 +589,7 @@ class AppConfigGuardTest {
     @Test
     fun theLibrariesDoNotAddAWakeLockPermissionTheAppNeverUses() {
 
+
         val manifest = File(appDir, "src/main/AndroidManifest.xml").readText()
         assertTrue(Regex("""<uses-permission\s+android:name="android\.permission\.WAKE_LOCK"\s+tools:node="remove"\s*/>""").containsMatchIn(manifest), "WAKE_LOCK must be removed from the merged manifest")
         assertTrue("xmlns:tools=" in manifest)
@@ -511,6 +597,8 @@ class AppConfigGuardTest {
             assertFalse("setWakeMode" in withoutComments(file.readText()), "${file.path}: with WAKE_LOCK removed, nothing may ask for a wake mode")
         }
     }
+
+
 
     private val embedPlayerSource: File
         get() = mainSources.single { it.name == "EmbedPlayer.kt" }
@@ -530,6 +618,7 @@ class AppConfigGuardTest {
     @Test
     fun nothingOfTheAppIsHandedToThePageInAWebView() {
 
+
         for (file in mainSources) {
             assertFalse("addJavascriptInterface" in file.readText(), "${file.path}: a web view must never get a JavaScript interface")
         }
@@ -542,6 +631,7 @@ class AppConfigGuardTest {
 
     @Test
     fun theWebViewLoadsOnlyTheAddressCoreBuiltFromTheVideoId() {
+
 
         val code = withoutComments(embedPlayerSource.readText())
         val loads = Regex("""\bloadUrl\((.*)\)""").findAll(code).map { it.groupValues[1].trim() }.toList()
@@ -611,6 +701,8 @@ class AppConfigGuardTest {
         assertTrue("failed = true" in creation, "and the catch ends in the failure panel")
     }
 
+
+
     private val settingsSources: List<File>
         get() = mainSources.filter {
             val path = it.invariantSeparatorsPath
@@ -636,6 +728,7 @@ class AppConfigGuardTest {
     @Test
     fun theSettingsStoreIsOnePrivateFileWithNothingSecretInIt() {
 
+
         val store = withoutComments(settingsSources.single { it.name == "DataStoreLocalSettings.kt" }.readText())
         assertTrue("\"hejtownik_settings\"" in store && "hejtownik_secrets" !in store)
         assertFalse(Regex("""(?i)password|token|session""").containsMatchIn(store), "the local settings file keeps no secrets")
@@ -643,6 +736,7 @@ class AppConfigGuardTest {
 
     @Test
     fun aPicturePreviewOfAnotherSiteIsLoadedOnlyThroughTheSwitch() {
+
 
         val drawing = mainSources.filter { it.name in setOf("HejtoMedia.kt", "HejtoDetailBlocks.kt") }
         assertEquals(setOf("HejtoMedia.kt", "HejtoDetailBlocks.kt"), drawing.map { it.name }.toSet())
@@ -657,6 +751,8 @@ class AppConfigGuardTest {
         }
         assertTrue(seen >= 3, "the scan must reach the card's picture and icon and the link block's icon (found $seen uses)")
     }
+
+
 
     private val userActionSources: List<File>
         get() = mainSources.filter {
@@ -684,6 +780,7 @@ class AppConfigGuardTest {
     @Test
     fun aNoteOrReportTextIsNeverSavedByTheComposition() {
 
+
         val savedText = Regex("""rememberSaveable[^{]*\{\s*mutableStateOf\(\s*(""|\w*(text|Text|draft|details|note|Note)\w*)""")
         for (name in listOf("ReportSheet.kt", "NoteEditorSheet.kt")) {
             val code = withoutComments(userActionSources.single { it.name == name }.readText())
@@ -709,6 +806,7 @@ class AppConfigGuardTest {
     @Test
     fun theAppNeverSwitchesTheServersBlockedUserFilterOff() {
 
+
         val coreMain = File(appDir.parentFile.parentFile, "core/src/commonMain")
         assertTrue(coreMain.isDirectory, "core's sources are expected at $coreMain")
         for (file in mainSources + kotlinSources(coreMain)) {
@@ -718,6 +816,8 @@ class AppConfigGuardTest {
 
     @Test
     fun theMessageEntryIsWiredOnlyForALoggedInViewerOnSomeoneElsesProfile() {
+
+
 
         val shell = withoutComments(mainSources.single { it.name == "MainScreen.kt" }.readText())
         val entries = Regex("""\bentry<""").findAll(shell).map { it.range.first }.toList() + shell.length
@@ -736,8 +836,13 @@ class AppConfigGuardTest {
         assertTrue(Regex("""onWriteMessage\?\.let""").containsMatchIn(profile), "the entry exists only when the caller gave a callback")
     }
 
+
+
     @Test
     fun markingAConversationReadIsAlwaysAnExplicitDecisionMadeInTheAllowedPlacesOnly() {
+
+
+
 
         val coreMain = File(appDir.parentFile.parentFile, "core/src/commonMain")
         val repositoryFile = kotlinSources(coreMain).single { it.name == "ConversationRepository.kt" }
@@ -777,6 +882,7 @@ class AppConfigGuardTest {
 
     @Test
     fun onlyAUserActionAsksTheServerWhetherMessagesAreAllowed() {
+
 
         val allowed = setOf("MessagesViewModel.kt", "StartConversationViewModel.kt", "MessagingSettingsViewModel.kt")
         for (file in mainSources) {
@@ -821,6 +927,7 @@ class AppConfigGuardTest {
     @Test
     fun messageCodeNeverRendersHtmlOrOpensAWebViewOrReachesTheNetworkItself() {
 
+
         val forbidden = Regex("""\bfromHtml\b|\bHtml\.|\bWebView\b|\bcoil3\b|\bAsyncImage\b|\bImageRequest\b|\bHttpClient\b|\bio\.ktor\b|\bURL\(|\bopenConnection\b""")
 
         for (file in messageSources.filter { it.name != PICTURES_FILE }) {
@@ -839,6 +946,8 @@ class AppConfigGuardTest {
     @Test
     fun aPictureInAMessageComesOnlyFromAHejtoAddressOrAPickedContentAddress() {
 
+
+
         val pictures = withoutComments(messageSources.single { it.name == PICTURES_FILE }.readText())
         assertTrue("imageLoader = pictures.loader" in pictures, "a picked picture is drawn by the picked-image loader")
         assertTrue("createPickedImageLoader(" in pictures, "the picked-image loader is the one that only opens content addresses")
@@ -853,6 +962,7 @@ class AppConfigGuardTest {
     @Test
     fun aLinkInAMessageIsOpenedOnlyAfterTheDecisionAndTheConfirmation() {
 
+
         val code = withoutComments(messageSources.single { it.name == "ConversationScreen.kt" }.readText())
         assertTrue("HejtoMarkdown(" in code && "decideMessageLink(" in code, "ConversationScreen: taps go through decideMessageLink")
         assertTrue("LinkConfirmDialog(" in code, "ConversationScreen: other sites ask first")
@@ -863,6 +973,8 @@ class AppConfigGuardTest {
 
     @Test
     fun everyMessageScreenIsSecureThroughTheOneHelperAndReleaseKeepsItOn() {
+
+
 
         for (name in messageScreens) {
             val code = withoutComments(messageSources.single { it.name == name }.readText())
@@ -891,7 +1003,7 @@ class AppConfigGuardTest {
     fun theDebugFakeEndpointLivesOnlyInTheDebugSourceSetAndNeverReachesRelease() {
         val debugFiles = kotlinSources(File(appDir, "src/debug"))
         assertTrue(debugFiles.any { it.name == "FakeMessagingEndpoint.kt" }, "the fake endpoint is in src/debug")
-        for (dir in listOf("src/main", "src/release")) {
+        for (dir in listOf("src/main", "src/release", "src/github", "src/play")) {
             for (file in kotlinSources(File(appDir, dir))) {
                 assertFalse("FakeMessagingEndpoint" in file.readText(), "${file.path}: release code must not know the fake")
             }
@@ -934,6 +1046,8 @@ class AppConfigGuardTest {
         return found
     }
 
+
+
     private val repoRoot: File get() = checkNotNull(checkNotNull(appDir.parentFile).parentFile)
 
     @Test
@@ -941,6 +1055,7 @@ class AppConfigGuardTest {
         val manifest = File(appDir, "src/main/AndroidManifest.xml").readText()
         val declared = Regex("""<uses-permission\s+android:name="([^"]+)"([^>]*)/>""").findAll(manifest)
             .filter { "tools:node=\"remove\"" !in it.groupValues[2] }.map { it.groupValues[1] }.toSet()
+
 
         assertEquals(
             setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_EXTERNAL_STORAGE"),
@@ -954,6 +1069,7 @@ class AppConfigGuardTest {
         for (forbidden in listOf("SYSTEM_ALERT_WINDOW", "WAKE_LOCK", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "READ_PHONE_STATE", "FOREGROUND_SERVICE", "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES")) {
             assertFalse(Regex("""<uses-permission[^>]*android\.permission\.$forbidden"[^>]*>""").findAll(manifest).any { "tools:node=\"remove\"" !in it.value }, "$forbidden must not be requested")
         }
+
 
         val ownReceivers = setOf(".messages.MessageReplyReceiver", ".messages.MessageMarkReadReceiver")
         for (element in Regex("""<(service|receiver|provider)\b[^>]*>""").findAll(manifest)) {
@@ -1005,6 +1121,7 @@ class AppConfigGuardTest {
         assertTrue("HEJTO_KEYSTORE_PASSWORD" in gradle && "keystore.properties" in gradle, "the secrets come from the environment or keystore.properties")
         val ignore = File(repoRoot, ".gitignore").readText().lines().map { it.trim() }
         for (pattern in listOf("keystore.properties", "*.keystore", "*.jks")) assertTrue(pattern in ignore, ".gitignore must list $pattern")
+
 
         val tracked: List<String> = runCatching {
             val process = ProcessBuilder("git", "-C", repoRoot.absolutePath, "ls-files").redirectErrorStream(true).start()

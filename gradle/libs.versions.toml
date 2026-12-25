@@ -16,7 +16,13 @@ skie = "0.10.15" # co.touchlab.skie; 0.10.15 (2026-09-25) is the first release w
 work = "2.12.0" # NOTE: newest stable (released 2026-09-23). The only new dependency of the private-messages notifications: periodic polling through JobScheduler, no foreground service, no wake lock of ours (see docs/development.md, "Private messages: poller and notifications"). It merges Room (its own database, androidx.work.workdb) and a SystemForegroundService declaration that the app removes from the merged manifest
 
 roborazzi = "1.77.0" # NOTE: released 2026-10-22 (1.78/1.79 are newer than two weeks); test-only screenshot comparison on Robolectric
+webkit = "1.18.0" # NOTE: androidx.webkit, `github` flavor ONLY: ProxyController.setProxyOverride for the WebViews in Tor mode. The play flavor has no Tor and no such dependency
+wireguardTunnel = "1.0.20260102" # NOTE: newest release on Maven Central (2026-01-02), Apache-2.0; the userspace GoBackend only (no root, no kernel module). `github` flavor ONLY: its manifest merges the one non-exported VpnService, the play flavor must never get it. Its AAR ships libwg-go.so for four ABIs (about 3 MB each, uncompressed), see docs/development.md
 robolectric = "4.18" # NOTE: released 2026-11-13; test-only. Runs Compose and Koin-with-a-Context tests on the JVM; Linux CI needs no emulator
+
+torAndroid = "0.4.9.18.1" # NOTE: Guardian Project tor-android (Tor 0.4.9.18), the source of the downloadable Tor module. It is NOT an app dependency: only the :android:tor-host build resolves its AAR (detached configuration; checksum in android/tor-host/tor-android.sha256, checked by the build tasks) to take libtor.so out of it, and its Java side is vendored (android/tor-host/VENDORED.md). A bump changes the pins and the module version: do it as a task, never by auto-merge
+androidxAnnotation = "1.9.1" # NOTE: the vendored TorService uses @Nullable
+localbroadcastmanager = "1.1.0" # NOTE: the vendored TorService (the same version the tor-android POM names) sends its status broadcast through it
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -49,10 +55,11 @@ androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecy
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
-coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+coil-gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
+androidx-media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" } # ExoPlayer on OkHttp in every mode, so the routing seam covers video
 markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdownRenderer" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
@@ -62,6 +69,11 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+tor-android = { module = "info.guardianproject:tor-android", version.ref = "torAndroid" } # resolved only by the :android:tor-host module task (an @aar in a detached configuration), never added to a classpath
+androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
+androidx-localbroadcastmanager = { module = "androidx.localbroadcastmanager:localbroadcastmanager", version.ref = "localbroadcastmanager" }
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" } # github flavor only (githubImplementation): the WebView proxy override of Tor mode
+wireguard-tunnel = { module = "com.wireguard.android:tunnel", version.ref = "wireguardTunnel" } # github flavor only (githubImplementation): the per-app WireGuard tunnel
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

@@ -1,5 +1,7 @@
 import org.gradle.process.CommandLineArgumentProvider
 
+
+
 val appVersionName: String = providers.fileContents(rootProject.layout.projectDirectory.file("gradle/app-version.properties"))
     .asText.get().lineSequence()
     .map { it.trim() }.firstOrNull { it.startsWith("versionName=") }
@@ -11,6 +13,12 @@ val appVersionCode: Int = run {
     check(parts[1] < 100 && parts[2] < 100) { "MINOR and PATCH of '$appVersionName' must stay below 100 (versionCode derivation)" }
     parts[0] * 10_000 + parts[1] * 100 + parts[2]
 }
+
+
+
+
+
+
 
 val signingKeys = listOf(
     Triple("storeFile", "HEJTO_KEYSTORE_FILE", "keystore file"),
@@ -31,12 +39,38 @@ val signingMissing: List<String> = signingKeys.filter { it.first !in signingValu
 val requireSigning: Boolean = providers.environmentVariable("HEJTO_REQUIRE_SIGNING").orNull == "true"
 val signingFile: java.io.File? = signingValues["storeFile"]?.let { rootProject.file(it) }
 
+
+
+
+
+val torModuleBaseUrl: String = providers.gradleProperty("torModuleBaseUrl").orNull.orEmpty().trim().also { url ->
+    if (url.isNotEmpty()) {
+        check(Regex("""https://[A-Za-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~/-]*)?""").matches(url)) { "torModuleBaseUrl must be an https address without userinfo, query or odd characters, got '$url'" }
+    }
+}
+
+
+
+
+
+
+val torModulePublishedGiven: String = providers.gradleProperty("torModulePublished").orNull.orEmpty().trim()
+val torModulePublished: Boolean = when (torModulePublishedGiven) {
+    "", "false" -> false
+    "true" -> true
+    else -> error("torModulePublished must be true or false, got '$torModulePublishedGiven'")
+}
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.roborazzi)
 }
+
+
+
+
 
 abstract class CopyLoreGuide : DefaultTask() {
     @get:InputFile
@@ -79,6 +113,11 @@ androidComponents {
         val mergedManifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         tasks.withType<Test>().configureEach {
             if (name.startsWith("test") && name.endsWith("UnitTest")) {
+
+
+                maxHeapSize = "1g"
+
+                systemProperty("hejtownik.torModulePublished", torModulePublishedGiven)
                 inputs.file(mergedManifest).withPropertyName("mergedManifest${capitalised}").withPathSensitivity(PathSensitivity.NONE)
                 jvmArgumentProviders.add(MergedManifestProperty(variant.name, mergedManifest))
             }
@@ -110,7 +149,33 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
 
+
         buildConfigField("boolean", "MODERATOR_WRITES", "true")
+
+        buildConfigField("boolean", "TOR_MODULE_PUBLISHED", torModulePublished.toString())
+    }
+
+
+
+
+    flavorDimensions += "distribution"
+    productFlavors {
+
+
+
+
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ROUTE_SETTINGS", "true")
+            buildConfigField("boolean", "ROUTE_TOR", "true")
+            buildConfigField("boolean", "ROUTE_WIREGUARD", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ROUTE_SETTINGS", "true")
+            buildConfigField("boolean", "ROUTE_TOR", "false")
+            buildConfigField("boolean", "ROUTE_WIREGUARD", "false")
+        }
     }
 
     signingConfigs {
@@ -125,6 +190,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "TOR_MODULE_BASE_URL", "\"$torModuleBaseUrl\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -135,11 +203,21 @@ android {
         }
     }
 
+
+
     androidResources { localeFilters += listOf("pl", "en") }
+
 
     dependenciesInfo {
         includeInApk = false
         includeInBundle = true
+    }
+
+
+    packaging {
+        jniLibs {
+            excludes += "**/libtor.so"
+        }
     }
 
     buildFeatures {
@@ -163,6 +241,7 @@ kotlin {
     jvmToolchain(21)
 }
 
+
 val checkReleaseSigning = tasks.register("checkReleaseSigning") {
     val missing = signingMissing
     val partial = signingValues.isNotEmpty() && signingMissing.isNotEmpty()
@@ -175,11 +254,24 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
         if (missing.isNotEmpty()) logger.lifecycle("Release signing: not configured, the release APK will be UNSIGNED (docs/release.md).")
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseSigning) }
+
+
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach { dependsOn(checkReleaseSigning) }
+
+
+
+
+
+tasks.register("testDebugUnitTest") { dependsOn("testGithubDebugUnitTest", ":android:tor-host:testDebugUnitTest") }
+tasks.register("verifyRoborazziDebug") { dependsOn("verifyRoborazziGithubDebug") }
+tasks.register("lintDebug") { dependsOn("lintGithubDebug") }
 
 dependencies {
     implementation(project(":core"))
     implementation(project(":android:designsystem"))
+
+
+    implementation(project(":android:tor-host"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.animation)
@@ -201,13 +293,21 @@ dependencies {
     implementation(libs.coil.gif)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.work.runtime.ktx)
+
+
+    "githubImplementation"(libs.wireguard.tunnel)
+
+    "githubImplementation"(libs.androidx.webkit)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+
 
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.kotlinx.coroutines.test)
@@ -215,6 +315,7 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

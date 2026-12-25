@@ -2,6 +2,7 @@ package pl.hejtownik.core.platform
 
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
+import pl.hejtownik.core.route.RoutePolicy
 import platform.Foundation.NSHTTPCookieAcceptPolicy
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
@@ -10,7 +11,8 @@ import platform.Foundation.setHTTPShouldHandleCookies
 
 actual fun platformName(): String = "iOS"
 
-actual fun createHttpClientEngine(): HttpClientEngine = Darwin.create {
+@Suppress("UNUSED_PARAMETER")
+actual fun createHttpClientEngine(route: RoutePolicy): HttpClientEngine = Darwin.create {
     configureSession { applyHejtoDarwinPolicy() }
     configureRequest { applyHejtoDarwinPolicy() }
 }

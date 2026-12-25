@@ -17,6 +17,7 @@ import pl.hejtownik.core.repo.NotificationScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -74,6 +75,8 @@ class PostDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
+
+
     private val slug = "ala-ma-kota"
 
     private var now: Instant = TestNow
@@ -126,6 +129,8 @@ class PostDetailViewModelTest {
     private fun List<CommentUi>.everyId(): List<String> = flatMap { listOf(it.id) + it.replies.everyId() }
 
     private fun commentsOf(vararg ids: String) = ids.map { testComment(it) }.toTypedArray()
+
+
 
     @Test
     fun startsLoadingThenShowsThePostAndItsComments() = runTest(dispatcher) {
@@ -188,6 +193,8 @@ class PostDetailViewModelTest {
         assertEquals(true, ui?.liked)
         assertEquals(3, ui?.commentCount)
     }
+
+
 
     @Test
     fun aMissingPostIsNotFoundNotAnError() = runTest(dispatcher) {
@@ -259,6 +266,8 @@ class PostDetailViewModelTest {
         assertEquals(1, repo.postCalls.size, "retrying the comments does not reload the post")
     }
 
+
+
     @Test
     fun noCommentsIsTheEmptyState() = runTest(dispatcher) {
         val viewModel = viewModel(repoWith(), guestSession(dispatcher))
@@ -304,6 +313,8 @@ class PostDetailViewModelTest {
         assertEquals(3, items.first().replyCount)
     }
 
+
+
     @Test
     fun theAuthorsOnScreenAreRememberedForSuggestionsButNeverABlockedOne() = runTest(dispatcher) {
         val blocked = BlockedUsersStore().also { it.set("Troll", true) }
@@ -332,6 +343,8 @@ class PostDetailViewModelTest {
         advanceUntilIdle()
         assertTrue(known.matching(base.author.username.take(3), 10).isEmpty())
     }
+
+
 
     @Test
     fun aBlockedAuthorsCommentIsHiddenOnTheFirstPageAndItsReplyIsKept() = runTest(dispatcher) {
@@ -371,6 +384,8 @@ class PostDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("t1"), viewModel.commentIds())
     }
+
+
 
     @Test
     fun loadMoreAppendsTheNextPage() = runTest(dispatcher) {
@@ -529,6 +544,8 @@ class PostDetailViewModelTest {
         assertEquals(listOf("a", "b"), viewModel.commentIds())
     }
 
+
+
     @Test
     fun theDefaultOrderIsOldestFirst() = runTest(dispatcher) {
         assertEquals(CommentOrder.Oldest, viewModel(repoWith(), guestSession(dispatcher)).current.order)
@@ -605,6 +622,7 @@ class PostDetailViewModelTest {
         first.setOrder(CommentOrder.MostLiked)
         advanceUntilIdle()
 
+
         val restored = viewModel(repo, guestSession(dispatcher), handle)
         assertEquals(CommentOrder.MostLiked, restored.current.order)
         advanceUntilIdle()
@@ -621,6 +639,8 @@ class PostDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(1, repo.commentCalls.size)
     }
+
+
 
     @Test
     fun refreshKeepsWhatIsOnScreenUntilTheNewAnswerComesAndThenReplacesIt() = runTest(dispatcher) {
@@ -691,6 +711,7 @@ class PostDetailViewModelTest {
         val viewModel = viewModel(repo, guestSession(dispatcher))
         advanceUntilIdle()
 
+
         repo.ignoreCancellation = true
         repo.post = ApiResult.Ok(post(base = testPost(slug = slug, title = "Po odświeżeniu")))
         repo.serve(CommentOrder.Oldest, 1, *commentsOf("stale"))
@@ -739,6 +760,8 @@ class PostDetailViewModelTest {
         assertEquals(PostLoadState.Content, viewModel.current.loadState)
         assertFalse(viewModel.current.refreshing)
     }
+
+
 
     @Test
     fun threadsAreOpenUntilTheyAreCollapsed() = runTest(dispatcher) {
@@ -792,6 +815,8 @@ class PostDetailViewModelTest {
         assertEquals(CommentOrder.Oldest, viewModel.current.order)
         assertEquals(setOf("a"), viewModel.current.collapsed)
     }
+
+
 
     @Test
     fun aGuestWhoLikesThePostIsSentToTheLoginAndNothingIsSent() = runTest(dispatcher) {
@@ -956,6 +981,8 @@ class PostDetailViewModelTest {
         assertEquals(9, viewModel.current.post?.likeCount)
     }
 
+
+
     @Test
     fun aMaskedPostOpensBehindTheGateAndRevealingIsRemembered() = runTest(dispatcher) {
         val handle = SavedStateHandle()
@@ -971,6 +998,7 @@ class PostDetailViewModelTest {
         assertNull(viewModel.current.post?.maskReason)
         assertEquals("Treść 18+", viewModel.current.post?.contentMarkdown)
         assertEquals(1, viewModel.current.post?.images?.size)
+
 
         val restored = viewModel(repo, guestSession(dispatcher), handle)
         advanceUntilIdle()
@@ -1002,6 +1030,8 @@ class PostDetailViewModelTest {
         assertNull(viewModel.current.post?.maskReason)
     }
 
+
+
     @Test
     fun loggingInRefreshesThePostInPlaceAndKeepsEverythingThePersonSet() = runTest(dispatcher) {
         val repo = repoWith {
@@ -1014,6 +1044,7 @@ class PostDetailViewModelTest {
         advanceUntilIdle()
         viewModel.toggleCollapsed("a")
         assertFalse(viewModel.current.post?.liked ?: true)
+
 
         repo.post = ApiResult.Ok(post(base = testPost(slug = slug, title = "Ala ma kota", content = "Treść **posta**", isLiked = true)))
         repo.postGate = CompletableDeferred()
@@ -1149,6 +1180,8 @@ class PostDetailViewModelTest {
         assertFalse(viewModel.current.refreshing)
     }
 
+
+
     @Test
     fun theContentIsNotSettledUntilBothThePostAndTheFirstCommentsHaveArrived() = runTest(dispatcher) {
 
@@ -1198,6 +1231,7 @@ class PostDetailViewModelTest {
     @Test
     fun theViewModelOfAScreenThatLeftCompositionIsRebuiltFromTheSavedStateAlone() = runTest(dispatcher) {
 
+
         val handle = SavedStateHandle()
         val repo = repoWith {
             serve(CommentOrder.MostLiked, 1, testComment("a", testComment("a1")), testComment("b"))
@@ -1218,6 +1252,8 @@ class PostDetailViewModelTest {
         assertEquals(listOf("a", "b"), rebuilt.commentIds())
         assertEquals(CommentOrder.MostLiked, repo.commentCalls.last().order)
     }
+
+
 
     @Test
     fun relabelRecomputesEveryAgeWithoutAskingTheServer() = runTest(dispatcher) {
@@ -1263,6 +1299,8 @@ class PostDetailViewModelTest {
         assertEquals(PostLoadState.Loading, viewModel.current.loadState)
     }
 
+
+
     @Test
     fun aHugeThreadIsMappedWithoutOverflowingTheStack() = runTest(dispatcher) {
         val repo = repoWith { serve(CommentOrder.Oldest, 1, commentChain(50_000)) }
@@ -1271,6 +1309,8 @@ class PostDetailViewModelTest {
         assertEquals(1, viewModel.current.comments.items.size)
         assertEquals(49_999, viewModel.current.comments.items.single().replyCount)
     }
+
+
 
     @Test
     fun aCommentWithAPictureThatHasNoUuidIsEditedWithoutTouchingItsPictures() = runTest(dispatcher) {
@@ -1634,6 +1674,8 @@ class PostDetailViewModelTest {
         assertEquals(ScrollTarget.CommentsEnd, viewModel.current.scrollRequest?.target, "the newer request is still waiting")
     }
 
+
+
     private fun anchored(vararg uuids: String?) = FakeNotificationRepository().apply { forPostCommentUuids = uuids.toList() }
 
     @Test
@@ -1745,6 +1787,8 @@ class PostDetailViewModelTest {
         assertEquals(listOf("new"), notifications.forPostStatuses, "only the new ones are asked for, to be marked read")
     }
 
+
+
     private fun serverCountsUnread(count: Int) {
         accountReads.account = ApiResult.Ok(Account(username = "kasia", numUnreadNotifications = count))
     }
@@ -1844,6 +1888,7 @@ class PostDetailViewModelTest {
         runCurrent()
         assertEquals(1, notifications.markPostReadCalls.size, "the PUT is out")
 
+
         viewModel.viewModelScope.cancel()
         notifications.markPostReadGate!!.complete(Unit)
         advanceUntilIdle()
@@ -1891,12 +1936,17 @@ class PostDetailViewModelTest {
             repoWith { serve(CommentOrder.Oldest, 1, *commentsOf("c1", "c2")) }, session,
             notifications = notifications, fromNotification = true,
         )
-        advanceUntilIdle()
 
-        assertEquals(emptyList(), notifications.markReadCalls, "the tap wrote nothing of its own")
+        advanceTimeBy(NotificationsViewModel.POST_MARK_GRACE_MILLIS - 1)
+        runCurrent()
+
+        assertEquals(emptyList(), notifications.markReadCalls, "the tap wrote nothing of its own before the post screen was done")
         assertEquals("c2", detail.current.anchor?.commentId, "the tapped notification is still among the new ones")
         assertEquals(listOf(slug to false), notifications.markPostReadCalls)
         assertEquals(2, unread.count.value, "dropped at the tap")
+
+        advanceUntilIdle()
+        assertEquals(listOf(listOf("n1")), notifications.markReadCalls, "the fallback write for the row's own uuid, long after the anchor was decided")
     }
 
     @Test
@@ -2003,6 +2053,8 @@ class PostDetailViewModelTest {
         viewModel.anchorHandled(anchor.id + 1)
         assertEquals(anchor, viewModel.current.anchor)
     }
+
+
 
     private val poll = pl.hejtownik.core.model.Poll(
         uuid = "p-1",

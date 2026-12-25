@@ -29,6 +29,8 @@ import pl.hejtownik.android.messages.notify.TEST_BUBBLE_CONVERSATION
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.android.ext.android.inject
 import pl.hejtownik.android.messages.BubbleOffer
+import pl.hejtownik.android.ui.route.RouteLeaveHost
+import pl.hejtownik.android.ui.route.WebViewAccessHost
 import pl.hejtownik.android.messages.BubbleOfferState
 import pl.hejtownik.android.messages.BubbleOfferTrigger
 import pl.hejtownik.android.messages.MessagingStateStore
@@ -64,6 +66,8 @@ class ConversationActivity : ComponentActivity() {
     private val shellRequests: ShellRequests by inject()
     private val pendingIntents: PendingIntents by inject()
     private val systemLinks: SystemSettingsLinks by inject()
+    private val routePolicy: pl.hejtownik.core.route.RoutePolicy by inject()
+    private val webViewGate: pl.hejtownik.android.route.WebViewGate by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,7 +90,8 @@ class ConversationActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLoadPreviewsFromOtherSites provides settings.previewsFromOtherSites, LocalEmbedPolicy provides settings.embedPolicy) {
                 HejtownikTheme(themeMode = settings.theme.toThemeMode(), amoled = settings.amoled, dynamicColor = settings.dynamicColor, displayScale = settings.toDisplayScale(), look = settings.look, throbber = settings.throbber) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Content(conversation, fromNotification)
+
+                        WebViewAccessHost(webViewGate) { RouteLeaveHost(routePolicy) { Content(conversation, fromNotification) } }
                     }
                 }
             }
@@ -111,6 +116,7 @@ class ConversationActivity : ComponentActivity() {
                 SplashScreen()
             }
             else -> {
+
 
                 val verdict = ReceiverGuard.check(
                     data = conversation?.let { "${PendingIntentSpec.SCHEME}://${PendingIntentSpec.CONVERSATION_HOST}/$it" },

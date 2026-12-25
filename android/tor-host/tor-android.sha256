@@ -1,0 +1,11 @@
+# The ONE checksum of the tor-android artifact that the Tor module is built from. `sha256sum -c tor-android.sha256` works next to the downloaded file.
+# The build tasks (generateTorModulePins, assembleTorModule) fail when the resolved AAR is not exactly this file, so a changed artifact on a repository can never
+# change what the app trusts. A version bump in gradle/libs.versions.toml fails the same way until the task that bumps it replaces this line.
+#
+# What was checked when this line was written (2026-12-24, tor-android 0.4.9.18.1, https://repo1.maven.org/maven2/info/guardianproject/tor-android/0.4.9.18.1/):
+#  - the SHA-256 below was computed locally from the downloaded AAR (14,510,763 bytes);
+#  - the SHA-1 and the SHA-512 that Maven Central publishes next to the AAR both match it;
+#  - the detached .asc was verified with gpg while the version was chosen: good signature by "Nathan of Guardian",
+#    RSA key A801183E69B37AA9, fingerprint BBE2 0FD6 DA48 A3DD 4CC7 DF41 A801 183E 69B3 7AA9. That key is in no web of trust: whoever bumps the version compares the
+#    fingerprint with the Guardian Project's own announcement. The signature was NOT re-verified when this file was written.
+85083f2e4dcffdda46849b10cda81cbfaf7e484fb0fad3c23b91ee5f7c9ab061  tor-android-0.4.9.18.1.aar

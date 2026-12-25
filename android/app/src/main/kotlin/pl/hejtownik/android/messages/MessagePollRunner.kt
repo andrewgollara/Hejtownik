@@ -17,6 +17,8 @@ import pl.hejtownik.core.repo.ConversationRepository
 import pl.hejtownik.core.repo.NotificationRepository
 import pl.hejtownik.core.repo.NotificationScope
 import pl.hejtownik.core.repo.UserRepository
+import pl.hejtownik.core.route.RouteBlockedException
+import pl.hejtownik.core.route.RoutePolicy
 import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -46,11 +48,17 @@ class MessagePollRunner(
     private val notificationStrings: NotificationStrings,
     private val clock: Clock = Clock.System,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+    private val route: RoutePolicy = RoutePolicy.Off,
 ) {
-
     suspend fun run(attempt: Int): PollOutcome {
         val wanted = settings()
         if (!wanted.anyKindOn) return PollOutcome.Done
+
+        try {
+            route.check()
+        } catch (_: RouteBlockedException) {
+            return if (attempt < MAX_NETWORK_RETRIES) PollOutcome.Retry else PollOutcome.Done
+        }
         val user = session.loggedInUser() ?: return PollOutcome.Stop
 
         val known = store.state.value
@@ -72,6 +80,7 @@ class MessagePollRunner(
         val unreadConversations = account.numUnreadConversations.coerceAtLeast(0)
         val unreadNotifications = account.numUnreadNotifications.coerceAtLeast(0)
         if (isForeground() || QuietHours.isQuiet(wanted.quietHours, now, zone())) {
+
 
             commitIfCurrent(user) { it.copy(unreadConversations = unreadConversations) }
             return PollOutcome.Done

@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import pl.hejtownik.android.quests.reminder.QuestReminderCoordinator
 import org.koin.compose.viewmodel.koinViewModel
+import pl.hejtownik.android.BuildConfig
 import pl.hejtownik.android.R
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.feed.FeedError
@@ -110,6 +111,8 @@ fun SettingsScreen(
     onOpenMemorialTexts: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
+    onOpenRouteSettings: () -> Unit = {},
+    onOpenQuestAutomation: () -> Unit = {},
     onOpenBlockedUsers: () -> Unit = {},
     onOpenTinderWords: () -> Unit = {},
     onOpenTagLists: () -> Unit = {},
@@ -137,7 +140,7 @@ fun SettingsScreen(
     }
     val version = remember(context) { appVersionOf(context) }
     VersionTapHost(modifier = modifier, unlockedMessage = R.string.settings_elite_unlocked) { onVersionTap ->
-        val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onVersionTap, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenBlockedUsers, onOpenTinderWords, onOpenTagLists, onOpenWarnings, onOpenBans) {
+        val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onVersionTap, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenRouteSettings, onOpenQuestAutomation, onOpenBlockedUsers, onOpenTinderWords, onOpenTagLists, onOpenWarnings, onOpenBans) {
             SettingsActions(
                 messaging = MessagingActions(
                     onMessages = { on -> if (messagingViewModel.setMessagesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
@@ -194,6 +197,8 @@ fun SettingsScreen(
                     viewModel.setQuestReminders(on)
                     if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 },
+                onStatsEnable = viewModel::enableStats,
+                onStatsDisable = viewModel::disableStats,
                 onTinderEnable = viewModel::enableTinder,
                 onTinderDisable = viewModel::disableTinder,
                 onTinderDeleteData = viewModel::deleteTinderData,
@@ -202,6 +207,8 @@ fun SettingsScreen(
                 onVersionTap = onVersionTap,
                 onOpenLoreLibrary = onOpenLoreLibrary,
                 onOpenMemorialTexts = onOpenMemorialTexts,
+                onOpenRouteSettings = onOpenRouteSettings,
+                onOpenQuestAutomation = onOpenQuestAutomation,
                 onOpenBlockedUsers = onOpenBlockedUsers,
                 onOpenTagLists = onOpenTagLists,
                 onOpenWarnings = onOpenWarnings,
@@ -251,6 +258,8 @@ class SettingsActions(
     val onForgetPassword: () -> Unit = {},
     val onLockElite: () -> Unit = {},
     val onQuestReminders: (Boolean) -> Unit = {},
+    val onStatsEnable: () -> Unit = {},
+    val onStatsDisable: () -> Unit = {},
     val onTinderEnable: () -> Unit = {},
     val onTinderDisable: () -> Unit = {},
     val onTinderDeleteData: () -> Unit = {},
@@ -259,6 +268,8 @@ class SettingsActions(
     val onVersionTap: () -> Unit = {},
     val onOpenLoreLibrary: () -> Unit = {},
     val onOpenMemorialTexts: () -> Unit = {},
+    val onOpenRouteSettings: () -> Unit = {},
+    val onOpenQuestAutomation: () -> Unit = {},
     val onOpenBlockedUsers: () -> Unit = {},
     val onOpenTagLists: () -> Unit = {},
     val onOpenWarnings: () -> Unit = {},
@@ -288,6 +299,7 @@ fun SettingsContent(
     version: AppVersion,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
+    routeRows: Boolean = BuildConfig.ROUTE_SETTINGS,
 ) {
     var choosing by rememberSaveable { mutableStateOf(Choosing.None) }
     var askingToLogOut by rememberSaveable { mutableStateOf(false) }
@@ -301,7 +313,7 @@ fun SettingsContent(
         onLogout = { askingToLogOut = true },
         onForgetPassword = { askingToForgetPassword = true },
     )
-    val groups = settingsGroups(SettingsGroupScope(state, version, actions, dialogs))
+    val groups = settingsGroups(SettingsGroupScope(state, version, actions, dialogs, routeRows))
 
 
     val density = LocalDensity.current

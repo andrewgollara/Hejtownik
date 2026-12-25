@@ -13,7 +13,7 @@ data class OpenSourceLicense(
 private const val APACHE_2 = "Apache License 2.0"
 private const val MIT = "MIT License"
 
-val OpenSourceLicenses: List<OpenSourceLicense> = listOf(
+val OpenSourceLicenses: List<OpenSourceLicense> = (listOf(
     OpenSourceLicense("Accompanist", APACHE_2, "https://google.github.io/accompanist/", listOf("com.google.accompanist")),
     OpenSourceLicense("Coil", APACHE_2, "https://coil-kt.github.io/coil/", listOf("io.coil-kt.coil3")),
     OpenSourceLicense("Google Guava", APACHE_2, "https://github.com/google/guava", listOf("com.google.guava")),
@@ -51,7 +51,8 @@ val OpenSourceLicenses: List<OpenSourceLicense> = listOf(
         ),
     ),
     OpenSourceLicense("SLF4J", MIT, "https://www.slf4j.org/", listOf("org.slf4j")),
-)
+) + distributionLicenses).sortedBy { it.name.lowercase() }
+
 
 data class FontLicense(
     val name: String,

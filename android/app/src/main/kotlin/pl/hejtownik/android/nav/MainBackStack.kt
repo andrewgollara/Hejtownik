@@ -171,6 +171,18 @@ object MainBackStack {
         return true
     }
 
+    fun openQuestAutomation(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == QuestAutomationSettings) return false
+        backStack.add(QuestAutomationSettings)
+        return true
+    }
+
+    fun openRouteSettings(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == RouteSettings) return false
+        backStack.add(RouteSettings)
+        return true
+    }
+
     fun openLoreGuide(backStack: MutableList<NavKey>, celebrate: Boolean = false): Boolean {
         if (backStack.lastOrNull() is LoreGuide) return false
         backStack.add(LoreGuide(celebrate))
@@ -198,6 +210,26 @@ object MainBackStack {
     fun openQuests(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == QuestsPage) return false
         backStack.add(QuestsPage)
+        return true
+    }
+
+    fun openHejtoStats(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == HejtoStatsPage) return false
+        backStack.add(HejtoStatsPage)
+        return true
+    }
+
+    fun openHejtoStatsRanking(backStack: MutableList<NavKey>, tag: String): Boolean {
+        val name = cleanTagNameOrNull(tag) ?: return false
+        if ((backStack.lastOrNull() as? HejtoStatsRankingPage)?.tag.equals(name, ignoreCase = true)) return false
+        backStack.add(HejtoStatsRankingPage(name))
+        return true
+    }
+
+    fun openHejtoStatsUser(backStack: MutableList<NavKey>, username: String): Boolean {
+        val name = cleanUsernameOrNull(username) ?: return false
+        if ((backStack.lastOrNull() as? HejtoStatsUserPage)?.name.equals(name, ignoreCase = true)) return false
+        backStack.add(HejtoStatsUserPage(name))
         return true
     }
 

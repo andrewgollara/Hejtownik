@@ -29,3 +29,9 @@ data class LoreGuide(val celebrate: Boolean = false) : NavKey
 
 @Serializable
 data object MemorialTextsEditor : NavKey
+
+@Serializable
+data object QuestAutomationSettings : NavKey
+
+@Serializable
+data object RouteSettings : NavKey

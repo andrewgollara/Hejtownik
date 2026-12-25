@@ -12,7 +12,7 @@ fun newAppImageLoader(
     context: PlatformContext,
     animation: () -> AnimationInputs = { AnimationInputs() },
     animatedDecoder: Decoder.Factory = AnimatedImageDecoder.Factory(),
-    httpClient: () -> HttpClient = { createImageHttpClient() },
+    httpClient: () -> HttpClient,
 ): ImageLoader =
     ImageLoader.Builder(context)
 

@@ -55,6 +55,7 @@ import androidx.navigation3.ui.NavDisplay
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import pl.hejtownik.android.BuildConfig
 import pl.hejtownik.android.R
 import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.interact.SnackbarController
@@ -80,6 +81,10 @@ import pl.hejtownik.android.nav.About
 import pl.hejtownik.android.nav.Licenses
 import pl.hejtownik.android.nav.LoreGuide
 import pl.hejtownik.android.nav.MemorialTextsEditor
+import pl.hejtownik.android.nav.QuestAutomationSettings
+import pl.hejtownik.android.nav.RouteSettings
+import pl.hejtownik.android.automation.QuestAutomationScreen
+import pl.hejtownik.android.automation.questAutomationAvailable
 import pl.hejtownik.android.nav.MainBackStack
 import pl.hejtownik.android.nav.MainDrawer
 import pl.hejtownik.android.nav.NavMotions
@@ -106,7 +111,15 @@ import pl.hejtownik.android.ui.quests.QuestsScreen
 import pl.hejtownik.android.ui.quests.GivePiorunyScreen
 import pl.hejtownik.android.nav.TinderPage
 import pl.hejtownik.android.nav.VideoFeedPage
+import pl.hejtownik.android.stats.HejtoStatsGate
+import pl.hejtownik.android.stats.hejtoStatsInDrawer
+import pl.hejtownik.android.nav.HejtoStatsPage
+import pl.hejtownik.android.nav.HejtoStatsRankingPage
+import pl.hejtownik.android.nav.HejtoStatsUserPage
 import pl.hejtownik.android.tinder.TinderGate
+import pl.hejtownik.android.ui.stats.StatsChallengesScreen
+import pl.hejtownik.android.ui.stats.StatsRankingScreen
+import pl.hejtownik.android.ui.stats.StatsUserScreen
 import pl.hejtownik.android.tinder.tinderInDrawer
 import pl.hejtownik.android.ui.tinder.TinderMyWordsScreen
 import pl.hejtownik.android.ui.tinder.TinderScreen
@@ -149,6 +162,7 @@ import pl.hejtownik.android.ui.search.SearchScreen
 import pl.hejtownik.android.ui.settings.AboutScreen
 import pl.hejtownik.android.ui.settings.LicencesScreen
 import pl.hejtownik.android.ui.settings.LoreGuideScreen
+import pl.hejtownik.android.ui.route.RouteSettingsScreen
 import pl.hejtownik.android.ui.settings.MemorialTextsScreen
 import pl.hejtownik.android.ui.settings.SettingsScreen
 import pl.hejtownik.android.ui.useractions.BlockedUsersScreen
@@ -274,6 +288,7 @@ fun MainScreen(
     val shownSettings = localSettings.settings.collectAsStateWithLifecycle().value
     val bannerSource = shownSettings.bannerSource
     val tinderOn by koinInject<TinderGate>().enabled.collectAsStateWithLifecycle()
+    val statsOn by koinInject<HejtoStatsGate>().enabled.collectAsStateWithLifecycle()
     val moderatorLevel by koinInject<ViewerStore>().moderatorLevel.collectAsStateWithLifecycle()
     val giftAvailability = koinInject<ChristmasGiftAvailability>()
     val giftOffered by giftAvailability.offered.collectAsStateWithLifecycle()
@@ -288,6 +303,7 @@ fun MainScreen(
         moderator = moderatorLevel.isModerator,
         gift = giftOffered,
         tinder = tinderInDrawer(enabled = tinderOn, loggedIn = username != null),
+        hejtoStats = hejtoStatsInDrawer(paired = statsOn, loggedIn = username != null),
         edgeSwipe = MainBackStack.showsShellChrome(backStack),
         onSelect = { target ->
 
@@ -531,6 +547,23 @@ fun MainScreen(
                                     onRequireLogin = onShowLogin,
                                 )
                             }
+                            entry<HejtoStatsPage>(metadata = ::motionMetadata) {
+                                StatsChallengesScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenRanking = { tag -> pushing { MainBackStack.openHejtoStatsRanking(backStack, tag) } },
+                                    onOpenUser = { name -> pushing { MainBackStack.openHejtoStatsUser(backStack, name) } },
+                                )
+                            }
+                            entry<HejtoStatsRankingPage>(metadata = ::motionMetadata) { key ->
+                                StatsRankingScreen(
+                                    tag = key.tag,
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenUser = { name -> pushing { MainBackStack.openHejtoStatsUser(backStack, name) } },
+                                )
+                            }
+                            entry<HejtoStatsUserPage>(metadata = ::motionMetadata) { key ->
+                                StatsUserScreen(name = key.name, onBack = { backStack.removeLastOrNull() })
+                            }
                             entry<GivePiorunyPage>(metadata = ::motionMetadata) {
                                 GivePiorunyScreen(
                                     onBack = { backStack.removeLastOrNull() },
@@ -588,6 +621,8 @@ fun MainScreen(
                                     onOpenBans = { pushing { MainBackStack.openBans(backStack) } },
                                     onOpenMemorialTexts = { pushing { MainBackStack.openMemorialTexts(backStack) } },
                                     onOpenLoreLibrary = { pushing { MainBackStack.openLoreGuide(backStack) } },
+                                    onOpenRouteSettings = { pushing { MainBackStack.openRouteSettings(backStack) } },
+                                    onOpenQuestAutomation = { pushing { MainBackStack.openQuestAutomation(backStack) } },
                                 )
                             }
                             entry<About>(metadata = ::motionMetadata) {
@@ -618,6 +653,25 @@ fun MainScreen(
                                 val unlocked = localSettings.settings.collectAsStateWithLifecycle().value.elite.unlocked
                                 if (unlocked) {
                                     LoreGuideScreen(onBack = { backStack.removeLastOrNull() }, celebrate = key.celebrate)
+                                } else {
+                                    LaunchedEffect(Unit) { backStack.removeLastOrNull() }
+                                }
+                            }
+                            entry<RouteSettings>(metadata = ::motionMetadata) {
+
+
+                                val unlocked = localSettings.settings.collectAsStateWithLifecycle().value.elite.unlocked
+                                if (unlocked && BuildConfig.ROUTE_SETTINGS) {
+                                    RouteSettingsScreen(onBack = { backStack.removeLastOrNull() })
+                                } else {
+                                    LaunchedEffect(Unit) { backStack.removeLastOrNull() }
+                                }
+                            }
+                            entry<QuestAutomationSettings>(metadata = ::motionMetadata) {
+
+                                val unlocked = localSettings.settings.collectAsStateWithLifecycle().value.elite.unlocked
+                                if (unlocked && questAutomationAvailable()) {
+                                    QuestAutomationScreen(onBack = { backStack.removeLastOrNull() })
                                 } else {
                                     LaunchedEffect(Unit) { backStack.removeLastOrNull() }
                                 }

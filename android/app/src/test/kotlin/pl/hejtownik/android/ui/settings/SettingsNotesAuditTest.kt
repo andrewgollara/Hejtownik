@@ -66,14 +66,14 @@ class SettingsNotesAuditTest {
 
         "Hasło nie jest zapisane",
 
-        "Teksty pamiątkowe", "Biblioteka lore", "Przypomnienia o wyzwaniach", "Zablokuj opcje elitarne",
+        "Teksty pamiątkowe", "Biblioteka lore", "Przypomnienia o wyzwaniach", "Kierowanie ruchu", "Zablokuj opcje elitarne",
 
         "Włącz Hejto Tinder",
     )
 
     @Test
     fun theInfoIconsOfAMembersSettingsAreExactlyTheOnesThatAddSomething() {
-        val groups = settingsGroups(SettingsGroupScope(member, AppVersion(name = "0.1.0", code = 1), SettingsActions()))
+        val groups = settingsGroups(SettingsGroupScope(member, AppVersion(name = "0.1.0", code = 1), SettingsActions(), routeRows = true))
         compose.setContent {
             KoinApplication(application = { modules(module { single { ViewerStore() } }) }) {
                 HejtownikTheme(dynamicColor = false) {

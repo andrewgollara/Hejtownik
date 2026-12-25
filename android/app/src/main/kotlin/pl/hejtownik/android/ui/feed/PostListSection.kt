@@ -49,6 +49,8 @@ import pl.hejtownik.designsystem.component.keepsScrollAnchor
 import pl.hejtownik.designsystem.markdown.hejtoPostUrl
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.markdown.shareText
+import pl.hejtownik.android.ui.route.LeaveKind
+import pl.hejtownik.android.ui.route.LocalExternalLeave
 
 private const val SkeletonCount = 4
 
@@ -80,6 +82,7 @@ fun PostListSection(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val leave = LocalExternalLeave.current
     val shareChooser = stringResource(R.string.detail_share_chooser)
 
     val sessions: SessionManager = koinInject()
@@ -145,9 +148,9 @@ fun PostListSection(
                     items(items = list.items, key = { it.slug }, contentType = { "post" }) { item ->
 
                         val hero = postHeroModifiers(item.slug)
-                        val shareAction: (() -> Unit)? = remember(item.slug, context, shareChooser) {
+                        val shareAction: (() -> Unit)? = remember(item.slug, context, leave, shareChooser) {
                             hejtoPostUrl(item.slug)?.let { url ->
-                                val share: () -> Unit = { context.shareText(url, shareChooser) }
+                                val share: () -> Unit = { leave.request(LeaveKind.Share) { context.shareText(url, shareChooser) } }
                                 share
                             }
                         }

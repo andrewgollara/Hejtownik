@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +45,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import org.koin.compose.koinInject
 import pl.hejtownik.android.R
+import pl.hejtownik.android.route.RoutedPlayers
 import pl.hejtownik.android.media.Resume
 import pl.hejtownik.designsystem.component.MediaAspectRatio
 import pl.hejtownik.designsystem.component.MediaSaveButton
@@ -61,6 +64,7 @@ fun VideoPlayer(
     resume: Resume = Resume(0L, true),
     onPositionSaved: (positionMs: Long, playWhenReady: Boolean) -> Unit = { _, _ -> },
     save: MediaSaveUi? = null,
+    players: RoutedPlayers = koinInject(),
 ) {
 
     if (!videoUrl.startsWith("https://")) {
@@ -71,11 +75,15 @@ fun VideoPlayer(
     var attempt by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
 
+
     var current by remember { mutableStateOf<ExoPlayer?>(null) }
     val playerLabel = stringResource(R.string.media_player_label)
 
-    DisposableEffect(videoUrl, attempt) {
-        val created = newPlayer(context, videoUrl, resume)
+
+    val routeEpoch by players.epoch.collectAsState()
+
+    DisposableEffect(videoUrl, attempt, routeEpoch) {
+        val created = newPlayer(context, players, videoUrl, resume)
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 failed = true
@@ -135,8 +143,8 @@ fun VideoPlayer(
     }
 }
 
-private fun newPlayer(context: Context, videoUrl: String, resume: Resume): ExoPlayer =
-    ExoPlayer.Builder(context)
+private fun newPlayer(context: Context, players: RoutedPlayers, videoUrl: String, resume: Resume): ExoPlayer =
+    players.newBuilder(context)
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
              true,

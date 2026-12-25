@@ -151,6 +151,9 @@ import pl.hejtownik.designsystem.text.splitMarkdownBlocks
 import pl.hejtownik.designsystem.theme.HejtoCardMetrics
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
+import pl.hejtownik.android.ui.route.ExternalLeaveGate
+import pl.hejtownik.android.ui.route.LeaveKind
+import pl.hejtownik.android.ui.route.LocalExternalLeave
 
 private const val PrefetchDistance = 4
 
@@ -201,6 +204,7 @@ fun PostDetailScreen(
     val similar by similarViewModel.state.collectAsStateWithLifecycle()
     val viewerName by viewer.username.collectAsStateWithLifecycle()
     val loggedIn by sessions.state.collectAsStateWithLifecycle()
+
 
     val moderatorLevel by viewer.moderatorLevel.collectAsStateWithLifecycle()
     val post = state.post
@@ -259,6 +263,7 @@ fun PostDetailScreen(
             )
         },
         onReply = { commentId, authorName ->
+
 
             val place = commentPlaceIn(state.comments.items, commentId)
             if (place != null) composer.reply(commentId, authorName, onRequireLogin, depth = place.depth, threadRootId = place.rootId)
@@ -359,21 +364,17 @@ class DetailReportActions(
     val onComment: ((commentId: String) -> Unit)? = null,
     val viewerName: String? = null,
     val loggedIn: Boolean = false,
-
     val onModeratePost: (() -> Unit)? = null,
     val onModerateComment: ((commentId: String) -> Unit)? = null,
     val onModeratableComments: Set<String> = emptySet(),
-
     val onEditPost: (() -> Unit)? = null,
     val onDeletePost: (() -> Unit)? = null,
     val onEditComment: ((commentId: String) -> Unit)? = null,
     val onDeleteComment: ((commentId: String) -> Unit)? = null,
     val ownComments: Set<String> = emptySet(),
     val editableOwnComments: Set<String> = emptySet(),
-
     val onSummon: (() -> Unit)? = null,
 ) {
-
     fun isViewer(authorName: String): Boolean =
         if (viewerName == null) loggedIn else viewerName.equals(authorName, ignoreCase = true)
 
@@ -405,7 +406,6 @@ fun PostDetailContent(
     modifier: Modifier = Modifier,
     onAnchorHandled: (anchorId: Int) -> Unit = {},
     onPollVote: (option: Int) -> Unit = {},
-
     onQuote: ((commentId: String?, authorName: String, text: String) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     reports: DetailReportActions = DetailReportActions.None,
@@ -416,6 +416,7 @@ fun PostDetailContent(
     saveMedia: Boolean = false,
 ) {
     val context = LocalContext.current
+    val leave = LocalExternalLeave.current
     val scope = rememberCoroutineScope()
     val reducedMotion = LocalReducedMotion.current
     val shareTitle = stringResource(R.string.detail_share_chooser)
@@ -438,13 +439,16 @@ fun PostDetailContent(
         }
     }
 
+
     LifecycleResumeEffect(Unit) {
         onResume()
         onPauseOrDispose {}
     }
 
+
     val blocks = remember(state.post?.contentMarkdown) { splitMarkdownBlocks(state.post?.contentMarkdown.orEmpty()) }
     val topBarBehavior = hejtoPostTopBarScrollBehavior()
+
 
     val thresholdPx = with(LocalDensity.current) { (MinTouchTarget + HejtoSpacing.s).roundToPx() }
     val showAuthor by remember(listState, thresholdPx) {
@@ -462,6 +466,7 @@ fun PostDetailContent(
     }
 
     Scaffold(
+
 
         modifier = modifier.then(hero.container).nestedScroll(topBarBehavior.nestedScrollConnection),
         topBar = {
@@ -504,7 +509,7 @@ fun PostDetailContent(
                     favoritesEnabled = post.favoritesEnabled,
                     likeHaptics = signedIn,
                     onShowReactions = { navigation.openReactions(ReactionTarget.Post(state.slug)) },
-                    onShare = shareUrl?.let { url -> { sharePost(context, url, shareTitle) } },
+                    onShare = shareUrl?.let { url -> { sharePost(context, leave, url, shareTitle) } },
                     windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     commentArea = commentArea,
                 )
@@ -519,6 +524,7 @@ fun PostDetailContent(
             is PostLoadState.Error -> Box(Modifier.fillMaxSize().padding(innerPadding)) {
                 FeedErrorState(kind = load.kind, onRetry = onRetry, modifier = Modifier.align(Alignment.TopCenter))
             }
+
 
             PostLoadState.Content -> if (!listShown) {
                 LoadingState(Modifier.padding(innerPadding))
@@ -561,6 +567,7 @@ fun PostDetailContent(
                         onQuote = onQuote,
                     )
 
+
                     state.unread?.takeIf { post?.maskReason == null }?.let { bar ->
                         UnreadNotificationsBar(
                             bar = bar,
@@ -570,6 +577,7 @@ fun PostDetailContent(
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
+
 
                     state.refreshError?.let { kind ->
                         FeedRefreshErrorBar(
@@ -601,9 +609,9 @@ fun PostDetailContent(
     if (saveMedia) LongPressImageSave(pendingUrl = savePendingUrl, onConsumed = { savePendingUrl = null })
 }
 
-private fun sharePost(context: Context, url: String, chooserTitle: String) {
+private fun sharePost(context: Context, leave: ExternalLeaveGate, url: String, chooserTitle: String) {
 
-    context.shareText(url, chooserTitle)
+    leave.request(LeaveKind.Share) { context.shareText(url, chooserTitle) }
 }
 
 @Composable
@@ -661,6 +669,9 @@ private fun PostDetailList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
+
+
+
 
         item(key = "#header", contentType = "header") {
             HejtoPostHeader(

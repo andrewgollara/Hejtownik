@@ -40,7 +40,7 @@ class SettingsGroupsTest {
         assertEquals(
             listOf(
                 SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.Content, SettingsGroupIds.Notifications,
-                SettingsGroupIds.Messages, SettingsGroupIds.Tinder, SettingsGroupIds.Account, SettingsGroupIds.About,
+                SettingsGroupIds.Messages, SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.Account, SettingsGroupIds.About,
             ),
             ids(member),
         )
@@ -60,6 +60,7 @@ class SettingsGroupsTest {
             val groups = ids(state)
             assertTrue(SettingsGroupIds.Messages in groups, "a member has the group while the account's settings load or fail")
             assertEquals(groups.indexOf(SettingsGroupIds.Tinder) - 1, groups.indexOf(SettingsGroupIds.Messages), "it sits right above the deck's group")
+            assertEquals(groups.indexOf(SettingsGroupIds.Tinder) + 1, groups.indexOf(SettingsGroupIds.HejtoStats), "HejtoStats sits right under the deck's group")
         }
     }
 
@@ -71,7 +72,7 @@ class SettingsGroupsTest {
             assertEquals(
                 listOf(
                     SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.Messages,
-                    SettingsGroupIds.Tinder, SettingsGroupIds.Account, SettingsGroupIds.About,
+                    SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.Account, SettingsGroupIds.About,
                 ),
                 ids(state),
             )

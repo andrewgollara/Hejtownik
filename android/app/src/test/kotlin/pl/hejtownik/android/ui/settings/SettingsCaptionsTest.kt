@@ -144,7 +144,7 @@ class SettingsCaptionsTest {
             settingsGroups(SettingsGroupScope(state, AppVersion(name = "0.1.0", code = 1), SettingsActions())).map { it.id }
         }.toSet()
         assertEquals(
-            setOf("appearance", "behaviour", "privacy", "hejto_account", "content", "notifications", "messages", "tinder", "account", "about", "elite"),
+            setOf("appearance", "behaviour", "privacy", "hejto_account", "content", "notifications", "messages", "tinder", "hejtostats", "account", "about", "elite"),
             ids,
         )
     }
