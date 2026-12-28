@@ -6,12 +6,10 @@
 
     <string name="qa_title">Automatyzacja wyzwań</string>
     <string name="qa_intro">Po włączeniu aplikacja wykonuje na Twoim koncie akcje wyzwań bez Twojego dotknięcia: do 12 na godzinę i do 40 na dobę, z odstępem od 20 do 90 sekund. Limity są stałe.</string>
-    <string name="qa_banner">Automatyzacja wyzwań włączona</string>
     <string name="qa_stop">Zatrzymaj</string>
-    <string name="qa_stop_description">Zatrzymaj automatyzację wyzwań</string>
 
     <string name="qa_master">Automatyzacja wyzwań</string>
-    <string name="qa_master_hint_on">Włączona. Banner na górze ekranu jest widoczny, dopóki działa.</string>
+    <string name="qa_master_hint_on">Włączona. Zatrzymasz ją przyciskiem poniżej.</string>
     <string name="qa_master_hint_off">Wyłączona.</string>
     <string name="qa_master_locked">Wyłączona do %1$s. Powód: %2$s</string>
 

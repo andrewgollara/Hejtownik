@@ -41,7 +41,7 @@ class QuestAutomationGuardTest {
             val found = mutableMapOf<String, String>()
             for (file in kotlinFiles(set).filter { "/automation/" in it.invariantSeparatorsPath }) {
                 val code = stripKotlinComments(file.readText())
-                for (m in Regex("""^fun (questAutomationModules|startQuestAutomation|questAutomationAvailable|QuestAutomationEliteRow|QuestAutomationScreen|QuestAutomationBannerHost)\(""", RegexOption.MULTILINE).findAll(code)) {
+                for (m in Regex("""^fun (questAutomationModules|startQuestAutomation|questAutomationAvailable|QuestAutomationEliteRow|QuestAutomationScreen)\(""", RegexOption.MULTILINE).findAll(code)) {
                     var depth = 1
                     var i = m.range.last + 1
                     while (depth > 0) {
@@ -68,7 +68,7 @@ class QuestAutomationGuardTest {
         }
         val github = signatures("github")
         val play = signatures("play")
-        assertEquals(6, play.size, "the six seam functions exist in the play build")
+        assertEquals(5, play.size, "the five seam functions exist in the play build")
         for ((name, shape) in play) {
             assertEquals(shape, github.getValue(name), "$name: the same parameters and result in both flavors")
         }
@@ -81,12 +81,12 @@ class QuestAutomationGuardTest {
                 assertFalse("name=\"qa_" in it.readText(), "${it.path}: the quest automation's strings are in src/github/res only")
             }
         }
-        assertTrue("name=\"qa_banner\"" in File(appDir, "src/github/res/values/strings.xml").readText())
+        assertTrue("name=\"qa_stop\"" in File(appDir, "src/github/res/values/strings.xml").readText())
     }
 
     @Test
     fun theSharedCodeOnlyCallsTheSeam() {
-        val allowed = setOf("QuestAutomationEliteRow", "QuestAutomationScreen", "QuestAutomationBannerHost", "questAutomationAvailable", "questAutomationModules", "startQuestAutomation")
+        val allowed = setOf("QuestAutomationEliteRow", "QuestAutomationScreen", "questAutomationAvailable", "questAutomationModules", "startQuestAutomation")
         for (file in kotlinFiles("main")) {
             val code = stripKotlinComments(file.readText())
             for (import in Regex("""^import pl\.hejtownik\.android\.automation\.(\w+)""", RegexOption.MULTILINE).findAll(code)) {

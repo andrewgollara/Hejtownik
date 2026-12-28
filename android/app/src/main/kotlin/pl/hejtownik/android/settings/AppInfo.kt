@@ -3,7 +3,7 @@ package pl.hejtownik.android.settings
 import android.content.Context
 import android.os.Build
 
-const val REPOSITORY_URL = "https://github.com/OWNER/hejtownik"
+const val REPOSITORY_URL = "https://github.com/andrewgollara/Hejtownik"
 
 const val PRIVACY_POLICY_URL = "$REPOSITORY_URL/blob/main/PRIVACY.md"
 

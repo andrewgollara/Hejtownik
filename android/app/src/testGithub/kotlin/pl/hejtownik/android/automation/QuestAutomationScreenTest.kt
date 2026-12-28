@@ -80,21 +80,6 @@ class QuestAutomationScreenTest {
     }
 
     @Test
-    fun theBannerIsThereOnlyWhileOnAndItsStopHasATalkBackLabel() {
-        var stopped = 0
-        compose.setContent { HejtownikTheme(dynamicColor = false) { QuestAutomationBanner(visible = true, onStop = { stopped++ }) } }
-        compose.onNodeWithText("Automatyzacja wyzwań włączona").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Zatrzymaj automatyzację wyzwań")).performClick()
-        assertEquals(1, stopped)
-    }
-
-    @Test
-    fun theBannerIsAbsentWhileOff() {
-        compose.setContent { HejtownikTheme(dynamicColor = false) { QuestAutomationBanner(visible = false, onStop = {}) } }
-        compose.onNodeWithText("Automatyzacja wyzwań włączona").assertDoesNotExist()
-    }
-
-    @Test
     fun aLockShowsTheReasonAndTheSwitchCannotBeUsed() {
         show(QuestAutomationUi(lockedUntil = at + 20.hours, lastStop = StopRecord(StopReason.TooManyRequests, at - 4.hours)))
         compose.onNodeWithText("Powód: serwis odpowiedział, że zapytań jest za dużo", substring = true).assertIsDisplayed()

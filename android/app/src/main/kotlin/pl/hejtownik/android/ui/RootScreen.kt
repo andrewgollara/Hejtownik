@@ -16,7 +16,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.root.RootUiState
 import pl.hejtownik.android.root.RootViewModel
 import pl.hejtownik.android.root.contentKey
-import pl.hejtownik.android.automation.QuestAutomationBannerHost
 import pl.hejtownik.android.ui.route.RouteBannerHost
 
 @Composable
@@ -26,8 +25,6 @@ fun RootScreen(viewModel: RootViewModel = koinViewModel()) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
 
         RouteBannerHost {
-
-          QuestAutomationBannerHost {
             AnimatedContent(
                 targetState = state,
                 contentKey = { it.contentKey },
@@ -51,7 +48,6 @@ fun RootScreen(viewModel: RootViewModel = koinViewModel()) {
                     }
                 }
             }
-          }
         }
     }
 }

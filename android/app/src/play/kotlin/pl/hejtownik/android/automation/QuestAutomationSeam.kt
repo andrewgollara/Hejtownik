@@ -18,6 +18,3 @@ fun QuestAutomationEliteRow(onOpen: () -> Unit) = Unit
 @Composable
 @Suppress("UNUSED_PARAMETER")
 fun QuestAutomationScreen(onBack: () -> Unit) = Unit
-
-@Composable
-fun QuestAutomationBannerHost(content: @Composable () -> Unit) = content()

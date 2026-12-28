@@ -1,3 +1,4 @@
 android/app/src/test/screenshots/*.png binary
 android/tor-host/src/main/java/** -text
 android/tor-host/vendor/** -text
+baseline-prof.txt text eol=lf

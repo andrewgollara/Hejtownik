@@ -22,7 +22,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pl.hejtownik.android.ComposeTestRules
 import pl.hejtownik.android.automation.AutomationPrefs
-import pl.hejtownik.android.automation.QuestAutomationBanner
 import pl.hejtownik.android.automation.QuestAutomationContent
 import pl.hejtownik.android.automation.QuestAutomationEliteRowContent
 import pl.hejtownik.android.automation.QuestAutomationUi
@@ -66,7 +65,6 @@ class QuestAutomationScreenshotTest {
     private fun Screen(ui: QuestAutomationUi) {
         Surface(Modifier.fillMaxSize()) {
             Column {
-                QuestAutomationBanner(visible = ui.on, onStop = {})
                 Scaffold(
                     modifier = Modifier.fillMaxWidth(),
                     topBar = { HejtoDetailTopBar(title = "Automatyzacja wyzwań", onBack = {}) },

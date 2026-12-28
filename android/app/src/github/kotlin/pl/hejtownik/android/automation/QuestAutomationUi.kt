@@ -1,17 +1,12 @@
 package pl.hejtownik.android.automation
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -20,25 +15,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
@@ -190,51 +181,3 @@ private val clockFormat = DateTimeFormatter.ofPattern("d.MM, HH:mm")
 
 private fun clock(at: Instant, zone: ZoneId): String =
     clockFormat.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
-
-@Composable
-fun QuestAutomationBannerHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-
-    val koin = remember { GlobalContext.getOrNull() }
-    if (koin == null) {
-        content()
-        return
-    }
-    val prefs = remember { koin.get<AutomationPrefsStore>() }
-    val controller = remember { koin.get<QuestAutomationController>() }
-    val elite = remember { koin.get<kotlinx.coroutines.flow.StateFlow<Boolean>>(org.koin.core.qualifier.named("questAutomationEliteUnlocked")) }
-    val p by prefs.state.collectAsStateWithLifecycle()
-    val unlocked by elite.collectAsStateWithLifecycle()
-    val on = p.settings(unlocked).enabled
-    val scope = rememberCoroutineScope()
-    Column(modifier.fillMaxSize()) {
-        QuestAutomationBanner(visible = on, onStop = { scope.launch { controller.stopNow() } })
-        Box(
-            Modifier.weight(1f).fillMaxWidth().then(if (on) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
-            propagateMinConstraints = true,
-        ) { content() }
-    }
-}
-
-@Composable
-fun QuestAutomationBanner(visible: Boolean, onStop: () -> Unit, modifier: Modifier = Modifier) {
-    if (!visible) return
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = HejtoSpacing.screenMargin, vertical = HejtoSpacing.xs),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.qa_banner),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            val description = stringResource(R.string.qa_stop_description)
-            TextButton(onClick = onStop, modifier = Modifier.heightIn(min = MinTouchTarget).semantics { contentDescription = description }) { Text(stringResource(R.string.qa_stop)) }
-        }
-    }
-}
