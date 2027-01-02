@@ -15,11 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,7 +36,13 @@ import org.koin.core.context.GlobalContext
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
 import pl.hejtownik.android.ui.ShellSnackbarHost
+import pl.hejtownik.core.automation.AutomationKind
+import pl.hejtownik.core.automation.AutomationStatus
+import pl.hejtownik.core.automation.DryRunEntry
+import pl.hejtownik.core.automation.NoteCode
 import pl.hejtownik.core.automation.QuestAutomationLimits
+import pl.hejtownik.core.automation.QuestTask
+import pl.hejtownik.core.automation.StatusLine
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoSettingsChevron
 import pl.hejtownik.designsystem.component.HejtoSettingsRow
@@ -42,8 +50,13 @@ import pl.hejtownik.designsystem.component.HejtoSwitchRow
 import pl.hejtownik.designsystem.icon.HejtoIcons
 import pl.hejtownik.designsystem.theme.HejtoSpacing
 import pl.hejtownik.designsystem.theme.MinTouchTarget
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import org.koin.core.qualifier.named
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 @Composable
@@ -79,6 +92,8 @@ fun QuestAutomationScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vie
             onPiorun = viewModel::setPiorun,
             onStart = viewModel::setStart,
             onComment = viewModel::setComment,
+            onDryRun = viewModel::setDryRun,
+            onQuiet = viewModel::setQuiet,
             onSaveComments = viewModel::saveComments,
             onStop = viewModel::stop,
             onConfirmConsent = viewModel::confirmConsent,
@@ -95,6 +110,8 @@ fun QuestAutomationContent(
     onPiorun: (Boolean) -> Unit,
     onStart: (Boolean) -> Unit,
     onComment: (Boolean) -> Unit,
+    onDryRun: (Boolean) -> Unit,
+    onQuiet: (Boolean) -> Unit,
     onSaveComments: (String) -> Unit,
     onStop: () -> Unit,
     onConfirmConsent: () -> Unit,
@@ -141,6 +158,16 @@ fun QuestAutomationContent(
         HejtoSwitchRow(label = stringResource(R.string.qa_kind_start), checked = ui.prefs.start, onCheckedChange = onStart, supportingText = stringResource(R.string.qa_kind_start_hint))
         HejtoSwitchRow(label = stringResource(R.string.qa_kind_comment), checked = ui.prefs.comment, onCheckedChange = onComment, supportingText = stringResource(R.string.qa_kind_comment_hint))
 
+        Heading(stringResource(R.string.qa_care_heading))
+        HejtoSwitchRow(label = stringResource(R.string.qa_dry_run), checked = ui.prefs.dryRun, onCheckedChange = onDryRun, supportingText = stringResource(R.string.qa_dry_run_hint))
+        HejtoSwitchRow(label = stringResource(R.string.qa_quiet), checked = ui.prefs.quiet, onCheckedChange = onQuiet, supportingText = stringResource(R.string.qa_quiet_hint))
+        if (ui.dryLog.isNotEmpty()) {
+            Heading(stringResource(R.string.qa_dry_heading))
+            for (entry in ui.dryLog.takeLast(QuestAutomationLimits.DRY_RUN_LIMIT)) {
+                Text(dryText(entry), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
         Heading(stringResource(R.string.qa_comments_heading))
         OutlinedTextField(
             value = draft,
@@ -181,3 +208,93 @@ private val clockFormat = DateTimeFormatter.ofPattern("d.MM, HH:mm")
 
 private fun clock(at: Instant, zone: ZoneId): String =
     clockFormat.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
+
+@Composable
+private fun dryText(entry: DryRunEntry): String = when (entry.kind) {
+    AutomationKind.CommentLike -> stringResource(R.string.qa_dry_comment_like, entry.snippet, entry.author.orEmpty(), entry.postSlug)
+    AutomationKind.Comment -> stringResource(R.string.qa_dry_comment, entry.postSlug)
+    else -> stringResource(R.string.qa_dry_post_like, entry.postSlug)
+}
+
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun time(at: Instant, zone: ZoneId): String = timeFormat.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
+
+private fun countdown(span: Duration): String {
+    val seconds = span.inWholeSeconds.coerceAtLeast(0)
+    return "%d:%02d".format(seconds / 60, seconds % 60)
+}
+
+@Composable
+fun QuestAutomationStatusLine(onOpen: () -> Unit) {
+
+    val koin = remember { GlobalContext.getOrNull() }
+    val prefs = remember { koin?.getOrNull<AutomationPrefsStore>() } ?: return
+    val states = remember { koin?.getOrNull<SharedPrefsAutomationStateStore>() } ?: return
+    val unlocked = remember { koin?.getOrNull<StateFlow<Boolean>>(named(ELITE_UNLOCKED)) }
+    val p by prefs.state.collectAsStateWithLifecycle()
+    val state by states.state.collectAsStateWithLifecycle()
+    val elite = unlocked?.collectAsStateWithLifecycle()?.value ?: true
+    val now by produceState(Clock.System.now()) {
+        while (true) {
+            value = Clock.System.now()
+            delay(1_000)
+        }
+    }
+    if (!elite) return
+    val line = AutomationStatus.line(state, enabled = p.enabled && p.consented, now = now) ?: return
+    QuestAutomationStatusLineContent(line, onOpen)
+}
+
+@Composable
+internal fun QuestAutomationStatusLineContent(line: StatusLine, onOpen: () -> Unit, zone: ZoneId = ZoneId.systemDefault()) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (line.stop != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (line.stop != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
+    ) {
+        Text(
+            text = statusText(line, zone),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = HejtoSpacing.m, vertical = HejtoSpacing.s).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+private fun statusText(line: StatusLine, zone: ZoneId): String {
+    line.stop?.let { return stringResource(R.string.qa_status_stopped, stringResource(it.phraseRes())) }
+    val until = line.until?.let { time(it, zone) }.orEmpty()
+    val base = when (line.note ?: NoteCode.Starting) {
+        NoteCode.Starting -> stringResource(R.string.qa_status_starting)
+        NoteCode.Working -> when (line.task) {
+            QuestTask.GivePioruny -> stringResource(R.string.qa_status_giving_posts)
+            QuestTask.GivePiorunyToComments -> stringResource(R.string.qa_status_giving_comments)
+            QuestTask.WriteComments -> stringResource(R.string.qa_status_writing)
+            else -> stringResource(R.string.qa_status_working)
+        }
+        NoteCode.Probing -> stringResource(R.string.qa_status_probing)
+        NoteCode.DryRun -> stringResource(R.string.qa_status_dry_run)
+        NoteCode.DryRunDone -> stringResource(R.string.qa_status_dry_run_done)
+        NoteCode.BlocksUnknown -> stringResource(R.string.qa_status_blocks_unknown)
+        NoteCode.QuietHours -> stringResource(R.string.qa_status_quiet, until)
+        NoteCode.HourlyCap -> stringResource(R.string.qa_status_hourly_cap, until)
+        NoteCode.DailyCap -> stringResource(R.string.qa_status_daily_cap, until)
+        NoteCode.ReadCap -> stringResource(R.string.qa_status_read_cap, until)
+        NoteCode.Transient -> stringResource(R.string.qa_status_transient)
+        NoteCode.RouteBlocked -> stringResource(R.string.qa_status_route)
+        NoteCode.NeedsOthers -> stringResource(R.string.qa_status_needs_others)
+        NoteCode.NotAutomated -> stringResource(R.string.qa_status_not_automated)
+        NoteCode.KindOff -> stringResource(R.string.qa_status_kind_off)
+        NoteCode.NoCandidates -> stringResource(R.string.qa_status_no_candidates)
+        NoteCode.NoCommentText -> stringResource(R.string.qa_status_no_text)
+        NoteCode.NoThreshold -> stringResource(R.string.qa_status_no_threshold)
+        NoteCode.QuestComplete -> stringResource(R.string.qa_status_complete)
+        NoteCode.NoQuest -> stringResource(R.string.qa_status_no_quest)
+        NoteCode.StartPending -> stringResource(R.string.qa_status_start_pending)
+    }
+    val next = line.nextIn?.let { stringResource(R.string.qa_status_next, countdown(it)) }.orEmpty()
+    return base + next
+}

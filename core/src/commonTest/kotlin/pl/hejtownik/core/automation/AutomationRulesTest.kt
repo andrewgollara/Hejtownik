@@ -20,9 +20,36 @@ class AutomationRulesTest {
     }
 
     @Test
-    fun receivingAndCommentLikingQuestsAreNotGiveQuests() {
-        for (name in listOf("Zdobądź 30 piorunów", "Zdobądź 50 piorunów za komentarze", "Zapiorunuj 50 komentarzy", "Rozdaj 20 piorunów pod komentarzami")) {
+    fun theRealQuestNamesOfTheOwnersHistoryAreClassifiedOnTwoAxes() {
+        data class Row(val name: String, val axis: QuestAxis, val target: QuestTarget, val task: QuestTask)
+        val table = listOf(
+            Row("Zapiorunuj 30 komentarzy", QuestAxis.Give, QuestTarget.Comments, QuestTask.GivePiorunyToComments),
+            Row("Zapiorunuj 30 wpisów", QuestAxis.Give, QuestTarget.Posts, QuestTask.GivePioruny),
+            Row("Rozdaj 30 piorunów", QuestAxis.Give, QuestTarget.Unspecified, QuestTask.GivePioruny),
+            Row("Zdobądź 20 piorunów", QuestAxis.Earn, QuestTarget.Unspecified, QuestTask.Other),
+            Row("Zdobądź 50 piorunów za wpisy", QuestAxis.Earn, QuestTarget.Posts, QuestTask.Other),
+            Row("Zdobądź 20 piorunów za komentarze", QuestAxis.Earn, QuestTarget.Comments, QuestTask.Other),
+            Row("Otrzymaj 10 piorunów za komentarze", QuestAxis.Earn, QuestTarget.Comments, QuestTask.Other),
+            Row("Skomentuj 5 wpisów", QuestAxis.Write, QuestTarget.Posts, QuestTask.WriteComments),
+            Row("Napisz 10 komentarzy", QuestAxis.Write, QuestTarget.Comments, QuestTask.WriteComments),
+            Row("Rozdaj 20 piorunów pod komentarzami", QuestAxis.Give, QuestTarget.Comments, QuestTask.GivePiorunyToComments),
+            Row("Zapiorunuj 30 wpisów i komentarzy", QuestAxis.Give, QuestTarget.Mixed, QuestTask.Other),
+            Row("Coś nowego", QuestAxis.Unknown, QuestTarget.Unspecified, QuestTask.Other),
+        )
+        for (row in table) {
+            val wording = QuestWordings.read(quest(row.name))
+            assertEquals(row.axis, wording.axis, row.name)
+            assertEquals(row.target, wording.target, row.name)
+            assertEquals(row.task, wording.task, row.name)
+            assertEquals(row.task, QuestTask.of(quest(row.name)), row.name)
+        }
+    }
+
+    @Test
+    fun earningQuestsAreNeverGiveQuestsWhateverTheyMention() {
+        for (name in listOf("Zdobądź 30 piorunów", "Zdobądź 50 piorunów za komentarze", "Zbierz 10 piorunów, rozdaj 5")) {
             assertEquals(QuestTask.Other, QuestTask.of(quest(name)), name)
+            assertEquals(QuestAxis.Earn, QuestWordings.read(quest(name)).axis, name)
         }
     }
 

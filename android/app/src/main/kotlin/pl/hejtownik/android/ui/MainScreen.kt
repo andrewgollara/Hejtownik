@@ -43,9 +43,11 @@ import androidx.compose.ui.zIndex
 import android.os.SystemClock
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -63,8 +65,20 @@ import pl.hejtownik.android.feed.FeedTypeFilter
 import pl.hejtownik.android.feed.FeedView
 import pl.hejtownik.android.feed.FeedViewModel
 import pl.hejtownik.android.nav.ComposePost
+import pl.hejtownik.android.nav.ComposeShared
+import pl.hejtownik.android.share.SharedPostInbox
+import pl.hejtownik.android.share.SharedPostToken
+import pl.hejtownik.android.nav.ResumePostDraft
+import pl.hejtownik.android.editor.DraftPersistence
+import pl.hejtownik.android.editor.NewPostEntry
+import pl.hejtownik.android.editor.PostDrafts
+import pl.hejtownik.android.newpost.ComposePostViewModel
+import pl.hejtownik.android.newpost.PostDraftSlot
+import pl.hejtownik.android.ui.newpost.NewPostChoiceDialog
+import pl.hejtownik.android.nav.DraftsPage
 import pl.hejtownik.android.nav.EditPost
 import pl.hejtownik.android.nav.ConversationPage
+import pl.hejtownik.android.commandcenter.PulseBadge
 import pl.hejtownik.android.nav.DrawerCounts
 import pl.hejtownik.android.nav.MessagesPage
 import pl.hejtownik.android.nav.NewConversationPage
@@ -94,12 +108,16 @@ import pl.hejtownik.android.nav.PostDetail
 import pl.hejtownik.android.nav.BlockedUsers
 import pl.hejtownik.android.nav.CommunitiesHub
 import pl.hejtownik.android.nav.CommunityPage
+import pl.hejtownik.android.nav.MuteList
 import pl.hejtownik.android.nav.TagLists
 import pl.hejtownik.android.ui.community.CommunitiesHubScreen
 import pl.hejtownik.android.ui.community.CommunityPageScreen
+import pl.hejtownik.android.ui.mute.MuteListScreen
 import pl.hejtownik.android.ui.taglists.TagListsScreen
 import pl.hejtownik.android.nav.Bans
 import pl.hejtownik.android.nav.Warnings
+import pl.hejtownik.android.nav.ProfileImages
+import pl.hejtownik.android.ui.profileimages.ProfileImagesScreen
 import pl.hejtownik.android.standing.RecordsKind
 import pl.hejtownik.android.ui.standing.AccountRecordsScreen
 import pl.hejtownik.android.nav.SavedPosts
@@ -128,7 +146,13 @@ import pl.hejtownik.android.nav.ChristmasGiftPage
 import pl.hejtownik.android.gift.ChristmasGiftAvailability
 import pl.hejtownik.android.ui.gift.ChristmasGiftScreen
 import pl.hejtownik.android.nav.ReportGroupPage
+import pl.hejtownik.android.nav.CommandCenterDemoPage
+import pl.hejtownik.android.nav.WatchEditorPage
+import pl.hejtownik.android.nav.CommandCenterPage
 import pl.hejtownik.android.nav.ReportsPage
+import pl.hejtownik.android.ui.commandcenter.demo.CommandCenterDemoScreen
+import pl.hejtownik.android.ui.watch.WatchEditorScreen
+import pl.hejtownik.android.ui.moderation.CommandCenterRoute
 import pl.hejtownik.android.ui.moderation.ReportGroupScreen
 import pl.hejtownik.android.ui.moderation.ReportsScreen
 import pl.hejtownik.android.nav.Settings
@@ -143,6 +167,7 @@ import pl.hejtownik.android.notifications.UnreadBadgeViewModel
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.ui.detail.PostDetailScreen
+import pl.hejtownik.android.ui.drafts.DraftsScreen
 import pl.hejtownik.android.ui.feed.FeedScreen
 import pl.hejtownik.android.ui.feed.FeedViewTitle
 import pl.hejtownik.android.ui.feed.SavedPostsScreen
@@ -162,6 +187,7 @@ import pl.hejtownik.android.ui.search.SearchScreen
 import pl.hejtownik.android.ui.settings.AboutScreen
 import pl.hejtownik.android.ui.settings.LicencesScreen
 import pl.hejtownik.android.ui.settings.LoreGuideScreen
+import pl.hejtownik.android.ui.route.LocalOpenRouteSettings
 import pl.hejtownik.android.ui.route.RouteSettingsScreen
 import pl.hejtownik.android.ui.settings.MemorialTextsScreen
 import pl.hejtownik.android.ui.settings.SettingsScreen
@@ -194,6 +220,13 @@ fun MainScreen(
             shellRequests.consumeNotificationsTab()
         }
     }
+    val openQuests by shellRequests.openQuests.collectAsStateWithLifecycle()
+    LaunchedEffect(openQuests) {
+        if (openQuests) {
+            MainBackStack.openQuests(backStack)
+            shellRequests.consumeQuests()
+        }
+    }
 
     val origins = remember { TapOrigins() }
     val transitions = rememberNavTransitions(origins)
@@ -204,8 +237,27 @@ fun MainScreen(
         push()
         if (backStack.size > before) origins.record(backStack.last(), SystemClock.uptimeMillis())
     }
+    val sharedPosts = koinInject<SharedPostInbox>()
+    val pendingShare by sharedPosts.pending.collectAsStateWithLifecycle()
+    val hostState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val hostResumed = hostState.isAtLeast(Lifecycle.State.RESUMED)
+    LaunchedEffect(pendingShare?.token, username, hostResumed) {
+        if (!hostResumed) return@LaunchedEffect
+        val share = sharedPosts.pending.value ?: return@LaunchedEffect
+        when {
+            username != null -> pushing { MainBackStack.openSharedPost(backStack, share.token, sharedPosts.untouched()) }
+            !share.loginAsked -> {
+                sharedPosts.markLoginAsked()
+                onShowLogin()
+            }
+            else -> sharedPosts.clear()
+        }
+    }
 
     var reactionsTarget by remember { mutableStateOf<ReactionTarget?>(null) }
+
+    val draftPersistence = koinInject<DraftPersistence>()
+    var newPostAsk by remember { mutableStateOf<NewPostEntry.Ask?>(null) }
 
     var summonRequest by remember { mutableStateOf<SummonRequest?>(null) }
 
@@ -286,10 +338,15 @@ fun MainScreen(
     val startRequests = koinInject<StartRequests>()
     val localSettings = koinInject<LocalSettingsStore>()
     val shownSettings = localSettings.settings.collectAsStateWithLifecycle().value
+
+    val openRouteSettings: (() -> Unit)? = if (shownSettings.elite.unlocked && BuildConfig.ROUTE_SETTINGS) ({ pushing { MainBackStack.openRouteSettings(backStack) } }) else null
     val bannerSource = shownSettings.bannerSource
     val tinderOn by koinInject<TinderGate>().enabled.collectAsStateWithLifecycle()
     val statsOn by koinInject<HejtoStatsGate>().enabled.collectAsStateWithLifecycle()
     val moderatorLevel by koinInject<ViewerStore>().moderatorLevel.collectAsStateWithLifecycle()
+
+    val pulseSample by koinInject<PulseBadge>().sample.collectAsStateWithLifecycle()
+    val pendingReports = remember(pulseSample, drawerState.targetValue) { PulseBadge.countAt(pulseSample, Clock.System.now()) }
     val giftAvailability = koinInject<ChristmasGiftAvailability>()
     val giftOffered by giftAvailability.offered.collectAsStateWithLifecycle()
     LaunchedEffect(viewerName) { giftAvailability.probe(viewerName) }
@@ -298,7 +355,7 @@ fun MainScreen(
     MainNavigationDrawer(
         drawerState = drawerState,
         selected = MainDrawer.selectedTarget(backStack, shownFeedView, shownTypePick),
-        counts = DrawerCounts(notifications = unreadCount, messages = unreadMessages),
+        counts = DrawerCounts(notifications = unreadCount, messages = unreadMessages, pending = pendingReports),
         header = { DrawerHeader(state = headerState) },
         moderator = moderatorLevel.isModerator,
         gift = giftOffered,
@@ -340,7 +397,16 @@ fun MainScreen(
                     },
                     onSearch = { pushing { MainBackStack.openSearch(backStack) } },
 
-                    onCompose = { if (username == null) onShowLogin() else pushing { MainBackStack.openCompose(backStack) } },
+                    onCompose = {
+                        if (username == null) {
+                            onShowLogin()
+                        } else {
+                            when (val entry = PostDrafts(draftPersistence).entry()) {
+                                NewPostEntry.Blank -> pushing { MainBackStack.openCompose(backStack) }
+                                is NewPostEntry.Ask -> newPostAsk = entry
+                            }
+                        }
+                    },
                     searchDescription = searchLabel,
                     composeDescription = writeLabel,
                     state = barState,
@@ -352,6 +418,7 @@ fun MainScreen(
                     LocalSharedTransitionScope provides this,
                     LocalSnackbarHostState provides snackbarHostState,
                     LocalBottomBarState provides barState,
+                    LocalOpenRouteSettings provides openRouteSettings,
                 ) {
                     NavDisplay(
                         backStack = backStack,
@@ -516,6 +583,9 @@ fun MainScreen(
                                     onOpenTag = navigation.openTag,
                                 )
                             }
+                            entry<MuteList>(metadata = ::motionMetadata) {
+                                MuteListScreen(onBack = { backStack.removeLastOrNull() })
+                            }
                             entry<SavedPosts>(metadata = ::motionMetadata) {
                                 SavedPostsScreen(
                                     onBack = { backStack.removeLastOrNull() },
@@ -540,10 +610,20 @@ fun MainScreen(
                             entry<TinderMyWordsPage>(metadata = ::motionMetadata) {
                                 TinderMyWordsScreen(onBack = { backStack.removeLastOrNull() })
                             }
+                            entry<DraftsPage>(metadata = ::motionMetadata) {
+                                DraftsScreen(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onOpenNewPost = { slot -> pushing { MainBackStack.openPostDraft(backStack, slot) } },
+                                    onOpenPost = navigation.openPost,
+                                    onOpenEdit = navigation.openEditPost,
+                                    onRequireLogin = onShowLogin,
+                                )
+                            }
                             entry<QuestsPage>(metadata = ::motionMetadata) {
                                 QuestsScreen(
                                     onBack = { backStack.removeLastOrNull() },
                                     onOpenGive = { pushing { MainBackStack.openGivePioruny(backStack) } },
+                                    onOpenAutomation = { pushing { MainBackStack.openQuestAutomation(backStack) } },
                                     onRequireLogin = onShowLogin,
                                 )
                             }
@@ -576,6 +656,22 @@ fun MainScreen(
                                     onBack = { backStack.removeLastOrNull() },
                                     onOpenMessages = { pushing { MainBackStack.openMessages(backStack) } },
                                 )
+                            }
+                            entry<CommandCenterPage>(metadata = ::motionMetadata) {
+                                CommandCenterRoute(
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onRoleLost = { MainBackStack.leaveCommandCenter(backStack) },
+                                    navigation = navigation,
+                                    onOpenAllReports = { pushing { MainBackStack.openReports(backStack) } },
+                                    onOpenReportGroup = { type, identifier -> pushing { MainBackStack.openReportGroup(backStack, type, identifier) } },
+                                    onOpenWatchEditor = { pushing { MainBackStack.openWatchEditor(backStack) } },
+                                )
+                            }
+                            entry<CommandCenterDemoPage>(metadata = ::motionMetadata) {
+                                CommandCenterDemoScreen(onBack = { backStack.removeLastOrNull() })
+                            }
+                            entry<WatchEditorPage>(metadata = ::motionMetadata) {
+                                WatchEditorScreen(onBack = { backStack.removeLastOrNull() }, onRoleLost = { MainBackStack.leaveWatchEditor(backStack) })
                             }
                             entry<ReportsPage>(metadata = ::motionMetadata) {
                                 ReportsScreen(
@@ -617,8 +713,12 @@ fun MainScreen(
                                     onOpenBlockedUsers = { pushing { MainBackStack.openBlockedUsers(backStack) } },
                                     onOpenTinderWords = { pushing { MainBackStack.openTinderMyWords(backStack) } },
                                     onOpenTagLists = { pushing { MainBackStack.openTagLists(backStack) } },
+                                    onOpenMuteList = { pushing { MainBackStack.openMuteList(backStack) } },
                                     onOpenWarnings = { pushing { MainBackStack.openWarnings(backStack) } },
                                     onOpenBans = { pushing { MainBackStack.openBans(backStack) } },
+                                    onOpenProfileImages = { pushing { MainBackStack.openProfileImages(backStack) } },
+                                    onOpenCommandCenterDemo = { pushing { MainBackStack.openCommandCenterDemo(backStack) } },
+                                    onOpenWatchEditor = { pushing { MainBackStack.openWatchEditor(backStack) } },
                                     onOpenMemorialTexts = { pushing { MainBackStack.openMemorialTexts(backStack) } },
                                     onOpenLoreLibrary = { pushing { MainBackStack.openLoreGuide(backStack) } },
                                     onOpenRouteSettings = { pushing { MainBackStack.openRouteSettings(backStack) } },
@@ -644,6 +744,9 @@ fun MainScreen(
                             entry<Bans>(metadata = ::motionMetadata) {
                                 val ban by koinInject<ViewerStore>().ban.collectAsStateWithLifecycle()
                                 AccountRecordsScreen(kind = RecordsKind.Bans, onBack = { backStack.removeLastOrNull() }, ban = ban)
+                            }
+                            entry<ProfileImages>(metadata = ::motionMetadata) {
+                                ProfileImagesScreen(onBack = { backStack.removeLastOrNull() }, onRequireLogin = onShowLogin)
                             }
                             entry<Licenses>(metadata = ::motionMetadata) {
                                 LicencesScreen(onBack = { backStack.removeLastOrNull() })
@@ -685,6 +788,25 @@ fun MainScreen(
                                     onRequireLogin = onShowLogin,
                                 )
                             }
+                            entry<ResumePostDraft>(metadata = ::motionMetadata) { key ->
+                                ComposePostScreen(
+                                    onClose = { backStack.removeLastOrNull() },
+                                    onRequireLogin = onShowLogin,
+                                    viewModel = koinViewModel(parameters = { parametersOf(PostDraftSlot(key.draft)) }),
+                                )
+                            }
+                            entry<ComposeShared>(metadata = ::motionMetadata) { key ->
+                                val editor = koinViewModel<ComposePostViewModel>(parameters = { parametersOf(SharedPostToken(key.token)) })
+                                if (editor.emptyShare) {
+                                    LaunchedEffect(Unit) { backStack.removeLastOrNull() }
+                                } else {
+                                    ComposePostScreen(
+                                        onClose = { backStack.removeLastOrNull() },
+                                        onRequireLogin = onShowLogin,
+                                        viewModel = editor,
+                                    )
+                                }
+                            }
                             entry<EditPost>(metadata = ::motionMetadata) { key ->
                                 ComposePostScreen(
                                     onClose = { backStack.removeLastOrNull() },
@@ -707,6 +829,21 @@ fun MainScreen(
                 }
             }
 
+            newPostAsk?.let { ask ->
+                NewPostChoiceDialog(
+                    ask = ask,
+                    onResume = {
+                        newPostAsk = null
+                        val only = ask.only
+                        pushing { if (only != null) MainBackStack.openPostDraft(backStack, only) else MainBackStack.openDrafts(backStack) }
+                    },
+                    onStartOver = {
+                        newPostAsk = null
+                        pushing { MainBackStack.openCompose(backStack) }
+                    },
+                    onDismiss = { newPostAsk = null },
+                )
+            }
             reactionsTarget?.let { target ->
                 ReactionsSheet(
                     target = target,

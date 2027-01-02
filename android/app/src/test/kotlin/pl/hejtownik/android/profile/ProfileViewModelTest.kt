@@ -106,6 +106,8 @@ class ProfileViewModelTest {
 
     private fun profileOf(vararg slugs: String) = slugs.map { testPost(slug = it, authorName = "kasia") }
 
+
+
     @Test
     fun theProfileLoadsThenTheNewestPostsOfThatAuthor() = runTest(dispatcher) {
         users.profiles["kasia"] = ApiResult.Ok(testUserProfile("kasia"))
@@ -193,6 +195,8 @@ class ProfileViewModelTest {
         assertEquals(FeedLoadState.Empty, vm.current.list.loadState)
     }
 
+
+
     @Test
     fun followingIsShownAtOnceSentAsTheServersSpellingAndAnnounced() = runTest(dispatcher) {
 
@@ -257,6 +261,8 @@ class ProfileViewModelTest {
         assertEquals(listOf("user:kasia"), users.calls)
     }
 
+
+
     @Test
     fun theOwnProfileAsksTheAccountWhoItIsNotTheLoginText() = runTest(dispatcher) {
 
@@ -318,6 +324,7 @@ class ProfileViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("k1"), vm.current.list.items.map { it.slug })
 
+
         session.logout()
         advanceUntilIdle()
         users.account = ApiResult.Ok(Account(username = "jan"))
@@ -329,6 +336,8 @@ class ProfileViewModelTest {
         assertEquals(listOf("j1"), vm.current.list.items.map { it.slug })
         assertEquals(listOf("jan"), posts.feedQueries.last().users)
     }
+
+
 
     @Test
     fun aProfileThatIsTheViewersOwnOffersNoFollowOrBlock() = runTest(dispatcher) {
@@ -449,6 +458,8 @@ class ProfileViewModelTest {
         assertNull(profile.userbarUrl)
     }
 
+
+
     @Test
     fun loggingOutEmptiesTheOwnProfileSoTheNextAccountNeverSeesTheLastOne() = runTest(dispatcher) {
         users.account = ApiResult.Ok(Account(username = "kasia"))
@@ -470,6 +481,7 @@ class ProfileViewModelTest {
         assertTrue(vm.current.isOwn)
         assertEquals(callsBefore, users.calls.size, "a logged-out viewer is not asked who they are")
         assertEquals(queriesBefore, posts.feedQueries.size, "and the old posts are not asked for again")
+
 
         users.account = ApiResult.Ok(Account(username = "jan"))
         users.profiles["jan"] = ApiResult.Ok(testUserProfile("jan"))
@@ -543,6 +555,8 @@ class ProfileViewModelTest {
         assertEquals(listOf("a"), vm.current.list.items.map { it.slug })
     }
 
+
+
     @Test
     fun pullToRefreshReloadsTheProfileAndTheFirstPageKeepingWhatIsOnScreen() = runTest(dispatcher) {
         users.profiles["kasia"] = ApiResult.Ok(testUserProfile("kasia", numPosts = 1))
@@ -566,6 +580,45 @@ class ProfileViewModelTest {
         assertEquals(listOf("n", "a"), vm.current.list.items.map { it.slug })
         assertFalse(vm.current.list.refreshing)
         assertEquals(2, users.calls.count { it == "user:kasia" })
+    }
+
+    private fun viewerAccount(avatar: String?, background: String? = null, userbar: String? = null) = ViewerAccount(
+        username = "kasia", avatarUrl = avatar, backgroundUrl = background, userbarUrl = userbar, rank = null, rankColorHex = null,
+        verified = false, sponsor = false, exSponsor = false,
+    )
+
+    @Test
+    fun theOwnProfileLoadsItsHeaderAgainWhenTheAccountsPicturesChange() = runTest(dispatcher) {
+        users.profiles["kasia"] = ApiResult.Ok(testUserProfile("kasia"))
+        posts.feedPages[1] = profileOf("a")
+        viewer.setAccount(viewerAccount(avatar = "https://cdn.hejto.pl/a.jpg"))
+        val vm = viewModel(ProfileTarget.User("kasia"), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        val before = users.calls.count { it == "user:kasia" }
+
+        viewer.setAccount(viewerAccount(avatar = "https://cdn.hejto.pl/a.jpg", userbar = "https://cdn.hejto.pl/u.jpg"))
+        advanceUntilIdle()
+        assertEquals(before + 1, users.calls.count { it == "user:kasia" }, "a new userbar reloads the header")
+
+        viewer.setAccount(viewerAccount(avatar = "https://cdn.hejto.pl/a.jpg", userbar = "https://cdn.hejto.pl/u.jpg"))
+        advanceUntilIdle()
+        assertEquals(before + 1, users.calls.count { it == "user:kasia" }, "the same pictures again reload nothing")
+        assertIs<ProfileHeaderState.Content>(vm.current.header)
+    }
+
+    @Test
+    fun aProfileOfSomebodyElseIgnoresTheViewersPictureChanges() = runTest(dispatcher) {
+        users.profiles["jan"] = ApiResult.Ok(testUserProfile("jan"))
+        posts.feedPages[1] = profileOf("a")
+        viewer.setAccount(viewerAccount(avatar = "https://cdn.hejto.pl/a.jpg"))
+        viewModel(ProfileTarget.User("jan"), loggedInSession(dispatcher))
+        advanceUntilIdle()
+        val before = users.calls.count { it == "user:jan" }
+
+        viewer.setAccount(viewerAccount(avatar = "https://cdn.hejto.pl/b.jpg"))
+        advanceUntilIdle()
+
+        assertEquals(before, users.calls.count { it == "user:jan" })
     }
 
     @Test

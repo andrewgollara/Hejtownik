@@ -36,6 +36,21 @@ class BlockedUsersStoreTest {
         assertEquals(emptySet(), store.names.value)
     }
 
+    @Test
+    fun theListIsNotFullyLoadedUntilTheSyncSaysSoAndNeverForAnotherSession() {
+        val store = BlockedUsersStore()
+        assertFalse(store.fullyLoaded.value)
+        val generation = store.generation
+        store.markFullyLoadedIfCurrent(generation)
+        assertTrue(store.fullyLoaded.value)
+        store.clear()
+        assertFalse(store.fullyLoaded.value, "another session starts unknown")
+        store.markFullyLoadedIfCurrent(generation)
+        assertFalse(store.fullyLoaded.value, "a late answer of the earlier session is dropped")
+    }
+
+
+
     private fun comment(id: String, author: String, vararg replies: Comment) = Comment(
         uuid = id,
         author = UserSummary(username = author),
@@ -77,6 +92,8 @@ class BlockedUsersStoreTest {
 
         assertEquals(1, listOf(tower).withoutAuthors(blockedTroll).size)
     }
+
+
 
     @Test
     fun aValidationRefusalCarriesTheFieldMessagesOrTheDetailButNeverABareStatus() {

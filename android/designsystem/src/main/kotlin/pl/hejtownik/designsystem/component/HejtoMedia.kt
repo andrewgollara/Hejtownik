@@ -75,10 +75,11 @@ fun HejtoVideoThumbnail(
         contentAlignment = Alignment.Center,
     ) {
         if (!thumbnailUrl.isNullOrBlank()) {
-            AsyncImage(
+            HejtoPicture(
                 model = thumbnailUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                retryable = false,
                 modifier = Modifier.matchParentSize(),
             )
         }
@@ -93,7 +94,6 @@ fun HejtoLinkPreviewCard(
     modifier: Modifier = Modifier,
     playsInline: Boolean = false,
     descriptionMaxLines: Int = 2,
-
     number: Int? = null,
 ) {
     val baseName = previewSpokenName(preview.title, preview.host, stringResource(R.string.ds_spoken_separator))
@@ -122,10 +122,11 @@ fun HejtoLinkPreviewCard(
         Column {
             if (imageUrl != null) {
                 Box(Modifier.fillMaxWidth().aspectRatio(MediaAspectRatio), contentAlignment = Alignment.Center) {
-                    AsyncImage(
+                    HejtoPicture(
                         model = imageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
+                        retryable = false,
                         modifier = Modifier.matchParentSize(),
                     )
                     if (preview.showPlayBadge) PlayBadge()

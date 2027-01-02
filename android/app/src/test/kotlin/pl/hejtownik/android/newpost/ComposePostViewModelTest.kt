@@ -89,6 +89,8 @@ class ComposePostViewModelTest {
 
     private fun uploaded(uuid: String) = ApiResult.Ok(UploadedImage(uuid = uuid))
 
+
+
     @Test
     fun startsEmptyAndCannotPublishYet() = runTest(dispatcher) {
         val state = fixture(loggedInSession(dispatcher)).viewModel.current
@@ -123,6 +125,8 @@ class ComposePostViewModelTest {
         assertEquals(ComposePostViewModel.MAX_SAVED_TEXT, fixture.handle.get<String>(ComposePostViewModel.KEY_TEXT)!!.length)
     }
 
+
+
     @Test
     fun atMostFourPicturesAreAttachedAndTheSamePictureTwiceOnlyOnce() = runTest(dispatcher) {
         val viewModel = fixture(loggedInSession(dispatcher)).viewModel
@@ -153,6 +157,8 @@ class ComposePostViewModelTest {
         assertEquals(listOf("content://picker/ok"), viewModel.current.images.map { it.uri })
     }
 
+
+
     @Test
     fun blankTextCannotBePublishedEvenWithPictures() = runTest(dispatcher) {
         val viewModel = fixture(loggedInSession(dispatcher)).viewModel
@@ -175,6 +181,8 @@ class ComposePostViewModelTest {
         assertFalse(viewModel.current.canPublish)
         assertTrue(viewModel.current.budget.isOver)
     }
+
+
 
     @Test
     fun aTextPostIsSentTrimmedWithTheNsfwFlagThenTheScreenClosesAndTheFeedIsToldOnce() = runTest(dispatcher) {
@@ -223,6 +231,25 @@ class ComposePostViewModelTest {
     }
 
     @Test
+    fun aPictureChosenWhilePublishingIsKeptAndAttachedWhenTheScreenIsBackToEditing() = runTest(dispatcher) {
+        val viewModel = fixture(loggedInSession(dispatcher)).viewModel
+        repo.uploadScript += ApiResult.Err(ApiError.Server(503))
+        repo.uploadGate = CompletableDeferred()
+        viewModel.onTextChange("Ze zdjęciem")
+        viewModel.addImages(listOf("content://picker/1"))
+        viewModel.publish(requireLogin)
+        runCurrent()
+        assertEquals(Phase.Publishing, viewModel.current.phase)
+        viewModel.addImages(listOf("content://picker/2"))
+        assertEquals(1, viewModel.current.images.size, "nothing changes under the request that is out")
+        repo.uploadGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(Phase.Editing, viewModel.current.phase)
+        assertEquals(listOf("content://picker/1", "content://picker/2"), viewModel.current.images.map { it.uri })
+        assertEquals(emptyList(), repo.postCalls)
+    }
+
+    @Test
     fun anUploadThatFailsStopsEverythingAndKeepsTheDraftAndTheUploadedPictures() = runTest(dispatcher) {
         val viewModel = fixture(loggedInSession(dispatcher)).viewModel
         repo.uploadScript += uploaded("uuid-1")
@@ -240,6 +267,7 @@ class ComposePostViewModelTest {
             viewModel.current.images.map { it.status },
         )
         assertEquals(PublishError.Image(number = 2, failure = UploadFailure.Server), viewModel.current.error)
+
 
         repo.uploadScript += uploaded("uuid-2")
         repo.uploadScript += uploaded("uuid-3")
@@ -409,6 +437,8 @@ class ComposePostViewModelTest {
         viewModel.onTextChange("Hej!")
         assertNull(viewModel.current.error)
     }
+
+
 
     @Test
     fun leavingWithNothingWrittenClosesAtOnce() = runTest(dispatcher) {

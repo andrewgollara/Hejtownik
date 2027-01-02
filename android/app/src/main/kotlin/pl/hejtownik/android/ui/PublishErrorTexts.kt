@@ -15,8 +15,8 @@ internal fun PublishError.render(
     strings: StringSource,
     ban: pl.hejtownik.android.standing.BanNotice? = null,
     zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
-
     editing: Boolean = false,
+    viaProxy: Boolean = false,
 ): String = when (this) {
     is PublishError.Rejected -> when {
         editing && detail.isBlank() -> strings.get(R.string.compose_edit_error_rejected_empty)
@@ -43,7 +43,11 @@ internal fun PublishError.render(
                 FailureReason.Network -> if (editing) R.string.compose_edit_error_network else R.string.compose_error_network_unconfirmed
                 FailureReason.RateLimited -> R.string.compose_error_rate_limited
                 FailureReason.Server -> R.string.compose_error_server
-                FailureReason.Forbidden -> if (editing) R.string.own_problem_not_allowed else R.string.compose_error_forbidden
+                FailureReason.Forbidden -> when {
+                    viaProxy -> R.string.route_refused_publish
+                    editing -> R.string.own_problem_not_allowed
+                    else -> R.string.compose_error_forbidden
+                }
                 FailureReason.Other -> if (editing) R.string.compose_edit_error_other else R.string.compose_error_other
             },
         )

@@ -50,19 +50,25 @@ class CommentComposerViewModel(
     private val sessionManager: SessionManager,
     private val interactions: PostInteractions,
     private val savedState: SavedStateHandle,
-
     private val persist: DraftPersistence? = null,
     private val reader: PickedImageReader = NoImageReader,
 ) : ViewModel() {
 
     private var nextImageId = 0
 
+    private var lateImages: List<String> = emptyList()
+
     private val _state = MutableStateFlow(restoredState())
     val state: StateFlow<CommentComposerUiState> = _state.asStateFlow()
 
     init {
         followWhoMayWrite()
+        viewModelScope.launch {
+            _state.map { it.sending }.distinctUntilChanged().collect { sending -> if (!sending) attachLateImages() }
+        }
     }
+
+
 
     private fun isLoggedIn(): Boolean = sessionManager.state.value is SessionState.LoggedIn
 
@@ -92,6 +98,7 @@ class CommentComposerViewModel(
 
     private fun dropAccountBound() {
         stashed = null
+        lateImages = emptyList()
         _state.update {
             it.copy(
                 images = emptyList(),
@@ -110,6 +117,8 @@ class CommentComposerViewModel(
         val mode = currentMode()
         _state.update { if (it.mode == mode) it else it.copy(mode = mode) }
     }
+
+
 
     fun onDraftChange(text: String) {
         if (_state.value.sending || text == _state.value.draft) return
@@ -142,6 +151,8 @@ class CommentComposerViewModel(
     }
 
     fun savedPreviewing(): Boolean = savedState.get<Any?>(KEY_PREVIEWING) as? Boolean ?: false
+
+
 
     fun reply(commentId: String, authorName: String, onRequireLogin: () -> Unit, depth: Int = 0, threadRootId: String = commentId) {
         if (!isLoggedIn()) {
@@ -199,6 +210,8 @@ class CommentComposerViewModel(
         clearSavedReply()
         _state.update { it.copy(replyTo = null) }
     }
+
+
 
     private class Stash(val draft: String, val reply: ReplyTarget?, val images: List<AttachedImage>)
 
@@ -267,9 +280,11 @@ class CommentComposerViewModel(
             val uploaded = uploadPictures(onRequireLogin) ?: return@launch
             val kept = _state.value.keptImages.map { it.uuid }
 
-            val touched = !target.imagesUnknown && (uploaded.isNotEmpty() || kept != target.imageUuids)
-            val sendPictures = touched || (!target.imagesUnknown && text.isBlank())
-            val uuids = if (sendPictures) kept + uploaded else emptyList()
+
+
+            val all = kept + uploaded
+            val sendPictures = !target.imagesUnknown && (all.isNotEmpty() || target.imageUuids.isNotEmpty())
+            val uuids = if (sendPictures) all else emptyList()
             val result = posts.editComment(slug, target.commentId, text, target.parent, uuids, replaceImages = sendPictures)
             val error = (result as? ApiResult.Err)?.error
             when {
@@ -286,6 +301,8 @@ class CommentComposerViewModel(
             }
         }
     }
+
+
 
     fun send(onRequireLogin: () -> Unit) {
         if (!isLoggedIn()) {
@@ -316,6 +333,7 @@ class CommentComposerViewModel(
                     if (refusedPictureOnly(result, typed)) return@launch
                     _state.update { it.copy(sending = false) }
 
+
                     val retry = if (outcome.reason == FailureReason.Network) null else SnackbarAction(SnackbarActionLabel.Retry) { send(onRequireLogin) }
                     interactions.announce(
                         SnackbarMessage(
@@ -345,13 +363,27 @@ class CommentComposerViewModel(
         _state.update { it.copy(draft = "", replyTo = null, images = emptyList(), imageProblem = null, sending = false, draftResets = it.draftResets + 1) }
     }
 
+
+
     fun addImages(uris: List<String>) {
+        val now = _state.value
+        if (now.sending && now.mode == ComposerMode.Writing && now.editing?.imagesUnknown != true) {
+            lateImages = (lateImages + uris).distinct().take(MAX_IMAGES)
+            return
+        }
         _state.update { current ->
             if (current.sending || current.mode != ComposerMode.Writing || current.editing?.imagesUnknown == true) return@update current
             val known = current.images.mapTo(HashSet()) { it.uri }
             val fresh = uris.filter { isPickedImageModel(it) && known.add(it) }.take((current.imageLimit - current.imageCount).coerceAtLeast(0))
             if (fresh.isEmpty()) current else current.copy(images = current.images + fresh.map { AttachedImage(id = nextImageId++, uri = it) }, imageProblem = null)
         }
+    }
+
+    private fun attachLateImages() {
+        val late = lateImages
+        if (late.isEmpty()) return
+        lateImages = emptyList()
+        addImages(late)
     }
 
     fun removeImage(id: Int) {
@@ -408,6 +440,8 @@ class CommentComposerViewModel(
         return null
     }
 
+
+
     private fun restoredState(): CommentComposerUiState {
         val draft = savedState.get<Any?>(KEY_DRAFT) as? String ?: persist?.load(commentDraftKey(slug)) ?: ""
         val replyId = savedState.get<Any?>(KEY_REPLY_ID) as? String
@@ -422,7 +456,6 @@ class CommentComposerViewModel(
     }
 
     companion object {
-
         const val MAX_LENGTH = pl.hejtownik.core.markup.MarkupLimits.COMMENT
 
         const val MAX_IMAGES = 3

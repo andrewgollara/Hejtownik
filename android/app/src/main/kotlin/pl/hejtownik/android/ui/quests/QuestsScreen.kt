@@ -42,6 +42,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
+import pl.hejtownik.android.automation.QuestAutomationStatusLine
 import pl.hejtownik.android.quests.QuestHints
 import pl.hejtownik.android.quests.QuestNotice
 import pl.hejtownik.android.quests.QuestSpan
@@ -76,6 +77,7 @@ class QuestsActions(
     val onConfirmStart: () -> Unit = {},
     val onDismissStart: () -> Unit = {},
     val onOpenGive: () -> Unit = {},
+    val onOpenAutomation: () -> Unit = {},
     val onLogin: () -> Unit = {},
 )
 
@@ -85,6 +87,7 @@ fun QuestsScreen(
     onOpenGive: () -> Unit,
     onRequireLogin: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAutomation: () -> Unit = {},
     viewModel: QuestsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -110,6 +113,7 @@ fun QuestsScreen(
             onConfirmStart = viewModel::confirmStart,
             onDismissStart = viewModel::dismissStart,
             onOpenGive = onOpenGive,
+            onOpenAutomation = onOpenAutomation,
             onLogin = onRequireLogin,
         ),
         modifier = modifier,
@@ -180,7 +184,7 @@ private fun QuestsList(state: QuestsUiState, actions: QuestsActions, zone: ZoneI
             } else {
                 val current = state.current
                 if (current != null) {
-                    item(key = "current") { CurrentQuestCard(current, state.now, actions.onOpenGive) }
+                    item(key = "current") { CurrentQuestCard(current, state.now, actions.onOpenGive, actions.onOpenAutomation) }
                     item(key = "running") { Text(stringResource(R.string.quests_running_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else {
                     item(key = "offer") { OfferCard(state, actions.onAskToStart, zone) }
@@ -239,13 +243,14 @@ private fun QuestsOffCard() {
 }
 
 @Composable
-private fun CurrentQuestCard(quest: UserQuest, now: Instant, onOpenGive: () -> Unit) {
+private fun CurrentQuestCard(quest: UserQuest, now: Instant, onOpenGive: () -> Unit, onOpenAutomation: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(HejtoSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(HejtoSpacing.m)) {
             Text(stringResource(R.string.quests_current_heading), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
             Text(quest.name.ifBlank { stringResource(R.string.quests_unnamed) }, style = MaterialTheme.typography.titleLarge)
             if (quest.description.isNotBlank()) Text(quest.description, style = MaterialTheme.typography.bodyMedium)
             QuestProgress(quest)
+            QuestAutomationStatusLine(onOpen = onOpenAutomation)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 if (quest.points > 0) Text(stringResource(R.string.quests_points, quest.points.toString()), style = MaterialTheme.typography.labelLarge)
                 QuestSpan.left(quest, now)?.let { span ->

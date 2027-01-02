@@ -15,6 +15,7 @@ import pl.hejtownik.android.automation.startQuestAutomation
 import pl.hejtownik.android.messages.ForegroundState
 import pl.hejtownik.android.messages.MessagingCoordinator
 import pl.hejtownik.android.quests.reminder.QuestReminderCoordinator
+import pl.hejtownik.android.quests.widget.QuestWidgetCoordinator
 import pl.hejtownik.android.messages.notify.NotificationChannels
 import pl.hejtownik.android.image.HttpsOnlyImageInterceptor
 import pl.hejtownik.android.image.liveAnimationInputs
@@ -31,10 +32,13 @@ import pl.hejtownik.android.route.routeControllerFor
 import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.android.settings.LocalSettingsStore
 import pl.hejtownik.android.editor.KnownPeopleForgetter
+import pl.hejtownik.android.moderation.ActionLogForgetter
+import pl.hejtownik.android.trends.HistoryForgetter
 import pl.hejtownik.android.tinder.TinderForgetter
 import pl.hejtownik.android.stats.HejtoStatsGate
 import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.android.tinder.TinderStartupCheck
+import pl.hejtownik.core.auth.PlatformHistoryStore
 import pl.hejtownik.core.auth.PlatformSecretStore
 import pl.hejtownik.tor.TorProcess
 
@@ -53,7 +57,7 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
             androidLogger(Level.ERROR)
             androidContext(this@HejtownikApp)
 
-            modules(hejtownikModules(secretStore = PlatformSecretStore(this@HejtownikApp), route = route) + debugModules(this@HejtownikApp))
+            modules(hejtownikModules(secretStore = PlatformSecretStore(this@HejtownikApp), route = route, historyStore = PlatformHistoryStore(this@HejtownikApp)) + debugModules(this@HejtownikApp))
         }.koin
 
         koin.get<RouteSwitcher>().resume()
@@ -68,6 +72,7 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
         koin.get<NotificationChannels>().ensure()
         koin.get<MessagingCoordinator>().start()
         koin.get<QuestReminderCoordinator>().start()
+        koin.get<QuestWidgetCoordinator>().watch()
 
         startQuestAutomation(koin)
         koin.get<TinderForgetter>().start()
@@ -75,6 +80,8 @@ class HejtownikApp : Application(), SingletonImageLoader.Factory {
         koin.get<TinderGate>().start()
         koin.get<HejtoStatsGate>().start()
         koin.get<KnownPeopleForgetter>().start()
+        koin.get<ActionLogForgetter>().start()
+        koin.get<HistoryForgetter>().start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

@@ -124,13 +124,26 @@ final class FakePostsClient: PostsClient {
     func setFavorite(slug: String, _ on: Bool) async -> Result<Void, AppError> { await write("favorite \(slug) \(on)") }
     func setFollow(slug: String, _ on: Bool) async -> Result<Void, AppError> { await write("follow \(slug) \(on)") }
     func setCommentLike(slug: String, uuid: String, _ liked: Bool) async -> Result<Void, AppError> { await write("commentLike \(uuid) \(liked)") }
-    func createComment(slug: String, content: String, parent: String?) async -> Result<Void, AppError> { await write("createComment \(content) parent=\(parent ?? "-")") }
+    func createComment(slug: String, content: String, parent: String?, imageUuids: [String]) async -> Result<Void, AppError> {
+        await write("createComment \(content) parent=\(parent ?? "-")" + (imageUuids.isEmpty ? "" : " images=\(imageUuids.joined(separator: ","))"))
+    }
     func editComment(slug: String, uuid: String, content: String, parent: String?) async -> Result<Void, AppError> { await write("editComment \(uuid) \(content) parent=\(parent ?? "-")") }
     func deleteComment(slug: String, uuid: String) async -> Result<Void, AppError> { await write("deleteComment \(uuid)") }
     func deletePost(slug: String) async -> Result<Void, AppError> { await write("deletePost \(slug)") }
     func editPost(slug: String, content: String, title: String?) async -> Result<Void, AppError> { await write("editPost \(slug) \(content) title=\(title ?? "-")") }
     func createPost(_ draft: NewPostDraft) async -> Result<Void, AppError> {
-        await write("createPost \(draft.community) title=\(draft.title ?? "-") link=\(draft.link ?? "-") nsfw=\(draft.nsfw) \(draft.content)")
+        await write("createPost \(draft.community) title=\(draft.title ?? "-") link=\(draft.link ?? "-") nsfw=\(draft.nsfw) \(draft.content)" + (draft.imageUuids.isEmpty ? "" : " images=\(draft.imageUuids.joined(separator: ","))"))
+    }
+    var communityInfoResult: Result<CommunityInfo, AppError> = .success(CommunityInfo(slug: "ogolna", name: "Ogólna"))
+    var uploadResults: [Result<String, AppError>] = []
+    var uploadedImages: [(image: PickedImage, forComment: Bool)] = []
+    func community(slug: String) async -> Result<CommunityInfo, AppError> { communityInfoResult }
+    func setCommunityMember(slug: String, _ on: Bool) async -> Result<Void, AppError> { await write("member \(slug) \(on)") }
+    func votePoll(pollUuid: String, option: Int) async -> Result<Void, AppError> { await write("vote \(pollUuid) \(option)") }
+    func uploadImage(_ image: PickedImage, forComment: Bool) async -> Result<String, AppError> {
+        uploadedImages.append((image: image, forComment: forComment))
+        if uploadResults.isEmpty { return .success("img\(uploadedImages.count)") }
+        return uploadResults.removeFirst()
     }
     func communities(query: String?, page: Int) async -> Result<[CommunityOption], AppError> { communityResult }
     func editableText(stored: String) -> String { editorStoredPrefix + stored }
@@ -145,6 +158,8 @@ final class FakeSocialClient: SocialClient {
     var postSearchResults: [String: Result<FeedPage, AppError>] = [:]
     var tagResults: Result<[TagInfo], AppError> = .success([])
     var searches: [String] = []
+    var directoryResults: [Int: Result<[ProfileInfo], AppError>] = [:]
+    var directoryRequests: [String] = []
     var writeResult: Result<Void, AppError> = .success(())
     var writeCalls: [String] = []
 
@@ -175,6 +190,11 @@ final class FakeSocialClient: SocialClient {
     func searchUsers(query: String, page: Int) async -> Result<[ProfileInfo], AppError> {
         searches.append("users \(query) \(page)")
         return userSearchResults[query] ?? .success([])
+    }
+
+    func users(query: String?, sortByName: Bool, page: Int) async -> Result<[ProfileInfo], AppError> {
+        directoryRequests.append("\(query ?? "-") \(sortByName) \(page)")
+        return directoryResults[page] ?? .success([])
     }
 
     func searchPosts(query: String, page: Int) async -> Result<FeedPage, AppError> {

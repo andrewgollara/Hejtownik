@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import pl.hejtownik.designsystem.theme.HejtoControlMetrics
@@ -47,6 +48,7 @@ fun HejtoSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     groupLabel: String? = null,
+    minHeight: Dp = HejtoSettingsMetrics.segmentedHeight,
 ) {
     val accent = HejtoTheme.accent
     val scheme = MaterialTheme.colorScheme
@@ -89,7 +91,7 @@ fun HejtoSegmentedControl(
                 inactiveBorderColor = scheme.outline,
             )
 
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides HejtoSettingsMetrics.segmentedHeight) {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides minHeight) {
                 SingleChoiceSegmentedButtonRow(
 
                     modifier = semanticsOfGroup.fillMaxWidth().height(IntrinsicSize.Min),
@@ -99,7 +101,7 @@ fun HejtoSegmentedControl(
                             selected = index == selectedIndex,
                             onClick = { if (index != selectedIndex) onSelect(index) },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                            modifier = Modifier.fillMaxHeight().heightIn(min = HejtoSettingsMetrics.segmentedHeight),
+                            modifier = Modifier.fillMaxHeight().heightIn(min = minHeight),
                             colors = colors,
 
                             icon = {},

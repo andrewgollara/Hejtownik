@@ -65,6 +65,8 @@ class PostListActions(
     val onRetry: () -> Unit,
     val onLoadNext: () -> Unit,
     val onResume: () -> Unit,
+    val onContinueAfterMute: () -> Unit = {},
+    val onHide: ((slug: String) -> Unit)? = null,
 )
 
 @Composable
@@ -79,7 +81,9 @@ fun PostListSection(
     header: LazyListScope.() -> Unit = {},
     empty: @Composable () -> Unit = { FeedEmptyState(onRefresh = actions.onRefresh) },
     rows: (LazyListScope.() -> Unit)? = null,
+    hideOffered: Boolean = true,
 ) {
+    val hideAction = if (hideOffered) actions.onHide else null
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     val leave = LocalExternalLeave.current
@@ -143,9 +147,24 @@ fun PostListSection(
                     FeedErrorState(kind = load.kind, onRetry = actions.onRetry)
                 }
                 FeedLoadState.Content -> {
+                    val mutedCount = list.items.count { it.mutedBy != null }
+                    if (mutedCount > 0) {
+                        item(key = "#muted-count", contentType = "muted-count") {
+                            MutedCountLine(mutedCount, Modifier.padding(horizontal = SideMargin))
+                        }
+                    }
 
 
-                    items(items = list.items, key = { it.slug }, contentType = { "post" }) { item ->
+                    items(items = list.items, key = { it.slug }, contentType = { if (it.mutedBy != null) "muted" else "post" }) { item ->
+                        val mutedBy = item.mutedBy
+                        if (mutedBy != null) {
+                            MutedPostRow(
+                                match = mutedBy,
+                                onReveal = { actions.onReveal(item.slug) },
+                                modifier = Modifier.then(crossFade()).padding(horizontal = SideMargin),
+                            )
+                            return@items
+                        }
 
                         val hero = postHeroModifiers(item.slug)
                         val shareAction: (() -> Unit)? = remember(item.slug, context, leave, shareChooser) {
@@ -175,8 +194,14 @@ fun PostListSection(
                             likeHaptics = signedIn,
                             onShowReactions = { navigation.openReactions(ReactionTarget.Post(item.slug)) },
                             onSummon = { navigation.openSummon(SummonRequest(item.slug, item.post.author.username, viewerName = null)) },
+                            onHide = hideAction?.let { hide -> { hide(item.slug) } },
                             mediaContent = { media -> PlayableMedia(media = media, playbackId = playbackId(item.slug, media.key), playback = playback) },
                         )
+                    }
+                    if (list.mutePaused) {
+                        item(key = "#muted-paused", contentType = "muted-paused") {
+                            MutedPausedRow(onContinue = actions.onContinueAfterMute, modifier = Modifier.padding(horizontal = SideMargin))
+                        }
                     }
                     item(key = "#footer", contentType = "footer") {
                         FeedFooter(

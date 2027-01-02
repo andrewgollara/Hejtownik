@@ -1,6 +1,11 @@
 package pl.hejtownik.android.settings
 
+import pl.hejtownik.android.commandcenter.CommandCenterGate
+import pl.hejtownik.android.commandcenter.WidgetLayout
 import pl.hejtownik.android.stats.HejtoStatsGate
+import pl.hejtownik.core.livewatch.LiveCadence
+import pl.hejtownik.core.livewatch.LiveProfile
+import pl.hejtownik.core.livewatch.hot.StaffActivityRules
 import pl.hejtownik.android.tinder.TinderGate
 import pl.hejtownik.designsystem.component.ThrobberStyle
 import androidx.lifecycle.ViewModel
@@ -22,6 +27,7 @@ import pl.hejtownik.android.interact.SnackbarMessage
 import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.Toggle
 import pl.hejtownik.android.route.view
+import pl.hejtownik.android.trends.CommandCenterDataEraser
 import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.android.interact.WriteKind
@@ -62,6 +68,8 @@ data class SettingsUiState(
     val messaging: MessagingPanel = MessagingPanel(),
     val tinder: TinderPanel = TinderPanel(),
     val stats: StatsPanel = StatsPanel(),
+    val moderator: Boolean = false,
+    val admin: Boolean = false,
     val routeMode: RouteMode = RouteMode.Off,
 )
 
@@ -80,6 +88,7 @@ class SettingsViewModel(
     private val stats: HejtoStatsGate? = null,
     private val route: RoutePolicy = RoutePolicy.Off,
     private val notices: SnackbarController? = null,
+    private val commandCenterData: CommandCenterDataEraser? = null,
 ) : ViewModel() {
 
     private var sessionName: String? = (sessionManager.state.value as? SessionState.LoggedIn)?.username
@@ -99,6 +108,9 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch { local.settings.collect { settings -> _state.update { it.copy(local = settings) } } }
+        viewModelScope.launch { viewer.moderatorLevel.collect { level ->
+                _state.update { it.copy(moderator = CommandCenterGate.allows(level), admin = level.hasAtLeast(StaffActivityRules.BREAKDOWN_MIN_LEVEL)) }
+            } }
         viewModelScope.launch {
             _state.map { (it.account as? AccountPanel.Ready)?.settings }.filterNotNull().distinctUntilChanged().collect(reportAccount)
         }
@@ -148,6 +160,22 @@ class SettingsViewModel(
     fun setHomeView(choice: HomeChoice) = local.update { it.copy(homeView = choice) }
 
     fun setDefaultCommunity(pick: CommunityPick?) = local.update { it.copy(defaultCommunity = pick) }
+
+    fun setCommandCenterProfile(profile: LiveProfile) = local.update { it.copy(commandCenter = it.commandCenter.copy(profile = profile)) }
+
+    fun setStaffBreakdown(on: Boolean) = local.update { it.copy(commandCenter = it.commandCenter.copy(staffBreakdown = on)) }
+
+    fun setCommandCenterDayCap(cap: Int?) = local.update {
+        it.copy(commandCenter = it.commandCenter.copy(dayCap = cap?.coerceIn(LiveCadence.MIN_DAY_CAP, LiveCadence.MAX_DAY_CAP)))
+    }
+
+    fun setCommandCenterLayout(layout: WidgetLayout) = local.update {
+        it.copy(commandCenter = it.commandCenter.copy(widgetOrder = layout.encodedOrder(), hiddenWidgets = layout.encodedHidden()))
+    }
+
+    fun clearCommandCenterData() {
+        commandCenterData?.let { eraser -> viewModelScope.launch { eraser.erase() } }
+    }
 
     fun setFontSize(choice: FontSizeChoice) = local.update { it.copy(fontSize = choice) }
 

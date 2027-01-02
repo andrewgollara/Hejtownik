@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.interact.SnackbarMessage
+import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.toFeedError
 import pl.hejtownik.core.api.ApiError
@@ -16,6 +19,7 @@ import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.model.ModeratorLevel
 import pl.hejtownik.core.model.ReportGroup
 import pl.hejtownik.core.model.ReportStatus
+import pl.hejtownik.core.moderation.ActionLogSink
 import pl.hejtownik.core.moderation.DecisionProblem
 import pl.hejtownik.core.moderation.DecisionTarget
 import pl.hejtownik.core.moderation.ModerationFlow
@@ -37,7 +41,6 @@ data class ReportGroupState(
     val group: ReportGroup? = null,
     val loadState: FeedLoadState = FeedLoadState.Initial,
     val unavailable: Boolean = false,
-
     val form: DecisionForm? = null,
     val problems: List<DecisionProblem> = emptyList(),
 )
@@ -49,8 +52,10 @@ class ReportGroupViewModel(
     private val viewer: ViewerStore,
     writes: ModerationWrites = UnavailableModerationWrites,
     private val writesEnabled: Boolean = ModerationFeatures.writesEnabled,
+    log: ActionLogSink = ActionLogSink.None,
+    private val messages: SnackbarController = SnackbarController(),
 ) : ViewModel() {
-    private val flow = ModerationFlow(viewModelScope, writes, { viewer.moderatorLevel.value }, writesEnabled)
+    private val flow = ModerationFlow(viewModelScope, writes, { viewer.moderatorLevel.value }, writesEnabled, log)
     val flowState: StateFlow<ModerationFlowState> = flow.state
 
     private val _state = MutableStateFlow(ReportGroupState())
@@ -58,6 +63,27 @@ class ReportGroupViewModel(
 
     init {
         load()
+        viewModelScope.launch { viewer.moderatorLevel.collect { onLevelChanged() } }
+    }
+
+    private fun onLevelChanged() {
+        val level = viewer.moderatorLevel.value
+        var closed = false
+        val confirming = flow.state.value as? ModerationFlowState.Confirming
+        if (confirming != null && !level.hasAtLeast(confirming.op.minLevel)) {
+            flow.cancel()
+            closed = true
+        }
+        val form = _state.value.form
+        if (form != null) {
+            val target = _state.value.group?.let { decisionTargetOf(it.type) }
+            val gone = !level.isModerator || target == null || validateDecision(form.toDraft(), target, level).any { it is DecisionProblem.NotAllowed }
+            if (gone) closed = true
+        }
+        if (closed) {
+            closeForm()
+            if (level.isModerator) messages.show(SnackbarMessage(SnackbarText.ActionNoLongerAvailable))
+        }
     }
 
     fun retry() {

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <color name="window_background">#FF1A110F</color>
+    <color name="widget_background">#FF1E1A18</color>
+    <color name="widget_text">#FFECE0DB</color>
+    <color name="widget_text_secondary">#FFBFB1AB</color>
+    <color name="widget_text_dim">#FF8F837E</color>
+    <color name="widget_track">#FF3A3330</color>
+    <color name="widget_bar">#FFFF9A7C</color>
 </resources>

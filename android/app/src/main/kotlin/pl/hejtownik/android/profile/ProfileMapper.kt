@@ -18,7 +18,7 @@ internal const val BACKGROUND_MIN_WIDTH = 1000
 
 private const val ICON_MIN_WIDTH = 100
 
-private const val USERBAR_MIN_WIDTH = 1000
+internal const val USERBAR_MIN_WIDTH = 1000
 
 internal const val ACHIEVEMENT_NAME_MAX_CHARS = 60
 
@@ -51,10 +51,8 @@ data class ProfileHeaderUi(
     val achievements: List<AchievementUi> = emptyList(),
     val rankProgress: RankProgressUi? = null,
     val note: String? = null,
-
     val status: pl.hejtownik.core.model.UserStatus = pl.hejtownik.core.model.UserStatus.Normal,
 ) {
-
     val isDeleted: Boolean get() = status == pl.hejtownik.core.model.UserStatus.Deleted
 
     override fun toString(): String = "ProfileHeaderUi(username=$username, noteLength=${note?.length})"
@@ -135,6 +133,7 @@ private fun List<UserAchievement>.toAchievementsUi(zone: ZoneId): List<Achieveme
             latest = dates.firstOrNull(),
         )
     }
+
 
     return groups.sortedWith(compareByDescending<AchievementGroup> { it.latest != null }.thenByDescending { it.latest }).map { it.ui }
 }

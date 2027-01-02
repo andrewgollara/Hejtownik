@@ -6,19 +6,22 @@ public struct PostCard: View {
     private let onToggleLike: (Bool) -> Void
     private let onTagTap: (String) -> Void
     private let onReveal: () -> Void
+    private let onAuthorTap: () -> Void
 
     public init(
         model: PostCardModel,
         onOpen: @escaping () -> Void,
         onToggleLike: @escaping (Bool) -> Void,
         onTagTap: @escaping (String) -> Void,
-        onReveal: @escaping () -> Void
+        onReveal: @escaping () -> Void,
+        onAuthorTap: @escaping () -> Void = {}
     ) {
         self.model = model
         self.onOpen = onOpen
         self.onToggleLike = onToggleLike
         self.onTagTap = onTagTap
         self.onReveal = onReveal
+        self.onAuthorTap = onAuthorTap
     }
 
     public var body: some View {
@@ -48,16 +51,24 @@ public struct PostCard: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
-            AvatarView(urlString: model.authorAvatarURL, name: model.authorName, size: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.authorName)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Text(meta)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            Button(action: onAuthorTap) {
+                HStack(alignment: .center, spacing: 10) {
+                    AvatarView(urlString: model.authorAvatarURL, name: model.authorName, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.authorName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(meta)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profil: \(model.authorName)")
             Spacer(minLength: 8)
             if model.kind == .article {
                 Text("Artykuł")

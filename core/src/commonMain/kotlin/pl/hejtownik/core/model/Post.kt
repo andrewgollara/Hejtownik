@@ -15,18 +15,12 @@ data class Post(
     val type: PostType = PostType.Unknown,
     @Serializable(with = SkippingListSerializer::class) val images: List<ImageRef> = emptyList(),
     @Serializable(with = SkippingListSerializer::class) @SerialName("content_links") val contentLinks: List<ContentLink> = emptyList(),
-
     @Serializable(with = LenientPostVideo::class) val video: PostVideo? = null,
-
     val link: String? = null,
-
     @Serializable(with = LenientText::class) @SerialName("regular_price") val regularPrice: String? = null,
-
     @Serializable(with = LenientText::class) @SerialName("sale_price") val salePrice: String? = null,
-
     @SerialName("coupon_code") val couponCode: String? = null,
     @Serializable(with = LenientCommunityRef::class) val community: CommunityRef? = null,
-
     @Serializable(with = LenientPoll::class) val poll: Poll? = null,
     val author: UserSummary,
     @Serializable(with = SkippingListSerializer::class) val tags: List<TagRef> = emptyList(),
@@ -53,15 +47,14 @@ data class Post(
     @Serializable(with = LenientIsoInstantSerializer::class)
     @SerialName("updated_at")
     val updatedAt: Instant? = null,
-
     @Serializable(with = LenientPendingReports::class) @SerialName("pending_reports") val pendingReports: PendingReports? = null,
     @Serializable(with = LenientText::class) @SerialName("moderator_note") val moderatorNote: String? = null,
     @Serializable(with = LenientText::class) @SerialName("sticky_note") val stickyNote: String? = null,
     @Serializable(with = LenientText::class) val status: String? = null,
     @Serializable(with = LenientActorName::class) @SerialName("deleted_by") val deletedBy: String? = null,
     @Serializable(with = LenientText::class) @SerialName("deleted_reason") val deletedReason: String? = null,
+    @Serializable(with = SkippingListSerializer::class) val comments: List<Comment> = emptyList(),
 ) {
-
     val isDeleted: Boolean get() = status.equals(STATUS_DELETED, ignoreCase = true)
 
     val deletion: DeletionInfo? get() = if (isDeleted) DeletionInfo(deletedBy, deletedReason?.trim()?.takeIf { it.isNotEmpty() }) else null
@@ -106,7 +99,6 @@ data class PostVideo(
     val type: String? = null,
     val uuid: String? = null,
 ) {
-
     fun thumbnailUrl(): String? = urls[THUMBNAIL_KEY]
 
     fun videoUrl(): String? {

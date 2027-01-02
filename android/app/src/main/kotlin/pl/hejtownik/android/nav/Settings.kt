@@ -16,10 +16,16 @@ data object BlockedUsers : NavKey
 data object TagLists : NavKey
 
 @Serializable
+data object MuteList : NavKey
+
+@Serializable
 data object Warnings : NavKey
 
 @Serializable
 data object Bans : NavKey
+
+@Serializable
+data object ProfileImages : NavKey
 
 @Serializable
 data object Licenses : NavKey

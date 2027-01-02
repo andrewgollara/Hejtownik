@@ -16,6 +16,7 @@ import pl.hejtownik.android.community.decodePick
 import pl.hejtownik.android.community.encode
 import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.interact.PostInteractions
+import pl.hejtownik.android.mute.MuteListStore
 import pl.hejtownik.android.settings.HomeChoice
 import pl.hejtownik.android.settings.HomeTarget
 import pl.hejtownik.android.settings.LocalSettingsStore
@@ -37,6 +38,7 @@ class FeedViewModel(
     private val savedState: SavedStateHandle,
     private val localSettings: LocalSettingsStore = MemoryLocalSettings(),
     private val contentPreferences: ContentPreferencesSource = ContentPreferencesSource.None,
+    muteList: MuteListStore? = null,
     clock: Clock = Clock.System,
     zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) : ViewModel() {
@@ -64,6 +66,10 @@ class FeedViewModel(
         blurNsfw = { contentPreferences.preferences.value.blurNsfw },
         blurChanges = contentPreferences.preferences.map { it.blurNsfw },
         rankedView = { _state.value.view.ranked },
+        mute = muteList,
+        muteApplies = { _state.value.view != FeedView.Saved },
+        unmuted = (savedState.get<Any?>(KEY_UNMUTED) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
+        onUnmutedChanged = { savedState[KEY_UNMUTED] = ArrayList(it) },
     )
 
     init {
@@ -74,6 +80,8 @@ class FeedViewModel(
         showTheNewPostsWhenAPostIsPublished()
         loadAgainWhenAnOwnPostChanges()
     }
+
+
 
     fun refresh() = list.refresh()
 
@@ -90,6 +98,10 @@ class FeedViewModel(
     fun toggleFollow(slug: String, wantsFollowed: Boolean, onRequireLogin: () -> Unit) = list.toggleFollow(slug, wantsFollowed, onRequireLogin)
 
     fun reveal(slug: String) = list.reveal(slug)
+
+    fun continueAfterMute() = list.continueAfterMute()
+
+    fun hidePost(slug: String) = list.hide(slug)
 
     private fun queryFor(page: Int): FeedQuery {
         val current = _state.value
@@ -121,6 +133,8 @@ class FeedViewModel(
             }
         }
     }
+
+
 
     fun setView(view: FeedView) {
         if (view == _state.value.view) return
@@ -167,6 +181,7 @@ class FeedViewModel(
         if (tagsChanged) savedState[KEY_TAGS] = ArrayList(clean)
         if (communityChanged) saveCommunity(community)
 
+
         val pinType = typeChanged || before.typeChoice != null
         if (pinType) saveTypeChoice(filter)
         _state.update { if (pinType) it.copy(tags = clean, community = community, typeChoice = filter) else it.copy(tags = clean, community = community) }
@@ -189,6 +204,7 @@ class FeedViewModel(
         if (filter == before.typeChoice) return
         saveTypeChoice(filter)
         _state.update { it.copy(typeChoice = filter) }
+
 
         if (filter != before.typeFilter) list.loadFirstPage(refreshing = false)
     }
@@ -222,6 +238,8 @@ class FeedViewModel(
         }
     }
 
+
+
     private fun homeTarget(): HomeTarget = localSettings.settings.value.homeView.resolve(
         loggedIn = sessionManager.state.value is SessionState.LoggedIn,
         accountSort = contentPreferences.preferences.value.defaultSort,
@@ -232,6 +250,7 @@ class FeedViewModel(
         val target = homeTarget()
         val before = _state.value
         val period = target.period ?: before.period
+
 
         val typeChoice = if (byChoice) target.typeFilter else before.typeChoice
         if (target.view == before.view && period == before.period && typeChoice == before.typeChoice) return false
@@ -276,6 +295,8 @@ class FeedViewModel(
         }
     }
 
+
+
     private fun restoredState(): FeedUiState {
         val period = (savedState.get<Any?>(KEY_PERIOD) as? String)?.let { name -> Period.entries.firstOrNull { it.name == name } }
         val tags = (savedState.get<Any?>(KEY_TAGS) as? List<*>)?.filterIsInstance<String>().orEmpty()
@@ -297,7 +318,6 @@ class FeedViewModel(
         (savedState.get<Any?>(KEY_REVEALED) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
 
     companion object {
-
         const val PAGE_SIZE = 20
 
         internal const val KEY_VIEW = "feed_view"
@@ -306,6 +326,7 @@ class FeedViewModel(
         internal const val KEY_TYPE = "feed_type"
         internal const val KEY_COMMUNITY = "feed_community"
         internal const val KEY_REVEALED = "feed_revealed"
+        internal const val KEY_UNMUTED = "feed_unmuted"
 
         internal fun cleanTags(tags: List<String>): List<String> = tags.mapNotNull(::normalizeTag).distinct()
     }

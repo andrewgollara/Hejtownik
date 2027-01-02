@@ -36,13 +36,9 @@ data class NotificationItem(
     val timeLabel: String,
     val createdAt: Instant,
     val target: NotificationTarget?,
-
     val senderName: String? = null,
-
     val senderAvatarUrl: String? = null,
-
     val groupCount: Int = 1,
-
     val day: NotificationDay = NotificationDay.Earlier,
 )
 
@@ -64,7 +60,6 @@ fun groupByDay(items: List<NotificationItem>): List<NotificationDayGroup> =
     NotificationDay.entries.mapNotNull { day -> items.filter { it.day == day }.takeIf { it.isNotEmpty() }?.let { NotificationDayGroup(day, it) } }
 
 interface NotificationStrings : RelativeTimeStrings {
-
     fun title(kind: NotificationKind, sender: String?): String
 }
 
@@ -170,7 +165,7 @@ private fun plainExcerpt(raw: String): String? {
 
     val withoutTags = Markup.replace(raw.take(SCAN_LIMIT)) { m -> if (m.groupValues[2].lowercase() in InlineTags) "" else " " }
     val text = SpaceBeforePunctuation.replace(Blanks.replace(cleanExcerpt(withoutTags), " ").trim(), "$1")
-    return text.takeIf { it.isNotEmpty() }?.let { clipExcerpt(it, EXCERPT_LIMIT) }
+    return text.takeIf { it.isNotEmpty() }?.let { clipExcerpt(it, EXCERPT_LIMIT, markdown = false) }
 }
 
 private fun isUnread(notification: Notification): Boolean {

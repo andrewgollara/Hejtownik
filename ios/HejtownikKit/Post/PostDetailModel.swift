@@ -21,17 +21,16 @@ public final class PostDetailModel {
     public private(set) var ordering: CommentOrdering = .oldest
     public private(set) var collapsed: Set<String> = []
     public private(set) var revealed = false
-
     public var draft = ""
     public private(set) var replyTarget: CommentNode?
     public private(set) var editingComment: CommentNode?
     public private(set) var sending = false
-
     public private(set) var actionError: AppError?
-
     public var postEditor: PostEditorState?
-
     public private(set) var postDeleted = false
+    public private(set) var commentImages: [PickedImage] = []
+    public static let maxCommentImages = 3
+    private var pollVoteInFlight = false
 
     private let posts: PostsClient
     private let session: SessionClient
@@ -143,7 +142,6 @@ public final class PostDetailModel {
         let page = nextCommentsPage
         commentsLoading = true
         let result = await posts.comments(slug: slug, page: page, ordering: ordering)
-
         guard requestGeneration == generation else { return }
         commentsLoading = false
         switch result {
@@ -152,7 +150,6 @@ public final class PostDetailModel {
             comments.append(contentsOf: commentPage.items.filter { !known.contains($0.uuid) })
             commentsTotal = commentPage.total
             nextCommentsPage = page + 1
-
             commentsEndReached = !commentPage.hasNext || commentPage.items.isEmpty
             rebuildRows()
         case .failure(let error):
@@ -274,12 +271,27 @@ public final class PostDetailModel {
     public func cancelCompose() {
         replyTarget = nil
         editingComment = nil
+        commentImages = []
         draft = ""
         actionError = nil
     }
 
     public var canSend: Bool {
         !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public var canAttachImage: Bool {
+        editingComment == nil && !sending && commentImages.count < PostDetailModel.maxCommentImages
+    }
+
+    public func addCommentImage(_ image: PickedImage) {
+        guard canAttachImage else { return }
+        commentImages.append(image)
+    }
+
+    public func removeCommentImage(at index: Int) {
+        guard commentImages.indices.contains(index), !sending else { return }
+        commentImages.remove(at: index)
     }
 
     func parentUUID(of uuid: String) -> String? {
@@ -301,23 +313,57 @@ public final class PostDetailModel {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let reply = replyTarget
         let editing = editingComment
+        let images = editing == nil ? commentImages : []
         Task { [weak self] in
             guard let self else { return }
             let result: Result<Void, AppError>
+            var uploaded: [String] = []
+            var uploadFailure: AppError?
+            for image in images {
+                switch await self.posts.uploadImage(image, forComment: true) {
+                case .success(let uuid): uploaded.append(uuid)
+                case .failure(let error): uploadFailure = error
+                }
+                if uploadFailure != nil { break }
+            }
+            if let uploadFailure {
+                self.sending = false
+                self.actionError = uploadFailure
+                return
+            }
             if let editing {
                 let stored = editing.content.isEmpty ? editing.contentPlain : editing.content
                 result = await self.posts.editComment(slug: self.slug, uuid: editing.uuid, content: self.posts.storedText(stored: stored, edited: text), parent: self.parentUUID(of: editing.uuid))
             } else {
-                result = await self.posts.createComment(slug: self.slug, content: text, parent: reply?.uuid)
+                result = await self.posts.createComment(slug: self.slug, content: text, parent: reply?.uuid, imageUuids: uploaded)
             }
             self.sending = false
             switch result {
             case .success:
                 self.replyTarget = nil
                 self.editingComment = nil
+                self.commentImages = []
                 self.draft = ""
                 self.reloadComments()
             case .failure(let error):
+                self.actionError = error
+            }
+        }
+    }
+
+    public func votePoll(option: Int, onRequireLogin: () -> Void) {
+        guard session.current.isLoggedIn else { onRequireLogin(); return }
+        guard !pollVoteInFlight, let before = post?.poll, !before.hasVoted, !before.isClosed,
+              before.options.contains(where: { $0.num == option }) else { return }
+        pollVoteInFlight = true
+        actionError = nil
+        post?.poll = before.voted(option)
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await self.posts.votePoll(pollUuid: before.uuid, option: option)
+            self.pollVoteInFlight = false
+            if case .failure(let error) = result, error != .conflict {
+                self.post?.poll = before
                 self.actionError = error
             }
         }

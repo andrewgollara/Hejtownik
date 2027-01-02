@@ -3,6 +3,7 @@ package pl.hejtownik.android.tag
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.feed.PostListState
 import pl.hejtownik.android.interact.RelationState
+import pl.hejtownik.android.mute.MuteNotice
 import pl.hejtownik.core.model.Tag
 import pl.hejtownik.core.repo.FeedSort
 import pl.hejtownik.core.repo.Period
@@ -41,6 +42,8 @@ data class TagUiState(
     val sort: FeedSort = DefaultSort,
     val period: Period = DefaultPeriod,
     val list: PostListState = PostListState(),
+    val muted: Boolean = false,
+    val muteNotice: MuteNotice? = null,
 ) {
     val showsPeriod: Boolean get() = sort != FeedSort.Newest
 

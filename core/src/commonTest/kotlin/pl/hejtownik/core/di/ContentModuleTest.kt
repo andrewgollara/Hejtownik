@@ -22,6 +22,7 @@ import pl.hejtownik.core.auth.Session
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionStore
 import pl.hejtownik.core.model.Post
+import pl.hejtownik.core.repo.AccountImagesRepository
 import pl.hejtownik.core.repo.AccountSettingsRepository
 import pl.hejtownik.core.repo.CommunityRepository
 import pl.hejtownik.core.repo.ConversationRepository
@@ -56,6 +57,7 @@ class ContentModuleTest {
         assertSame(koin.get<CommunityRepository>(), koin.get<CommunityRepository>())
         assertSame(koin.get<NotificationRepository>(), koin.get<NotificationRepository>())
         assertSame(koin.get<AccountSettingsRepository>(), koin.get<AccountSettingsRepository>())
+        assertSame(koin.get<AccountImagesRepository>(), koin.get<AccountImagesRepository>())
         assertSame(koin.get<ConversationRepository>(), koin.get<ConversationRepository>())
         koin.get<HttpClient>().close()
         koin.close()
@@ -73,7 +75,9 @@ class ContentModuleTest {
         assertIs<TagRepository>(koin.get<TagRepository>())
         assertIs<NotificationRepository>(koin.get<NotificationRepository>())
         assertIs<AccountSettingsRepository>(koin.get<AccountSettingsRepository>())
+        assertIs<AccountImagesRepository>(koin.get<AccountImagesRepository>())
         assertIs<ConversationRepository>(koin.get<ConversationRepository>())
+
 
         assertFailsWith<NoDefinitionFoundException> { koin.get<HttpClient>() }
         assertFailsWith<NoDefinitionFoundException> { koin.get<Json>() }

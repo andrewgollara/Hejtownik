@@ -3,10 +3,19 @@ import SwiftUI
 public struct NotificationsView: View {
     @State private var model: NotificationsModel
     private let onShowLogin: () -> Void
+    private let onOpenPost: (String) -> Void
+    private let onOpenProfile: (String) -> Void
 
-    public init(model: NotificationsModel, onShowLogin: @escaping () -> Void) {
+    public init(
+        model: NotificationsModel,
+        onShowLogin: @escaping () -> Void,
+        onOpenPost: @escaping (String) -> Void = { _ in },
+        onOpenProfile: @escaping (String) -> Void = { _ in }
+    ) {
         _model = State(initialValue: model)
         self.onShowLogin = onShowLogin
+        self.onOpenPost = onOpenPost
+        self.onOpenProfile = onOpenProfile
     }
 
     public var body: some View {
@@ -66,7 +75,7 @@ public struct NotificationsView: View {
     private var list: some View {
         List {
             ForEach(model.items) { item in
-                NotificationRow(item: item, timeLabel: model.timeLabel(for: item))
+                row(for: item)
                     .listRowBackground(item.isRead ? HejtoTheme.cardBackground : HejtoTheme.brand.opacity(0.10))
                     .onAppear {
                         if item.id == model.items.last?.id { model.loadNext() }
@@ -79,6 +88,22 @@ public struct NotificationsView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .refreshable { model.refresh(); await model.task?.value }
+    }
+
+    @ViewBuilder private func row(for item: NotificationItem) -> some View {
+        let label = NotificationRow(item: item, timeLabel: model.timeLabel(for: item))
+        switch NotificationTarget.of(item) {
+        case .post(let slug):
+            Button { onOpenPost(slug) } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityHint("Otwiera wpis")
+        case .profile(let username):
+            Button { onOpenProfile(username) } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityHint("Otwiera profil")
+        case nil:
+            label
+        }
     }
 }
 

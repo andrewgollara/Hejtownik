@@ -45,6 +45,15 @@ class ViewerAccountTest {
     }
 
     @Test
+    fun theUserbarIsTheWideVariantFromAHejtoHostOnly() {
+        val wide = ImageRef(urls = mapOf("250x250" to "https://cdn.hejto.pl/small.jpg", "1200x200" to "https://cdn.hejto.pl/wide.jpg"))
+        assertEquals("https://cdn.hejto.pl/wide.jpg", Account(username = "kasia", userbar = wide).toViewerAccount().userbarUrl)
+        assertNull(Account(username = "kasia", userbar = refs("https://evil.example/u.jpg")).toViewerAccount().userbarUrl)
+        assertNull(Account(username = "kasia", userbar = refs("http://cdn.hejto.pl/u.jpg")).toViewerAccount().userbarUrl)
+        assertNull(Account(username = "kasia").toViewerAccount().userbarUrl)
+    }
+
+    @Test
     fun aRankColourThatIsNotSixHexDigitsIsDroppedAndALongRankIsCut() {
         val shown = Account(username = "kasia", rank = "x".repeat(200), rankColor = "red").toViewerAccount()
         assertNull(shown.rankColorHex)

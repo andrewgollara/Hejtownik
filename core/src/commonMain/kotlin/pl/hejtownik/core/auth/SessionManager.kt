@@ -36,6 +36,8 @@ class SessionManager(
     private val renewBefore: Duration = 24.hours,
     private val renewRetryInterval: Duration = 5.minutes,
     private val freshTokenWindow: Duration = 2.minutes,
+    private val routed: () -> Boolean = { false },
+    private val routeEpoch: () -> Int = { 0 },
     workContext: CoroutineContext = Dispatchers.Default,
 ) : TokenSource {
 
@@ -64,6 +66,8 @@ class SessionManager(
 
     private var cookiesDead = false
 
+    private var rejectedOnRoute: Int? = null
+
     suspend fun restore() {
         val found = lock.withLock {
             val stored = store.loadSession()
@@ -71,6 +75,7 @@ class SessionManager(
             session = stored
             issuedAt = null
             cooldown = null
+            rejectedOnRoute = null
             noStoredPassword = false
             cookiesDead = false
             _state.value = if (stored == null) SessionState.LoggedOut(null) else SessionState.LoggedIn(stored.username, stored.expiresAt)
@@ -97,6 +102,7 @@ class SessionManager(
                 logins++
                 flight = null
                 cooldown = null
+                rejectedOnRoute = null
                 noStoredPassword = !rememberPassword
                 cookiesDead = false
                 install(result.session)
@@ -115,6 +121,7 @@ class SessionManager(
                 session = null
                 issuedAt = null
                 cooldown = null
+                rejectedOnRoute = null
                 noStoredPassword = false
                 cookiesDead = false
                 _state.value = SessionState.LoggedOut(null)
@@ -168,12 +175,23 @@ class SessionManager(
                 endSession(null)
                 return RefreshOutcome.LoggedOut
             }
-            activeCooldown(now)?.let { return RefreshOutcome.Failed(it.error) }
+            if (rejectionPending()) {
+
+                endSession(LoginError.InvalidCredentials)
+                return RefreshOutcome.Failed(LoginError.InvalidCredentials)
+            }
+            activeCooldown(now)?.let {
+
+                if (it.error is LoginError.FlowChanged && routed()) endSession(it.error)
+                return RefreshOutcome.Failed(it.error)
+            }
             startFlight(current)
         }
         val outcome = renewal.done.await()
         return lock.withLock { answerFor(outcome, rejectedToken) }
     }
+
+
 
     private sealed interface Renewal {
         data object Renewed : Renewal
@@ -200,6 +218,7 @@ class SessionManager(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+
 
                 unexpected = true
                 logger.log("session: renewal aborted unexpectedly (${e::class.simpleName})")
@@ -286,9 +305,10 @@ class SessionManager(
         }
 
     private suspend fun renewalFailed(error: LoginError): Renewal {
-        if (error is LoginError.InvalidCredentials) {
+        if (error is LoginError.InvalidCredentials && !routed()) {
             endSession(error)
         } else {
+            if (error is LoginError.InvalidCredentials) rejectedOnRoute = routeEpoch()
             val wait = waitAfter(error)
             cooldown = Cooldown(clock.now() + wait, wait, error)
             logger.log("session: renewal failed with ${error::class.simpleName}, next automatic attempt in $wait")
@@ -305,6 +325,8 @@ class SessionManager(
                 if (current != null && current.accessToken != rejectedToken) {
                     RefreshOutcome.Refreshed(current.accessToken)
                 } else {
+
+                    if (current != null && (outcome.error is LoginError.InvalidCredentials || (outcome.error is LoginError.FlowChanged && routed()))) endSession(outcome.error)
                     RefreshOutcome.Failed(outcome.error)
                 }
             Renewal.NoPassword -> when {
@@ -318,17 +340,22 @@ class SessionManager(
         }
     }
 
+
+
     private fun canRenew(current: Session): Boolean = !noStoredPassword || (current.hasRenewalCookies() && !cookiesDead)
 
     private fun proactiveRenewalAllowed(current: Session, now: Instant): Boolean {
-        if (!canRenew(current) || activeCooldown(now) != null) return false
+        if (!canRenew(current) || activeCooldown(now) != null || rejectionPending()) return false
         val sinceIssued = issuedAt?.let { now - it } ?: return true
 
         return sinceIssued.isNegative() || sinceIssued >= renewRetryInterval
     }
 
+    private fun rejectionPending(): Boolean = rejectedOnRoute?.let { it == routeEpoch() && routed() } == true
+
     private fun activeCooldown(now: Instant): Cooldown? {
         val current = cooldown ?: return null
+
 
         return current.takeIf { now < it.until && it.until - now <= it.wait }
     }
@@ -360,6 +387,7 @@ class SessionManager(
         session = null
         issuedAt = null
         cooldown = null
+        rejectedOnRoute = null
         _state.value = SessionState.LoggedOut(reason)
         store.clearSession()
         store.clearPassword()

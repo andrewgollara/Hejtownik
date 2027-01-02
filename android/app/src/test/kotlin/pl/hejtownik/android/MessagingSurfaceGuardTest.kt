@@ -133,6 +133,7 @@ class MessagingSurfaceGuardTest {
         val own = setOf(
             "pl.hejtownik.android.MainActivity", "pl.hejtownik.android.ConversationActivity", "pl.hejtownik.android.NotificationTargetActivity",
             "pl.hejtownik.android.messages.MessageReplyReceiver", "pl.hejtownik.android.messages.MessageMarkReadReceiver",
+            "pl.hejtownik.android.quests.widget.QuestWidgetProvider",
         )
 
 
@@ -331,23 +332,72 @@ class MessagingSurfaceGuardTest {
 
 
 
+    private val shareReaderPath = "/src/main/kotlin/pl/hejtownik/android/share/SharedTextIntent.kt"
+
+    private val surfaceRules = Regex(
+        """\bcreateChooser\b|\bShareCompat\b|\bstartChooser\b|\bparseUri\b|\bACTION_SEND\b|\bACTION_SEND_MULTIPLE\b|android\.intent\.action\.SEND|\bACTION_SENDTO\b|\bACTION_DIAL\b|\bACTION_CALL\b|\bnewWakeLock\b|\bsetWakeMode\b|\bsetForeground\b|\bForegroundInfo\b|\bstartForegroundService\b|\bstartForeground\b|\bsetExpedited\b|\bOutOfQuotaPolicy\b|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|\bsetExact\w*\(|\bsetAlarmClock\b|\bAlarmManager\b|SYSTEM_ALERT_WINDOW|TYPE_APPLICATION_OVERLAY|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS""",
+    )
+
+    private fun surfaceViolation(path: String, name: String, code: String): String? {
+        var scanned = code
+        if (name == "TorKeeper.kt" && "/src/github/" in path && "/route/tor/" in path) {
+            val serviceStarters = Regex("""\bstartForegroundService\b""")
+            if (serviceStarters.findAll(scanned).count() != 1) return "TorKeeper.kt starts the Tor service in exactly one place"
+            scanned = serviceStarters.replace(scanned, "")
+        }
+        if (path.endsWith(shareReaderPath)) {
+            val send = Regex("""\bACTION_SEND\b""")
+            if (send.findAll(scanned).count() != 1) return "the share reader names ACTION_SEND exactly once"
+            scanned = send.replace(scanned, "")
+        }
+        return surfaceRules.find(scanned)?.value
+    }
+
     @Test
     fun noSourceFileKeepsAWakeLockStartsAForegroundServiceExpeditesWorkOrSetsAnExactAlarm() {
-        val forbidden = Regex(
-            """\bcreateChooser\b|\bShareCompat\b|\bstartChooser\b|\bparseUri\b|\bACTION_SEND\b|\bACTION_SENDTO\b|\bACTION_DIAL\b|\bACTION_CALL\b|\bnewWakeLock\b|\bsetWakeMode\b|\bsetForeground\b|\bForegroundInfo\b|\bstartForegroundService\b|\bstartForeground\b|\bsetExpedited\b|\bOutOfQuotaPolicy\b|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|\bsetExact\w*\(|\bsetAlarmClock\b|\bAlarmManager\b|SYSTEM_ALERT_WINDOW|TYPE_APPLICATION_OVERLAY|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS""",
-        )
         assertTrue(allSources.size > 100, "the scan must reach the whole app")
-        val serviceStarters = Regex("""\bstartForegroundService\b""")
         for (file in allSources) {
-            var code = withoutComments(file.readText())
-
-            if (file.name == "TorKeeper.kt" && "/src/github/" in file.invariantSeparatorsPath && "/route/tor/" in file.invariantSeparatorsPath) {
-                assertEquals(1, serviceStarters.findAll(code).count(), "TorKeeper.kt starts the Tor service in exactly one place")
-                code = serviceStarters.replace(code, "")
-            }
-            val hit = forbidden.find(code)
-            assertTrue(hit == null, "${file.path}: ${hit?.value} is never used (spec 11 T8, 16.10)")
+            val hit = surfaceViolation(file.invariantSeparatorsPath, file.name, withoutComments(file.readText()))
+            assertTrue(hit == null, "${file.path}: $hit is never used (spec 11 T8, 16.10)")
         }
+    }
+
+    @Test
+    fun theSurfaceScanStillCatchesAChooserAShareCompatAndASecondSendFile() {
+        val elsewhere = "/src/main/kotlin/pl/hejtownik/android/other/Other.kt"
+        assertEquals("createChooser", surfaceViolation(elsewhere, "Other.kt", "Intent.createChooser(a, b)"))
+        assertEquals("ShareCompat", surfaceViolation(elsewhere, "Other.kt", "ShareCompat.IntentBuilder(a)"))
+        assertEquals("ACTION_SEND", surfaceViolation(elsewhere, "Other.kt", "val a = Intent.ACTION_SEND"))
+        assertEquals("ACTION_SEND_MULTIPLE", surfaceViolation(elsewhere, "Other.kt", "val a = Intent.ACTION_SEND_MULTIPLE"))
+        assertEquals("ACTION_SEND", surfaceViolation("/src/main/kotlin/pl/hejtownik/android/share/Copy.kt", "Copy.kt", "val a = Intent.ACTION_SEND"), "a copy of the reader under another name or folder is a second file")
+        assertEquals("ACTION_SEND", surfaceViolation("/src/github/kotlin/pl/hejtownik/android/share/SharedTextIntent.kt", "SharedTextIntent.kt", "val a = Intent.ACTION_SEND"), "only the file of the main source set is the reader")
+        assertEquals("the share reader names ACTION_SEND exactly once", surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "a == Intent.ACTION_SEND || a == Intent.ACTION_SEND"))
+        assertEquals("the share reader names ACTION_SEND exactly once", surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "val a = 1"))
+        assertEquals("createChooser", surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "a == Intent.ACTION_SEND; Intent.createChooser(a, b)"), "the reader gets no chooser either")
+        assertEquals("ACTION_SEND_MULTIPLE", surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "a == Intent.ACTION_SEND; Intent.ACTION_SEND_MULTIPLE"))
+        assertEquals("android.intent.action.SEND", surfaceViolation(elsewhere, "Other.kt", "val a = \"android.intent.action.SEND\""), "the literal is the same door as the constant")
+        assertEquals("android.intent.action.SEND", surfaceViolation(elsewhere, "Other.kt", "val a = \"android.intent.action.SEND_MULTIPLE\""))
+        assertEquals("android.intent.action.SEND", surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "a == Intent.ACTION_SEND || a == \"android.intent.action.SEND\""), "not even in the reader")
+        assertEquals(null, surfaceViolation("/x$shareReaderPath", "SharedTextIntent.kt", "a == Intent.ACTION_SEND"))
+    }
+
+    @Test
+    fun theOneShareReaderReadsOnlyTheTextAndTheSubjectAndIsCalledOnlyFromTheActivity() {
+        val file = allSources.single { it.invariantSeparatorsPath.endsWith(shareReaderPath) }
+        val code = withoutComments(file.readText())
+        assertEquals(1, Regex("""\bACTION_SEND\b""").findAll(code).count(), "one ACTION_SEND")
+        assertTrue("\"text/plain\"" in code && "intent.type != PLAIN_TEXT" in code, "only plain text")
+        assertEquals(listOf("EXTRA_SUBJECT", "EXTRA_TEXT"), Regex("""\bEXTRA_\w+""").findAll(code).map { it.value }.toSet().sorted(), "the two text extras and no other")
+        assertEquals(2, Regex("""getCharSequenceExtra\(""").findAll(code).count(), "exactly two reads")
+        val never = Regex("""EXTRA_STREAM|EXTRA_INTENT|EXTRA_INITIAL_INTENTS|EXTRA_HTML_TEXT|clipData|ClipData|\bgetParcelable|\bgetSerializable|getExtras|\.extras\b|\.data\b|dataString|getData\b|\bUri\b|openInputStream|ContentResolver|\bContext\b|startActivity|\bIntent\(|createChooser|ShareCompat|\bLog\.|println|printStackTrace|Timber|Logger|"(file|https?|intent|mailto|content|javascript|tel|sms):""")
+        assertTrue(never.find(code) == null, "the reader never opens a stream, a clip, an address or a log (${never.find(code)?.value})")
+        val callers = allSources.filter { !it.invariantSeparatorsPath.endsWith(shareReaderPath) && "takeSharedPost(" in withoutComments(it.readText()) }.map { it.invariantSeparatorsPath.substringAfter("/src/") }
+        assertEquals(listOf("main/kotlin/pl/hejtownik/android/MainActivity.kt"), callers, "the exported activity is the one caller")
+        val main = mainFile("MainActivity.kt")
+        assertEquals(2, Regex("""handleShare\(intent\)""").findAll(main).count(), "a fresh start and a new intent hand the intent over, nothing else")
+        val root = mainFile("ui/RootScreen.kt")
+        assertTrue(root.indexOf("sharedPosts.clear()") in 0 until root.indexOf("logout()"), "a logout drops what waits to be shared, before the session goes")
+        assertTrue("if (savedInstanceState == null) handleShare(intent)" in main, "a rotation or a restart from saved state never reads the intent again")
     }
 
     @Test
@@ -551,7 +601,7 @@ class MessagingSurfaceGuardTest {
 
     @Test
     fun nothingIsEverPutIntoWorkManagersData() {
-        val data = Regex("""\bworkDataOf\(|\bData\.Builder\(|\.setInputData\(|\bsetProgress""")
+        val data = Regex("""\bworkDataOf\(|\bData\.Builder\(|\.setInputData\(|\bsetProgress(Async)?\b""")
         for (file in allSources) {
             val hit = data.find(withoutComments(file.readText()))
             assertTrue(hit == null, "${file.path}: nothing goes into WorkManager Data (${hit?.value}): the worker reads its state from the stores (spec 6.2, 16.9)")
@@ -657,7 +707,54 @@ class MessagingSurfaceGuardTest {
         assertFalse(Regex("""\.data\b|dataString|getData|getParcelable|getSerializable|getExtras|\.extras""").containsMatchIn(main), "MainActivity reads no data and no bundle from its intent")
         assertTrue("ShellTarget" !in main, "the hand-over target is read from memory by the shell, never by the exported activity")
         val manifest = File(appDir, "src/main/AndroidManifest.xml").readText()
-        assertEquals(1, Regex("""<intent-filter""").findAll(manifest).count(), "the launcher filter is the only intent filter of the app (no VIEW filter for links)")
+        val filters = Regex("""<intent-filter>(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.groupValues[1] }.toList()
+        assertEquals(3, filters.size, "the launcher filter, the share filter and the widget's APPWIDGET_UPDATE filter are the only intent filters of the app (no VIEW filter for links)")
+        assertEquals(1, filters.count { "android.intent.action.MAIN" in it && "android.intent.category.LAUNCHER" in it })
+        assertEquals(1, filters.count { Regex("""<action\s+android:name="android\.intent\.action\.SEND"\s*/>""").containsMatchIn(it) })
+        assertEquals(1, filters.count { Regex("""<action\s+android:name="android\.appwidget\.action\.APPWIDGET_UPDATE"\s*/>""").containsMatchIn(it) && "<category" !in it && "<data" !in it })
+    }
+
+    private class Filter(val actions: Set<String>, val categories: Set<String>, val data: Set<String>)
+
+    private fun intentFilters(variant: String): Map<String, List<Filter>> {
+        val path = System.getProperty("merged.manifest.$variant")
+        assertTrue(!path.isNullOrBlank(), "the system property merged.manifest.$variant is not set")
+        val android = "http://schemas.android.com/apk/res/android"
+        val root = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(File(path)).documentElement
+        val found = mutableMapOf<String, List<Filter>>()
+        val components = root.getElementsByTagName("*")
+        for (i in 0 until components.length) {
+            val element = components.item(i) as Element
+            if (element.tagName !in setOf("activity", "activity-alias", "service", "receiver", "provider")) continue
+            val filters = (0 until element.childNodes.length).map { element.childNodes.item(it) }.filter { it.nodeType == Node.ELEMENT_NODE && (it as Element).tagName == "intent-filter" }.map { node ->
+                val children = (0 until node.childNodes.length).map { node.childNodes.item(it) }.filter { it.nodeType == Node.ELEMENT_NODE }.map { it as Element }
+                Filter(
+                    actions = children.filter { it.tagName == "action" }.map { it.getAttributeNS(android, "name") }.toSet(),
+                    categories = children.filter { it.tagName == "category" }.map { it.getAttributeNS(android, "name") }.toSet(),
+                    data = children.filter { it.tagName == "data" }.flatMap { d -> (0 until d.attributes.length).map { d.attributes.item(it) }.map { "${it.localName}=${it.nodeValue}" } }.toSet(),
+                )
+            }
+            if (filters.isNotEmpty()) found[element.getAttributeNS(android, "name")] = filters
+        }
+        return found
+    }
+
+    @Test
+    fun theMainActivityHasExactlyTheLauncherFilterAndTheOnePlainTextShareFilterInEveryVariant() {
+        for (variant in variants) {
+            val main = intentFilters(variant).getValue("pl.hejtownik.android.MainActivity")
+            assertEquals(2, main.size, "$variant: two filters on MainActivity")
+            val launcher = main.single { "android.intent.action.MAIN" in it.actions }
+            assertEquals(setOf("android.intent.action.MAIN"), launcher.actions)
+            assertEquals(setOf("android.intent.category.LAUNCHER"), launcher.categories)
+            assertEquals(emptySet(), launcher.data)
+            val share = main.single { "android.intent.action.SEND" in it.actions }
+            assertEquals(setOf("android.intent.action.SEND"), share.actions, "$variant: SEND only, no SEND_MULTIPLE")
+            assertEquals(setOf("android.intent.category.DEFAULT"), share.categories, "$variant: the DEFAULT category the share sheet asks for")
+            assertEquals(setOf("mimeType=text/plain"), share.data, "$variant: plain text only, no image, no scheme, no host")
+            val withSend = intentFilters(variant).filterValues { filters -> filters.any { f -> f.actions.any { it.startsWith("android.intent.action.SEND") } } }.keys
+            assertEquals(setOf("pl.hejtownik.android.MainActivity"), withSend, "$variant: no other component takes a share")
+        }
     }
 
     @Test

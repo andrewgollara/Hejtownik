@@ -45,6 +45,12 @@ object MainBackStack {
         return true
     }
 
+    fun openMuteList(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == MuteList) return false
+        backStack.add(MuteList)
+        return true
+    }
+
     fun openSavedPosts(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == SavedPosts) return false
         backStack.add(SavedPosts)
@@ -72,6 +78,36 @@ object MainBackStack {
     fun openChristmasGift(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ChristmasGiftPage) return false
         backStack.add(ChristmasGiftPage)
+        return true
+    }
+
+    fun openCommandCenter(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == CommandCenterPage) return false
+        backStack.add(CommandCenterPage)
+        return true
+    }
+
+    fun openCommandCenterDemo(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == CommandCenterDemoPage) return false
+        backStack.add(CommandCenterDemoPage)
+        return true
+    }
+
+    fun openWatchEditor(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == WatchEditorPage) return false
+        backStack.add(WatchEditorPage)
+        return true
+    }
+
+    fun leaveCommandCenter(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() != CommandCenterPage) return false
+        backStack.removeLastOrNull()
+        return true
+    }
+
+    fun leaveWatchEditor(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() != WatchEditorPage) return false
+        backStack.removeLastOrNull()
         return true
     }
 
@@ -159,6 +195,12 @@ object MainBackStack {
         return true
     }
 
+    fun openProfileImages(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == ProfileImages) return false
+        backStack.add(ProfileImages)
+        return true
+    }
+
     fun openLicenses(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == Licenses) return false
         backStack.add(Licenses)
@@ -207,6 +249,12 @@ object MainBackStack {
         return true
     }
 
+    fun openDrafts(backStack: MutableList<NavKey>): Boolean {
+        if (backStack.lastOrNull() == DraftsPage) return false
+        backStack.add(DraftsPage)
+        return true
+    }
+
     fun openQuests(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == QuestsPage) return false
         backStack.add(QuestsPage)
@@ -242,6 +290,19 @@ object MainBackStack {
     fun openCompose(backStack: MutableList<NavKey>): Boolean {
         if (backStack.lastOrNull() == ComposePost) return false
         backStack.add(ComposePost)
+        return true
+    }
+
+    fun openPostDraft(backStack: MutableList<NavKey>, draft: String): Boolean {
+        if (draft.isBlank() || (backStack.lastOrNull() as? ResumePostDraft)?.draft == draft) return false
+        backStack.add(ResumePostDraft(draft))
+        return true
+    }
+
+    fun openSharedPost(backStack: MutableList<NavKey>, token: Int, untouched: Set<Int> = emptySet()): Boolean {
+        if ((backStack.lastOrNull() as? ComposeShared)?.token == token) return false
+        backStack.removeAll { it is ComposeShared && it.token in untouched }
+        backStack.add(ComposeShared(token))
         return true
     }
 

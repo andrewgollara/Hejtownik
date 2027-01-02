@@ -65,6 +65,7 @@ class AppModuleTest {
                 module {
                     single<FeedStrings> { TestFeedStrings }
                     single<LocalSettingsStore> { InMemoryLocalSettings() }
+                    single<pl.hejtownik.android.mute.MuteListStore> { pl.hejtownik.android.mute.MemoryMuteList() }
                 },
         )
     }.koin

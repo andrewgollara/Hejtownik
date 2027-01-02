@@ -19,6 +19,7 @@ class PendingIntents(private val context: Context) {
             PendingIntentKind.OpenConversation -> conversation(spec)
             PendingIntentKind.OpenReplies -> main(spec)
             PendingIntentKind.OpenApp -> app(spec)
+            PendingIntentKind.OpenQuests -> app(spec)
             PendingIntentKind.OpenTarget -> target(spec)
             PendingIntentKind.Reply -> reply(spec)
             PendingIntentKind.MarkRead -> markRead(spec)

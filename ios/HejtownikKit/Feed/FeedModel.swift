@@ -32,7 +32,6 @@ public enum FeedLoadState: Equatable, Sendable {
 
 @Observable @MainActor
 public final class FeedModel {
-
     public static let pageSize = 20
 
     public private(set) var items: [FeedItem] = []
@@ -40,14 +39,10 @@ public final class FeedModel {
     public private(set) var period: FeedPeriod
     public private(set) var tags: [String]
     public private(set) var loadState: FeedLoadState = .initial
-
     public private(set) var refreshing = false
-
     public private(set) var appending = false
     public private(set) var endReached = false
-
     public private(set) var appendError: AppError?
-
     public private(set) var refreshError: AppError?
 
     public var showsPeriod: Bool { sorting != .newest }
@@ -55,10 +50,10 @@ public final class FeedModel {
     private let posts: PostsClient
     private let session: SessionClient
     private let preferences: FeedPreferencesStore
+    private let community: String?
     private let now: () -> Date
     private let calendar: Calendar
     private var revealed: Set<String>
-
     private var seen = Set<String>()
     private var nextPage = 1
     private var generation = 0
@@ -71,12 +66,14 @@ public final class FeedModel {
         posts: PostsClient,
         session: SessionClient,
         preferences: FeedPreferencesStore,
+        community: String? = nil,
         now: @escaping () -> Date = { Date() },
         calendar: Calendar = .hejto
     ) {
         self.posts = posts
         self.session = session
         self.preferences = preferences
+        self.community = community
         self.now = now
         self.calendar = calendar
         let stored = preferences.load()
@@ -98,7 +95,6 @@ public final class FeedModel {
     }
 
     public func loadNext() {
-
         guard loadState == .content, !endReached, !appending, !refreshing, appendError == nil else { return }
         let requestGeneration = generation
         let page = nextPage
@@ -152,7 +148,6 @@ public final class FeedModel {
         firstPageTask = Task { [weak self] in
             guard let self else { return }
             let result = await self.posts.feed(request)
-
             guard requestGeneration == self.generation else { return }
             switch result {
             case .success(let feedPage):
@@ -181,7 +176,6 @@ public final class FeedModel {
         if items.isEmpty {
             loadState = .error(error)
         } else {
-
             refreshError = error
         }
     }
@@ -214,9 +208,9 @@ public final class FeedModel {
     private func request(page: Int) -> FeedRequest {
         FeedRequest(
             sorting: sorting,
-
             period: sorting == .newest ? .all : period,
             tags: tags,
+            community: community,
             page: page,
             pageSize: FeedModel.pageSize
         )
@@ -296,7 +290,6 @@ public final class FeedModel {
             self.likesInFlight.remove(slug)
             self.likeTasks[slug] = nil
             if case .failure(let error) = result, !error.leavesItAsWanted(wantsLiked) {
-
                 self.update(slug) { $0.card.liked == wantsLiked ? $0.withLike(!wantsLiked, count: countBefore) : $0 }
             }
         }
@@ -306,7 +299,6 @@ public final class FeedModel {
         guard let index = items.firstIndex(where: { $0.slug == slug }), items[index].card.maskReason != nil else { return }
         revealed.insert(slug)
         persist()
-
         let post = items[index].post
         items[index] = item(for: post, now: now(), revealed: true)
     }

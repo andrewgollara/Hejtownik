@@ -119,6 +119,7 @@ class SnackbarTextsTest {
     @Test
     fun aForbiddenUnfollowBlockOrUnblockOfAUserDoesNotBlameTheOtherPerson() {
 
+
         for (kind in listOf(WriteKind.UnfollowUser, WriteKind.BlockUser, WriteKind.UnblockUser)) {
             val failed = render(SnackbarText.WriteFailed(kind, FailureReason.Forbidden, "kasia"))
             assertTrue("snackbar_reason_user_forbidden" !in failed, "$kind: $failed")
@@ -177,5 +178,15 @@ class SnackbarTextsTest {
         assertEquals("snackbar_action_undo", names.getValue(SnackbarActionLabel.Undo.labelRes))
         assertEquals("snackbar_action_show", names.getValue(SnackbarActionLabel.Show.labelRes))
         assertTrue(SnackbarActionLabel.entries.all { it.labelRes != 0 })
+    }
+
+    @Test
+    fun aDeletedDraftSaysSoWithoutItsTextOrName() {
+        assertEquals("snackbar_draft_deleted", render(SnackbarText.DraftDeleted("comment:ala-ma-kota")))
+    }
+
+    @Test
+    fun aHiddenPostSaysSoWithoutItsSlug() {
+        assertEquals("snackbar_post_hidden", render(SnackbarText.PostHidden("ala-ma-kota")))
     }
 }

@@ -41,11 +41,17 @@ class QuestsViewModelTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private class RecordingPublisher : pl.hejtownik.android.quests.widget.QuestWidgetPublisher {
+        val calls = mutableListOf<Pair<Int, Boolean>>()
+        override fun published(items: List<pl.hejtownik.core.model.UserQuest>, questsOff: Boolean) { calls += items.size to questsOff }
+    }
+
     private fun viewModel(
         repo: FakeQuestRepository,
         session: SessionManager,
         prefs: FakeContentPreferences = FakeContentPreferences(ContentPreferences()),
-    ) = QuestsViewModel(repo, session, prefs, clock)
+        widget: pl.hejtownik.android.quests.widget.QuestWidgetPublisher = pl.hejtownik.android.quests.widget.QuestWidgetPublisher.None,
+    ) = QuestsViewModel(repo, session, prefs, clock, widget)
 
     private val QuestsViewModel.current get() = state.value
 
@@ -65,6 +71,27 @@ class QuestsViewModelTest {
         advanceUntilIdle()
         assertEquals(0, repo.lists)
         assertEquals(0, repo.starts)
+    }
+
+    @Test
+    fun everyReadOfTheListIsHandedToTheWidgetAndAFailureIsNot() = runTest(dispatcher) {
+        val repo = FakeQuestRepository(listOf(userQuest(), expired))
+        val widget = RecordingPublisher()
+        val vm = viewModel(repo, loggedInSession(dispatcher), widget = widget)
+        advanceUntilIdle()
+        assertEquals(listOf(2 to false), widget.calls)
+        repo.listFailure = ApiError.Network(RuntimeException("x"))
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(1, widget.calls.size, "a failed read publishes nothing")
+    }
+
+    @Test
+    fun aGuestHandsNothingToTheWidget() = runTest(dispatcher) {
+        val widget = RecordingPublisher()
+        viewModel(FakeQuestRepository(listOf(userQuest())), guestSession(dispatcher), widget = widget)
+        advanceUntilIdle()
+        assertEquals(emptyList(), widget.calls)
     }
 
     @Test

@@ -27,9 +27,10 @@ class MainDrawerTest {
                 DrawerTarget.Quests,
                 DrawerTarget.FeedViewOf(FeedView.Saved),
                 DrawerTarget.FeedViewOf(FeedView.Followed),
+                DrawerTarget.Drafts,
             ),
             drawerSections[0].entries.map { it.target },
-            "Moje: Profil, Wiadomości, Powiadomienia, Wyzwania, Zapisane, Obserwowane",
+            "Moje: Profil, Wiadomości, Powiadomienia, Wyzwania, Zapisane, Obserwowane, Szkice",
         )
         assertEquals(
             listOf(DrawerTarget.Communities, DrawerTarget.Search, DrawerTarget.UsersDirectory, DrawerLinks, DrawerTarget.Videos),
@@ -87,6 +88,17 @@ class MainDrawerTest {
         val counts = DrawerCounts(notifications = 7, messages = 2)
         assertEquals(7, counts.of(DrawerBadge.Notifications), "the bell's number is the notifications'")
         assertEquals(2, counts.of(DrawerBadge.Messages), "the messages entry must not show the notifications number")
+    }
+
+    @Test
+    fun theCommandCenterEntryCarriesThePendingReportsCountAndNothingElseDoes() {
+        val entry = moderationDrawerSection.entries.filter { it.target == DrawerTarget.CommandCenter }
+        assertTrue(entry.isNotEmpty() && entry.all { it.badge == DrawerBadge.Pending }, "the staff entry shows the pending count")
+        val others = (allEntries + drawerPinnedSection.entries + moderationDrawerSection.entries).filter { it.target != DrawerTarget.CommandCenter }
+        assertTrue(others.none { it.badge == DrawerBadge.Pending }, "no other entry shows it")
+        val counts = DrawerCounts(notifications = 7, messages = 2, pending = 31)
+        assertEquals(31, counts.of(DrawerBadge.Pending))
+        assertEquals(7, counts.of(DrawerBadge.Notifications), "the pending count never leaks into the bell")
     }
 
     @Test

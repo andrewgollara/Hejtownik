@@ -6,7 +6,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.interact.SnackbarMessage
+import pl.hejtownik.android.interact.SnackbarText
+import pl.hejtownik.core.moderation.ActionLogSink
 import pl.hejtownik.core.moderation.ContentAction
 import pl.hejtownik.core.moderation.DecisionTarget
 import pl.hejtownik.core.moderation.DeleteReason
@@ -26,11 +31,14 @@ data class ModerationTarget(
     val postSlug: String,
     val username: String,
     val isDeleted: Boolean,
-)
+) {
+    override fun toString(): String = "ModerationTarget(kind=$kind, deleted=$isDeleted)"
+}
 
 sealed interface ContentModerationStep {
-
-    data class Menu(val target: ModerationTarget, val actions: List<ContentModerationChoice>) : ContentModerationStep
+    data class Menu(val target: ModerationTarget, val actions: List<ContentModerationChoice>) : ContentModerationStep {
+        override fun toString(): String = "Menu(${actions.size} actions)"
+    }
 
     data class Input(
         val target: ModerationTarget,
@@ -57,19 +65,55 @@ class ContentModerationViewModel(
     private val viewer: ViewerStore,
     writes: ModerationWrites = UnavailableModerationWrites,
     private val writesEnabled: Boolean = ModerationFeatures.writesEnabled,
+    log: ActionLogSink = ActionLogSink.None,
+    private val messages: SnackbarController = SnackbarController(),
 ) : ViewModel() {
-    private val flow = ModerationFlow(viewModelScope, writes, { viewer.moderatorLevel.value }, writesEnabled)
+    private val flow = ModerationFlow(viewModelScope, writes, { viewer.moderatorLevel.value }, writesEnabled, log)
     val flowState: StateFlow<ModerationFlowState> = flow.state
 
     private val _step = MutableStateFlow<ContentModerationStep?>(null)
     val step: StateFlow<ContentModerationStep?> = _step.asStateFlow()
+
+    val moderatorLevel: StateFlow<pl.hejtownik.core.model.ModeratorLevel> get() = viewer.moderatorLevel
+
+    init {
+        viewModelScope.launch { viewer.moderatorLevel.collect { onLevelChanged() } }
+    }
+
+    private fun onLevelChanged() {
+        val level = viewer.moderatorLevel.value
+        val said = when (val step = _step.value) {
+            null -> false
+            is ContentModerationStep.Menu -> {
+                val left = step.actions.filter { it in menuFor(step.target) }
+                if (left.isNotEmpty()) {
+                    if (left != step.actions) _step.value = step.copy(actions = left)
+                    false
+                } else {
+                    _step.value = null
+                    level.isModerator
+                }
+            }
+            is ContentModerationStep.Input -> if (step.choice in menuFor(step.target)) false else {
+                _step.value = null
+                level.isModerator
+            }
+        }
+        val confirming = flow.state.value as? ModerationFlowState.Confirming
+        val cancelled = confirming != null && !level.hasAtLeast(confirming.op.minLevel)
+        if (cancelled) {
+            flow.cancel()
+            _step.value = null
+        }
+        if (said || (cancelled && level.isModerator)) messages.show(SnackbarMessage(SnackbarText.ActionNoLongerAvailable))
+    }
 
     fun offered(target: ModerationTarget): Boolean = menuFor(target).isNotEmpty()
 
     private fun menuFor(target: ModerationTarget): List<ContentModerationChoice> {
         if (!writesEnabled) return emptyList()
         val allowed = allowedContentActions(target.kind, viewer.moderatorLevel.value, target.isDeleted)
-        return ContentModerationChoice.entries.filter { it.action in allowed }
+        return ContentModerationChoice.entries.filter { it.action in allowed && (it != ContentModerationChoice.Warn || target.username.isNotBlank()) }
     }
 
     fun open(target: ModerationTarget) {

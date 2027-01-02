@@ -29,17 +29,26 @@ class BlockedUsersSync(
 
     private suspend fun hydrate(viewer: String) {
         val generation = store.generation
-        val result = users.blockedUsers(page = 1, pageSize = PAGE_SIZE)
-        if (result !is ApiResult.Ok) return
-        for (entry in result.value.items) {
-            val user = entry.username
-            if (user.equals(viewer, ignoreCase = true)) continue
-            store.setIfCurrent(generation, user, true)
+        var page = 1
+        while (page <= MAX_PAGES) {
+            val result = users.blockedUsers(page = page, pageSize = PAGE_SIZE)
+            if (result !is ApiResult.Ok) return
+            for (entry in result.value.items) {
+                val user = entry.username
+                if (user.equals(viewer, ignoreCase = true)) continue
+                store.setIfCurrent(generation, user, true)
+            }
+            if (!result.value.hasNext) {
+                store.markFullyLoadedIfCurrent(generation)
+                return
+            }
+            page++
         }
     }
 
     private companion object {
-
         const val PAGE_SIZE = 50
+
+        const val MAX_PAGES = 100
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_drafts">Szkice</string>
+    <string name="drafts_title">Szkice</string>
+    <string name="drafts_login_required">Zaloguj się, aby zobaczyć swoje szkice.</string>
+    <string name="drafts_empty_title">Brak szkiców</string>
+    <string name="drafts_empty_body">Zaczęty wpis, komentarz albo edycja zapisuje się tu sam, tylko na tym telefonie.</string>
+    <string name="drafts_note">Szkice są tylko na tym telefonie. Nic stąd nie jest wysyłane.</string>
+    <string name="drafts_kind_new_post">Nowy wpis</string>
+    <string name="drafts_kind_comment">Komentarz do wpisu: %1$s</string>
+    <string name="drafts_kind_edit">Edycja wpisu: %1$s</string>
+    <string name="drafts_no_text">Bez tekstu</string>
+    <string name="drafts_open_description">Otwórz szkic</string>
+    <string name="drafts_delete_description">Usuń szkic: %1$s</string>
+    <string name="drafts_delete_all">Usuń wszystkie</string>
+    <string name="drafts_delete_all_title">Usunąć wszystkie szkice?</string>
+    <string name="drafts_delete_all_body">Wszystkie szkice znikną z tego telefonu. Tego nie można cofnąć.</string>
+    <string name="drafts_delete_all_cancel">Anuluj</string>
+    <string name="snackbar_draft_deleted">Szkic usunięty</string>
+    <string name="snackbar_draft_saved">Szkic zapisany</string>
+    <string name="snackbar_draft_saved_no_pictures">Szkic zapisany. Zdjęcia nie są w nim zachowywane.</string>
+    <string name="compose_save_draft">Zapisz jako szkic i zamknij</string>
+    <string name="compose_draft_pictures_note">Zdjęcia nie zapisują się w szkicu. Zostaje tekst, tytuł, adres i przełącznik 18+.</string>
+    <string name="compose_drafts_full_note">Masz już %1$d szkiców, więc ten wpis nie zapisze się jako szkic. Usuń któryś w „Szkicach”, a tekst zostanie na tym ekranie.</string>
+    <string name="new_post_choice_title_one">Masz zapisany szkic</string>
+    <string name="new_post_choice_title_many">Masz zapisane szkice (%1$d)</string>
+    <string name="new_post_choice_body_one">Wznów go albo zacznij nowy wpis. Szkic zostaje w „Szkicach”.</string>
+    <string name="new_post_choice_body_many">Wznów jeden z nich albo zacznij nowy wpis. Pozostałe zostają w „Szkicach”.</string>
+    <string name="new_post_choice_body_full">Masz już %1$d szkiców, czyli tyle, ile telefon trzyma. Wznów któryś albo usuń jeden w „Szkicach”, żeby zacząć nowy wpis.</string>
+    <string name="new_post_choice_resume">Wznów szkic</string>
+    <string name="new_post_choice_start_over">Zacznij od nowa</string>
+    <string name="new_post_choice_cancel">Anuluj</string>
+</resources>

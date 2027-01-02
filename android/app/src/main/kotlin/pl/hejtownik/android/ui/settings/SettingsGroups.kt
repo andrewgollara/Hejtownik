@@ -63,6 +63,7 @@ internal object SettingsGroupIds {
     const val Tinder = "tinder"
 
     const val HejtoStats = "hejtostats"
+    const val CommandCenter = "command_center"
     const val Account = "account"
     const val About = "about"
 
@@ -111,7 +112,10 @@ internal fun settingsGroups(scope: SettingsGroupScope): List<SettingsGroup> = bu
         add(messagesGroup(scope))
         add(tinderGroup(scope))
         add(hejtoStatsGroup(scope))
+        add(commandCenterGroup(scope))
         add(accountGroup(scope))
+    } else {
+        add(commandCenterGroup(scope))
     }
     add(aboutGroup(scope))
     if (scope.state.local.elite.unlocked) add(eliteGroup(scope))
@@ -170,6 +174,14 @@ private fun ColumnScope.BehaviourRows(local: LocalSettings, actions: SettingsAct
         checked = local.previewsFromOtherSites,
         onCheckedChange = actions.onPreviewsFromOtherSites,
         icon = HejtoIcons.Lock,
+    )
+    HejtoSettingsRow(
+        title = stringResource(R.string.mute_title),
+        infoNote = stringResource(R.string.mute_settings_note),
+        onClick = actions.onOpenMuteList,
+        trailing = { HejtoSettingsChevron() },
+        icon = HejtoIcons.VisibilityOff,
+        keywords = stringResource(R.string.mute_settings_keywords),
     )
 }
 
@@ -295,6 +307,12 @@ private fun accountGroup(scope: SettingsGroupScope) = SettingsGroup(
         ban?.let { BanNoticeCard(it) }
         HejtoSettingsRow(title = stringResource(R.string.settings_account_signed_in_as, state.accountName.orEmpty()), icon = HejtoIcons.Person)
         HejtoSettingsRow(
+            title = stringResource(R.string.settings_profile_images),
+            onClick = scope.actions.onOpenProfileImages,
+            trailing = { HejtoSettingsChevron() },
+            icon = HejtoIcons.AddPhoto,
+        )
+        HejtoSettingsRow(
             title = stringResource(R.string.settings_warnings),
             onClick = scope.actions.onOpenWarnings,
             trailing = { HejtoSettingsChevron() },
@@ -398,6 +416,7 @@ private fun eliteGroup(scope: SettingsGroupScope) = SettingsGroup(
             infoNote = stringResource(R.string.settings_elite_quest_reminders_note),
             icon = HejtoIcons.Flame,
         )
+        HejtoSettingsNote(stringResource(R.string.settings_quest_widget_note))
 
         QuestAutomationEliteRow(onOpen = scope.actions.onOpenQuestAutomation)
         if (scope.state.routeMode == RouteMode.Tor) HejtoSettingsNote(stringResource(R.string.route_background_note))

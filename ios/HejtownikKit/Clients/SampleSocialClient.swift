@@ -28,6 +28,10 @@ public final class SampleSocialClient: SocialClient {
         .success(page <= 1 ? [ProfileInfo(username: "marek_k", numPosts: 10)] : [])
     }
 
+    public func users(query: String?, sortByName: Bool, page: Int) async -> Result<[ProfileInfo], AppError> {
+        .success(page <= 1 ? [ProfileInfo(username: "marek_k", rank: "Weteran"), ProfileInfo(username: "ania", rank: "Nowicjusz")] : [])
+    }
+
     public func searchPosts(query: String, page: Int) async -> Result<FeedPage, AppError> {
         .success(FeedPage(items: page <= 1 ? SampleData.posts(now: now) : [], page: page, hasNext: false))
     }

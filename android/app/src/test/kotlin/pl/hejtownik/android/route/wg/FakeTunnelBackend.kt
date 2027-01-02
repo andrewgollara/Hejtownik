@@ -18,6 +18,8 @@ class FakeTunnelBackend(override val available: Boolean = true) : TunnelBackend 
 
     var statsFailure: Throwable? = null
 
+    var statsUnreadable = false
+
     var downFailures = 0
 
     var onPoke: () -> Unit = {}
@@ -51,5 +53,5 @@ class FakeTunnelBackend(override val available: Boolean = true) : TunnelBackend 
         onPoke()
     }
 
-    override suspend fun stats(config: WgConfig): TunnelStats? = statsFailure?.let { throw it } ?: if (up.value) stats else null
+    override suspend fun stats(config: WgConfig): TunnelStats? = statsFailure?.let { throw it } ?: if (up.value && !statsUnreadable) stats else null
 }

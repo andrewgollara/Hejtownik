@@ -16,6 +16,9 @@ public final class ComposeModel {
     public private(set) var communities: [CommunityOption] = []
     public private(set) var communitiesError: AppError?
     public private(set) var phase: Phase = .editing
+    public private(set) var images: [PickedImage] = []
+    public static let maxDiscussionImages = 4
+    public static let maxLinkImages = 1
 
     private let posts: PostsClient
     private let session: SessionClient
@@ -40,6 +43,20 @@ public final class ComposeModel {
     }
 
     public var canSend: Bool { missing == nil && phase != .sending && phase != .sent }
+
+    public var imageLimit: Int { kind == .link ? ComposeModel.maxLinkImages : ComposeModel.maxDiscussionImages }
+
+    public var canAddImage: Bool { images.count < imageLimit && phase != .sending && phase != .sent }
+
+    public func addImage(_ image: PickedImage) {
+        guard canAddImage else { return }
+        images.append(image)
+    }
+
+    public func removeImage(at index: Int) {
+        guard images.indices.contains(index), phase != .sending else { return }
+        images.remove(at: index)
+    }
 
     public static func validLink(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,14 +89,30 @@ public final class ComposeModel {
             return
         }
         phase = .sending
-        let draft: NewPostDraft
-        if kind == .link, let address = ComposeModel.validLink(link) {
-            draft = NewPostDraft(community: community.slug, title: title.trimmingCharacters(in: .whitespacesAndNewlines), link: address, content: content, nsfw: nsfw)
-        } else {
-            draft = NewPostDraft(community: community.slug, content: content, nsfw: nsfw)
-        }
+        let sending = Array(images.prefix(imageLimit))
+        let chosenKind = kind
+        let address = ComposeModel.validLink(link)
+        let headline = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = content
+        let adult = nsfw
         sendTask = Task { [weak self] in
             guard let self else { return }
+            var uuids: [String] = []
+            for image in sending {
+                switch await self.posts.uploadImage(image, forComment: false) {
+                case .success(let uuid):
+                    uuids.append(uuid)
+                case .failure(let error):
+                    self.phase = .failed(error)
+                    return
+                }
+            }
+            let draft: NewPostDraft
+            if chosenKind == .link, let address {
+                draft = NewPostDraft(community: community.slug, title: headline, link: address, content: text, nsfw: adult, imageUuids: uuids)
+            } else {
+                draft = NewPostDraft(community: community.slug, content: text, nsfw: adult, imageUuids: uuids)
+            }
             let result = await self.posts.createPost(draft)
             switch result {
             case .success: self.phase = .sent

@@ -18,9 +18,8 @@ struct LinkRouterTests {
         }
     }
 
-    @Test func mentionsAndTagsAreNeverHandedToTheSystem() {
-
-        #expect(LinkRouter.action(for: .mention(username: "kasia")) == .ignore)
-        #expect(LinkRouter.action(for: .tag("kotlin")) == .ignore)
+    @Test func mentionsAndTagsOpenTheirScreensInTheApp() {
+        #expect(LinkRouter.action(for: .mention(username: "kasia")) == .openProfile(username: "kasia"))
+        #expect(LinkRouter.action(for: .tag("kotlin")) == .openTag("kotlin"))
     }
 }

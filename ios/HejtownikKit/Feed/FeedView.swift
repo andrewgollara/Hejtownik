@@ -5,13 +5,24 @@ public struct FeedView: View {
     private let onOpenPost: (PostSummary) -> Void
     private let onRequireLogin: () -> Void
     private let transitionNamespace: Namespace.ID?
+    private let title: String
+    private let onOpenAuthor: (String) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
-    public init(model: FeedModel, onOpenPost: @escaping (PostSummary) -> Void, onRequireLogin: @escaping () -> Void, transitionNamespace: Namespace.ID? = nil) {
+    public init(
+        model: FeedModel,
+        onOpenPost: @escaping (PostSummary) -> Void,
+        onRequireLogin: @escaping () -> Void,
+        transitionNamespace: Namespace.ID? = nil,
+        title: String = "Główna",
+        onOpenAuthor: @escaping (String) -> Void = { _ in }
+    ) {
         _model = State(initialValue: model)
         self.onOpenPost = onOpenPost
         self.onRequireLogin = onRequireLogin
         self.transitionNamespace = transitionNamespace
+        self.title = title
+        self.onOpenAuthor = onOpenAuthor
     }
 
     @ViewBuilder private func cardSource(_ card: PostCard, id: String) -> some View {
@@ -36,7 +47,7 @@ public struct FeedView: View {
                     onClearTags: { model.clearTags() }
                 )
             }
-            .navigationTitle("Główna")
+            .navigationTitle(title)
             .task { model.start() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { model.relabel() }
@@ -88,12 +99,12 @@ public struct FeedView: View {
                                 model.toggleLike(slug: item.slug, wantsLiked: wantsLiked, onRequireLogin: onRequireLogin)
                             },
                             onTagTap: { tag in model.filterByTag(tag) },
-                            onReveal: { model.reveal(slug: item.slug) }
+                            onReveal: { model.reveal(slug: item.slug) },
+                            onAuthorTap: { onOpenAuthor(item.post.author.username) }
                         ),
                         id: item.slug
                     )
                     .onAppear {
-
                         if item.slug == model.items.suffix(3).first?.slug { model.loadNext() }
                     }
                 }

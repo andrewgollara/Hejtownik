@@ -9,14 +9,17 @@ struct MainShellView: View {
     let session: SessionClient
     let posts: PostsClient
     let social: SocialClient
+    let appearance: AppearanceModel
     let openPostOnStart: String?
     let onShowLogin: () -> Void
     let onLogout: () -> Void
     @State private var selection: MainTab = .feed
     @Namespace private var zoom
     @State private var composing = false
-    @State private var feedPath: [PostRoute] = []
-    @State private var searchPath: [SearchRoute] = []
+    @State private var feedPath: [AppRoute] = []
+    @State private var searchPath: [AppRoute] = []
+    @State private var notificationsPath: [AppRoute] = []
+    @State private var profilePath: [AppRoute] = []
     @State private var notificationsModel: NotificationsModel
     @State private var searchModel: SearchModel
     @State private var feedModel: FeedModel
@@ -26,6 +29,7 @@ struct MainShellView: View {
         session: SessionClient,
         posts: PostsClient,
         social: SocialClient,
+        appearance: AppearanceModel,
         openPostOnStart: String?,
         onShowLogin: @escaping () -> Void,
         onLogout: @escaping () -> Void
@@ -34,6 +38,7 @@ struct MainShellView: View {
         self.session = session
         self.posts = posts
         self.social = social
+        self.appearance = appearance
         self.openPostOnStart = openPostOnStart
         self.onShowLogin = onShowLogin
         self.onLogout = onLogout
@@ -48,9 +53,10 @@ struct MainShellView: View {
                 NavigationStack(path: $feedPath) {
                     FeedView(
                         model: feedModel,
-                        onOpenPost: { post in feedPath.append(PostRoute(slug: post.slug, post: post)) },
+                        onOpenPost: { post in feedPath.append(.post(PostRoute(slug: post.slug, post: post))) },
                         onRequireLogin: onShowLogin,
-                        transitionNamespace: zoom
+                        transitionNamespace: zoom,
+                        onOpenAuthor: { name in feedPath.append(.profile(name)) }
                     )
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -65,18 +71,13 @@ struct MainShellView: View {
                     .sheet(isPresented: $composing) {
                         ComposeView(model: ComposeModel(posts: posts, session: session))
                     }
-                    .navigationDestination(for: PostRoute.self) { route in
-                        PostDetailView(
-                            model: PostDetailModel(slug: route.slug, post: route.post, posts: posts, session: session),
-                            onOpenPost: { slug in feedPath.append(PostRoute(slug: slug)) },
-                            onRequireLogin: onShowLogin
-                        )
-                        .navigationTransition(.zoom(sourceID: route.slug, in: zoom))
+                    .navigationDestination(for: AppRoute.self) { route in
+                        destination(for: route, push: { feedPath.append($0) }, zoomNamespace: zoom)
                     }
                 }
                 .task {
                     if let slug = openPostOnStart, feedPath.isEmpty {
-                        feedPath.append(PostRoute(slug: slug))
+                        feedPath.append(.post(PostRoute(slug: slug)))
                     }
                 }
             }
@@ -86,39 +87,103 @@ struct MainShellView: View {
                         model: searchModel,
                         onOpenPost: { post in searchPath.append(.post(PostRoute(slug: post.slug, post: post))) },
                         onOpenProfile: { name in searchPath.append(.profile(name)) },
-                        onRequireLogin: onShowLogin
+                        onRequireLogin: onShowLogin,
+                        onOpenTag: { name in searchPath.append(.tag(name)) }
                     )
-                    .navigationDestination(for: SearchRoute.self) { route in
-                        switch route {
-                        case .post(let post):
-                            PostDetailView(
-                                model: PostDetailModel(slug: post.slug, post: post.post, posts: posts, session: session),
-                                onOpenPost: { slug in searchPath.append(.post(PostRoute(slug: slug))) },
-                                onRequireLogin: onShowLogin
-                            )
-                        case .profile(let name):
-                            ProfileView(model: ProfileModel(username: name, social: social, session: session), onRequireLogin: onShowLogin)
-                        }
+                    .navigationDestination(for: AppRoute.self) { route in
+                        destination(for: route, push: { searchPath.append($0) }, zoomNamespace: nil)
                     }
                 }
             }
             Tab("Powiadomienia", systemImage: "bell", value: MainTab.notifications) {
-                NavigationStack {
-                    NotificationsView(model: notificationsModel, onShowLogin: onShowLogin)
+                NavigationStack(path: $notificationsPath) {
+                    NotificationsView(
+                        model: notificationsModel,
+                        onShowLogin: onShowLogin,
+                        onOpenPost: { slug in notificationsPath.append(.post(PostRoute(slug: slug))) },
+                        onOpenProfile: { name in notificationsPath.append(.profile(name)) }
+                    )
+                    .navigationDestination(for: AppRoute.self) { route in
+                        destination(for: route, push: { notificationsPath.append($0) }, zoomNamespace: nil)
+                    }
                 }
             }
             Tab("Profil", systemImage: "person.crop.circle", value: MainTab.profile) {
-                NavigationStack {
-                    if let username {
-                        ProfileView(model: ProfileModel(username: username, social: social, session: session), onRequireLogin: onShowLogin, onLogout: onLogout)
-                    } else {
-                        ProfilePlaceholderView(username: nil, onShowLogin: onShowLogin, onLogout: onLogout)
-                            .navigationTitle("Profil")
-                    }
+                NavigationStack(path: $profilePath) {
+                    profileRoot
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Menu {
+                                    Button { profilePath.append(.users) } label: { Label("Użytkownicy", systemImage: "person.2") }
+                                    Button { profilePath.append(.communities) } label: { Label("Społeczności", systemImage: "rectangle.3.group") }
+                                    Button { profilePath.append(.settings) } label: { Label("Ustawienia", systemImage: "gearshape") }
+                                } label: {
+                                    Image(systemName: "ellipsis.circle")
+                                }
+                                .accessibilityLabel("Więcej")
+                            }
+                        }
+                        .navigationDestination(for: AppRoute.self) { route in
+                            destination(for: route, push: { profilePath.append($0) }, zoomNamespace: nil)
+                        }
                 }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+    }
+
+    @ViewBuilder private var profileRoot: some View {
+        if let username {
+            ProfileView(model: ProfileModel(username: username, social: social, session: session), onRequireLogin: onShowLogin, onLogout: onLogout)
+        } else {
+            ProfilePlaceholderView(username: nil, onShowLogin: onShowLogin, onLogout: onLogout)
+                .navigationTitle("Profil")
+        }
+    }
+
+    @ViewBuilder private func destination(for route: AppRoute, push: @escaping (AppRoute) -> Void, zoomNamespace: Namespace.ID?) -> some View {
+        switch route {
+        case .post(let post):
+            let screen = PostDetailView(
+                model: PostDetailModel(slug: post.slug, post: post.post, posts: posts, session: session),
+                onOpenPost: { slug in push(.post(PostRoute(slug: slug))) },
+                onRequireLogin: onShowLogin,
+                onOpenProfile: { name in push(.profile(name)) },
+                onOpenTag: { name in push(.tag(name)) },
+                onOpenCommunity: { slug in push(.community(slug)) }
+            )
+            if let zoomNamespace {
+                screen.navigationTransition(.zoom(sourceID: post.slug, in: zoomNamespace))
+            } else {
+                screen
+            }
+        case .profile(let name):
+            ProfileView(model: ProfileModel(username: name, social: social, session: session), onRequireLogin: onShowLogin)
+        case .tag(let name):
+            FeedView(
+                model: FeedModel(posts: posts, session: session, preferences: InMemoryFeedPreferencesStore(FeedPreferences(tags: [name]))),
+                onOpenPost: { post in push(.post(PostRoute(slug: post.slug, post: post))) },
+                onRequireLogin: onShowLogin,
+                title: "#\(name)",
+                onOpenAuthor: { author in push(.profile(author)) }
+            )
+        case .community(let slug):
+            CommunityView(
+                model: CommunityModel(slug: slug, posts: posts, session: session),
+                feedModel: FeedModel(posts: posts, session: session, preferences: InMemoryFeedPreferencesStore(), community: slug),
+                onOpenPost: { post in push(.post(PostRoute(slug: post.slug, post: post))) },
+                onOpenAuthor: { author in push(.profile(author)) },
+                onRequireLogin: onShowLogin
+            )
+        case .communities:
+            CommunitiesView(model: CommunitiesModel(posts: posts), onOpenCommunity: { slug in push(.community(slug)) })
+        case .users:
+            UsersDirectoryView(model: UsersDirectoryModel(social: social), onOpenProfile: { name in push(.profile(name)) })
+        case .settings:
+            SettingsView(appearance: appearance, username: username, onLogout: onLogout)
+        case .licences:
+            LicencesView()
+        }
     }
 }
 
@@ -160,9 +225,4 @@ struct ProfilePlaceholderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HejtoTheme.screenBackground)
     }
-}
-
-enum SearchRoute: Hashable {
-    case post(PostRoute)
-    case profile(String)
 }

@@ -314,6 +314,38 @@ class CommentImagesTest {
     }
 
     @Test
+    fun aPictureChosenDuringAFailedSendIsAttachedWhenTheBarIsFreeAgain() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        repo.uploadScript += ApiResult.Err(ApiError.Server(503))
+        repo.uploadGate = CompletableDeferred()
+        vm.addImages(listOf(uri(1)))
+        vm.send(requireLogin)
+        runCurrent()
+        assertTrue(vm.current.sending)
+        vm.addImages(listOf(uri(2)))
+        repo.uploadGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.current.sending)
+        assertEquals(listOf(uri(1), uri(2)), vm.current.images.map { it.uri })
+    }
+
+    @Test
+    fun aPictureChosenDuringASuccessfulSendIsKeptForTheNextComment() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        repo.uploadGate = CompletableDeferred()
+        vm.addImages(listOf(uri(1)))
+        vm.send(requireLogin)
+        runCurrent()
+        vm.addImages(listOf(uri(2)))
+        repo.uploadGate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("uploaded"), repo.commentCalls.single().imageUuids, "the late picture is not part of the comment that went out")
+        assertEquals(listOf(uri(2)), vm.current.images.map { it.uri })
+    }
+
+    @Test
     fun picturesAreNeverInTheSavedStateTheDraftStoreOrTheStateText() = runTest(dispatcher) {
         val handle = SavedStateHandle()
         val vm = viewModel(handle)
@@ -329,6 +361,8 @@ class CommentImagesTest {
         assertEquals("tekst", reopened.current.draft)
         assertTrue(reopened.current.images.isEmpty())
     }
+
+
 
     @Test
     fun editingKeepsTheCommentsPicturesAndCanAddAndRemove() = runTest(dispatcher) {
@@ -395,10 +429,12 @@ class CommentImagesTest {
         assertTrue(vm.current.keptImages.isEmpty())
     }
 
+
+
     private val five = listOf("k1", "k2", "k3", "k4", "k5")
 
     @Test
-    fun aTextOnlyEditOfACommentWithFivePicturesLeavesThePicturesAlone() = runTest(dispatcher) {
+    fun aTextOnlyEditOfACommentWithFivePicturesSendsAllFiveBack() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
         vm.startEdit("c9", "tekst", null, five, requireLogin)
@@ -407,8 +443,22 @@ class CommentImagesTest {
         vm.send(requireLogin)
         advanceUntilIdle()
         val call = repo.editCalls.single()
-        assertEquals(emptyList(), call.imageUuids)
-        assertFalse(call.replaceImages, "images are not sent at all")
+        assertEquals(five, call.imageUuids)
+        assertTrue(call.replaceImages, "the whole list goes out, so the server cannot drop a picture the person never removed")
+    }
+
+    @Test
+    fun aTextOnlyEditOfACommentWithOnePictureSendsThatPictureBack() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.startEdit("c9", "tekst", "p1", listOf("k1"), requireLogin)
+        vm.onDraftChange("poprawiony")
+        vm.send(requireLogin)
+        advanceUntilIdle()
+        val call = repo.editCalls.single()
+        assertEquals("poprawiony", call.content)
+        assertEquals(listOf("k1"), call.imageUuids)
+        assertTrue(call.replaceImages)
     }
 
     @Test

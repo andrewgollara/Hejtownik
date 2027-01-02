@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import pl.hejtownik.core.automation.AutomationComments
 import pl.hejtownik.core.automation.AutomationCounters
 import pl.hejtownik.core.automation.AutomationState
+import pl.hejtownik.core.automation.DryRunEntry
 import pl.hejtownik.core.automation.StopRecord
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -24,6 +25,7 @@ data class QuestAutomationUi(
     val lastStop: StopRecord? = null,
     val counters: AutomationCounters = AutomationCounters(0, 0),
     val askingConsent: Boolean = false,
+    val dryLog: List<DryRunEntry> = emptyList(),
 ) {
     val locked: Boolean get() = lockedUntil != null
 }
@@ -47,6 +49,7 @@ class QuestAutomationViewModel(
             lastStop = s.lastStop,
             counters = s.counters(now),
             askingConsent = ask,
+            dryLog = s.dryLog,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuestAutomationUi(prefs = prefs.state.value))
 
@@ -83,6 +86,10 @@ class QuestAutomationViewModel(
     fun setStart(on: Boolean) = prefs.update { it.copy(start = on) }
 
     fun setComment(on: Boolean) = prefs.update { it.copy(comment = on) }
+
+    fun setDryRun(on: Boolean) = prefs.update { it.copy(dryRun = on) }
+
+    fun setQuiet(on: Boolean) = prefs.update { it.copy(quiet = on) }
 
     fun saveComments(text: String) = prefs.update { it.copy(comments = AutomationComments.parse(text)) }
 }

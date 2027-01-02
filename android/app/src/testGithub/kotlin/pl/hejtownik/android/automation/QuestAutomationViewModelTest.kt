@@ -20,7 +20,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pl.hejtownik.core.automation.AutomationKind
 import pl.hejtownik.core.automation.AutomationState
+import pl.hejtownik.core.automation.DryRunEntry
 import pl.hejtownik.core.automation.QuestAutomationLimits
 import pl.hejtownik.core.automation.StopReason
 import pl.hejtownik.core.automation.StopRecord
@@ -177,5 +179,18 @@ class QuestAutomationViewModelTest {
         runCurrent()
         assertEquals(2, vm.ui.value.counters.lastHour)
         assertEquals(3, vm.ui.value.counters.lastDay)
+    }
+
+    @Test
+    fun theRehearsalAndTheQuietHoursAreChosenOnTheScreenAndTheRehearsalListIsShown() = runTest {
+        val model = vm()
+        model.setDryRun(true)
+        model.setQuiet(false)
+        state.value = AutomationState(dryLog = listOf(DryRunEntry(now, AutomationKind.Piorun, "p1")))
+        runCurrent()
+
+        assertTrue(prefs.state.value.dryRun)
+        assertFalse(prefs.state.value.quiet)
+        assertEquals("p1", model.ui.value.dryLog.single().postSlug)
     }
 }

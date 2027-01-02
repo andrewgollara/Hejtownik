@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pl.hejtownik.core.automation.AutomationKind
 import pl.hejtownik.core.automation.AutomationState
+import pl.hejtownik.core.automation.QuietHours
 import pl.hejtownik.core.automation.PendingAction
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -34,6 +35,24 @@ class AutomationStoresTest {
     fun aFreshInstallHasEverythingOff() {
         assertEquals(AutomationPrefs(), AutomationPrefsStore.of(context).state.value)
         assertFalse(AutomationPrefs().settings(eliteUnlocked = true).enabled)
+    }
+
+    @Test
+    fun quietHoursAreOnAndTheRehearsalIsOffByDefaultAndBothReachTheEngine() {
+        val prefs = AutomationPrefs(enabled = true, consented = true)
+        assertTrue(prefs.quiet)
+        assertFalse(prefs.dryRun)
+        assertEquals(QuietHours.DEFAULT, prefs.settings(true).quietHours)
+        assertEquals(QuietHours.OFF, prefs.copy(quiet = false).settings(true).quietHours)
+        assertTrue(prefs.copy(dryRun = true).settings(true).dryRun)
+    }
+
+    @Test
+    fun theNewChoicesSurviveARestart() {
+        AutomationPrefsStore.of(context).update { it.copy(dryRun = true, quiet = false) }
+        val again = AutomationPrefsStore.of(context).state.value
+        assertTrue(again.dryRun)
+        assertFalse(again.quiet)
     }
 
     @Test

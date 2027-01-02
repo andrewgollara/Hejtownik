@@ -12,14 +12,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.root.RootUiState
 import pl.hejtownik.android.root.RootViewModel
 import pl.hejtownik.android.root.contentKey
+import pl.hejtownik.android.share.SharedPostInbox
 import pl.hejtownik.android.ui.route.RouteBannerHost
 
 @Composable
 fun RootScreen(viewModel: RootViewModel = koinViewModel()) {
+    val sharedPosts = koinInject<SharedPostInbox>()
+    val logout: () -> Unit = viewModel::logout
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val stateHolder = rememberSaveableStateHolder()
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -43,7 +47,10 @@ fun RootScreen(viewModel: RootViewModel = koinViewModel()) {
                         is RootUiState.Main -> MainScreen(
                             username = current.username,
                             onShowLogin = viewModel::showLogin,
-                            onLogout = viewModel::logout,
+                            onLogout = {
+                                sharedPosts.clear()
+                                logout()
+                            },
                         )
                     }
                 }

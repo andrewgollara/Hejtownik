@@ -57,12 +57,15 @@ enum class FeedError {
 
     NotFound,
     Other,
+
+    Challenge,
 }
 
 internal fun ApiError.toFeedError(): FeedError = when (this) {
     is ApiError.Network -> FeedError.Network
     is ApiError.RateLimited -> FeedError.RateLimited
-    is ApiError.Server, ApiError.Challenge -> FeedError.Server
+    is ApiError.Server -> FeedError.Server
+    ApiError.Challenge -> FeedError.Challenge
     is ApiError.Decoding -> FeedError.Decoding
     ApiError.Unauthorized, is ApiError.LoginFailed -> FeedError.Unauthorized
     ApiError.Forbidden -> FeedError.Forbidden

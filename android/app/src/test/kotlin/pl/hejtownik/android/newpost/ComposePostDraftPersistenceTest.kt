@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.setMain
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.detail.loggedInSession
 import pl.hejtownik.android.editor.InMemoryDraftPersistence
-import pl.hejtownik.android.editor.POST_DRAFT_KEY
+import pl.hejtownik.android.editor.postDraftKey
 import pl.hejtownik.android.interact.FakeWriteRepository
 import pl.hejtownik.android.interact.InteractionHarness
 import pl.hejtownik.android.settings.InMemoryLocalSettings
@@ -35,7 +35,7 @@ class ComposePostDraftPersistenceTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun viewModel(handle: SavedStateHandle = SavedStateHandle()): ComposePostViewModel {
+    private suspend fun viewModel(handle: SavedStateHandle = SavedStateHandle(), draft: String? = null): ComposePostViewModel {
         val session = loggedInSession(dispatcher)
         return ComposePostViewModel(
             posts = repo,
@@ -47,6 +47,7 @@ class ComposePostDraftPersistenceTest {
             savedState = handle,
             localSettings = InMemoryLocalSettings(LocalSettings(defaultCommunity = hydepark)),
             persist = store,
+            draft = draft,
         )
     }
 
@@ -56,8 +57,8 @@ class ComposePostDraftPersistenceTest {
             onTextChange("**mocny** wpis\n\n- jeden\n- dwa")
             onTitleChange("Tytuł")
         }
-        assertEquals("**mocny** wpis\n\n- jeden\n- dwa", store.load(POST_DRAFT_KEY))
-        val reopened = viewModel(SavedStateHandle())
+        assertEquals("**mocny** wpis\n\n- jeden\n- dwa", store.load(postDraftKey("1")))
+        val reopened = viewModel(SavedStateHandle(), draft = "1")
         assertEquals("**mocny** wpis\n\n- jeden\n- dwa", reopened.state.value.text)
         assertEquals("Tytuł", reopened.state.value.title)
     }
@@ -69,7 +70,7 @@ class ComposePostDraftPersistenceTest {
         viewModel.requestClose()
         viewModel.discard()
         advanceUntilIdle()
-        assertNull(store.load(POST_DRAFT_KEY))
+        assertNull(store.load(postDraftKey("1")))
     }
 
     @Test

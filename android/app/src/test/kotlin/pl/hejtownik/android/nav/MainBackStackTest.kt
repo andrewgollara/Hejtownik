@@ -407,6 +407,18 @@ class MainBackStackTest {
     }
 
     @Test
+    fun theProfilePicturesScreenStacksOnSettingsOnceAndHasItsOwnBar() {
+        val s = stack(MainDestination.Feed, MainDestination.Profile)
+        MainBackStack.openSettings(s)
+        assertTrue(MainBackStack.openProfileImages(s))
+        assertFalse(MainBackStack.openProfileImages(s), "a double tap opens one screen")
+        assertEquals(listOf<NavKey>(MainDestination.Feed, MainDestination.Profile, Settings, ProfileImages), s)
+        assertFalse(MainBackStack.showsShellChrome(s))
+        s.removeLastOrNull()
+        assertEquals(Settings, s.last())
+    }
+
+    @Test
     fun theLicencesAndTheLoreGuideStackOnSettingsAndUnwindOneByOne() {
         val s = stack(MainDestination.Feed, MainDestination.Profile)
         MainBackStack.openSettings(s)

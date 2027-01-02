@@ -98,6 +98,7 @@ internal fun HejtoCardActionRow(
     likeHaptics: Boolean = true,
     onShowReactions: (() -> Unit)? = null,
     onSummon: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
         FlowRow(
@@ -127,7 +128,8 @@ internal fun HejtoCardActionRow(
                 onFollowToggle = onFollowToggle,
                 favoritesEnabled = post.favoritesEnabled,
                 onSummon = onSummon,
-                buttonLabel = stringResource(if (onSummon != null) R.string.ds_more_options else R.string.ds_more_save_follow),
+                onHide = onHide,
+                buttonLabel = stringResource(if (onSummon != null || onHide != null) R.string.ds_more_options else R.string.ds_more_save_follow),
             )
         }
     }

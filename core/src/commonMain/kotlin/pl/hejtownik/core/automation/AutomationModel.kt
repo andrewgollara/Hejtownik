@@ -4,6 +4,7 @@ import pl.hejtownik.core.model.UserQuest
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -37,9 +38,26 @@ object QuestAutomationLimits {
     const val MAX_COMMENTS = 30
 
     const val RECENT_SLUGS = 200
+
+    const val PROBE_ACTIONS = 2
+
+    const val MAX_READS_PER_HOUR = 30
+
+    val QUEUE_TTL: Duration = 10.minutes
+
+    const val MAX_COMMENT_LIKES_PER_POST = 2
+    const val MAX_COMMENT_LIKES_PER_AUTHOR_PER_DAY = 2
+
+    const val DRY_RUN_LIMIT = 10
+
+    const val GONE_STREAK_LIMIT = 3
+
+    const val TRANSIENT_STOP_LIMIT = 6
+
+    val ROUTE_STOP_AFTER: Duration = 1.hours
 }
 
-enum class AutomationKind { Piorun, Start, Comment }
+enum class AutomationKind { Piorun, Start, Comment, CommentLike }
 
 data class AutomationSettings(
     val enabled: Boolean = false,
@@ -47,7 +65,30 @@ data class AutomationSettings(
     val start: Boolean = false,
     val comment: Boolean = false,
     val comments: List<String> = emptyList(),
+    val dryRun: Boolean = false,
+    val quietHours: QuietHours = QuietHours.DEFAULT,
 )
+
+data class QuietHours(val startHour: Int, val endHour: Int) {
+    fun contains(hour: Int): Boolean = when {
+        startHour == endHour -> false
+        startHour < endHour -> hour in startHour until endHour
+        else -> hour >= startHour || hour < endHour
+    }
+
+    fun remaining(msOfDay: Long): Duration {
+        if (!contains((msOfDay / HOUR_MS).toInt())) return Duration.ZERO
+        val endMs = endHour * HOUR_MS
+        return ((endMs - msOfDay + DAY_MS) % DAY_MS).milliseconds
+    }
+
+    companion object {
+        val DEFAULT = QuietHours(0, 7)
+        val OFF = QuietHours(0, 0)
+        private const val HOUR_MS = 3_600_000L
+        private const val DAY_MS = 86_400_000L
+    }
+}
 
 enum class StopReason(val locks: Boolean) {
     SignedOut(true),
@@ -58,6 +99,10 @@ enum class StopReason(val locks: Boolean) {
     NoProgress(true),
     Refused(true),
 
+    ServerErrors(false),
+
+    RouteClosed(false),
+
     StateLost(true),
     Manual(false),
 }
@@ -67,6 +112,12 @@ enum class IdleReason {
     QuestComplete,
     NoThreshold,
     NotAutomated,
+
+    NeedsOthers,
+
+    DryRunDone,
+
+    BlocksUnknown,
     KindOff,
     NoCandidates,
     NoCommentText,
@@ -74,7 +125,7 @@ enum class IdleReason {
     StartPending,
 }
 
-enum class WaitReason { Gap, HourlyCap, DailyCap, RouteBlocked, Transient, Budget }
+enum class WaitReason { Gap, HourlyCap, DailyCap, RouteBlocked, Transient, Budget, QuietHours, ReadCap }
 
 sealed interface AutomationStep {
     data class Acted(val kind: AutomationKind, val nextIn: Duration) : AutomationStep
@@ -94,24 +145,57 @@ sealed interface AutomationStep {
 
 enum class QuestTask {
     GivePioruny,
+    GivePiorunyToComments,
     WriteComments,
     Other,
     ;
 
     companion object {
-        private val giveWords = listOf("rozdaj", "zapiorunuj")
-        private val receiveWords = listOf("zdob", "otrzymaj", "zbierz")
-        private val writeWords = listOf("komentuj", "napisz", "dodaj", "dodawaj")
+        fun of(quest: UserQuest): QuestTask = QuestWordings.read(quest).task
+    }
+}
 
-        fun of(quest: UserQuest): QuestTask {
-            val text = (quest.name + " " + quest.description).lowercase()
-            if (receiveWords.any { it in text }) return Other
-            val mentionsComments = "komentarz" in text
-            if (giveWords.any { it in text }) return if (mentionsComments) Other else GivePioruny
-            if ("komentuj" in text) return WriteComments
-            if (mentionsComments && writeWords.any { it in text }) return WriteComments
-            return Other
+enum class QuestAxis { Give, Earn, Write, Unknown }
+
+enum class QuestTarget { Posts, Comments, Mixed, Unspecified }
+
+data class QuestWording(val axis: QuestAxis, val target: QuestTarget) {
+    val task: QuestTask
+        get() = when (axis) {
+            QuestAxis.Give -> when (target) {
+                QuestTarget.Comments -> QuestTask.GivePiorunyToComments
+                QuestTarget.Mixed -> QuestTask.Other
+                QuestTarget.Posts, QuestTarget.Unspecified -> QuestTask.GivePioruny
+            }
+            QuestAxis.Write -> QuestTask.WriteComments
+            QuestAxis.Earn, QuestAxis.Unknown -> QuestTask.Other
         }
+}
+
+object QuestWordings {
+    private class AxisRule(val axis: QuestAxis, val anyOf: List<String>, val alsoNeeds: String? = null)
+
+    private val axisRules = listOf(
+        AxisRule(QuestAxis.Earn, listOf("zdob", "otrzymaj", "zbierz")),
+        AxisRule(QuestAxis.Give, listOf("rozdaj", "zapiorunuj")),
+        AxisRule(QuestAxis.Write, listOf("komentuj")),
+        AxisRule(QuestAxis.Write, listOf("napisz", "dodaj", "dodawaj"), alsoNeeds = "komentarz"),
+    )
+    private val commentWords = listOf("komentarz")
+    private val postWords = listOf("wpis")
+
+    fun read(quest: UserQuest): QuestWording {
+        val text = (quest.name + " " + quest.description).lowercase()
+        val axis = axisRules.firstOrNull { rule -> rule.anyOf.any { it in text } && (rule.alsoNeeds == null || rule.alsoNeeds in text) }?.axis ?: QuestAxis.Unknown
+        val comments = commentWords.any { it in text }
+        val posts = postWords.any { it in text }
+        val target = when {
+            comments && posts -> QuestTarget.Mixed
+            comments -> QuestTarget.Comments
+            posts -> QuestTarget.Posts
+            else -> QuestTarget.Unspecified
+        }
+        return QuestWording(axis, target)
     }
 }
 

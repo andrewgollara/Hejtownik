@@ -1,4 +1,30 @@
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+
+# Source and docs are LF everywhere, whatever core.autocrlf says on a contributor's machine.
+*.kt text eol=lf
+*.kts text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+
+# Recorded API responses are kept byte-for-byte as the API sent them (no line-ending conversion).
+core/src/commonTest/resources/fixtures/*.json -text
+# PowerShell 5.1 reads LF scripts fine; keep them LF so Git Bash and pwsh on macOS/Linux agree.
+*.ps1 text eol=lf
+
+# XML (manifests, resources, backup rules) and the Gradle catalog are LF too: a CRLF slipped into the manifest once.
+*.xml text eol=lf
+*.toml text eol=lf
+*.properties text eol=lf
+
+# Other text that ships: LF everywhere.
+*.mjs text eol=lf
+*.svg text eol=lf
+
+# Screenshot goldens: never touch their bytes.
 android/app/src/test/screenshots/*.png binary
+# Vendored tor-android sources: byte-for-byte, so android/tor-host/vendor/upstream.sha256 stays valid on every checkout (no line-ending conversion).
 android/tor-host/src/main/java/** -text
 android/tor-host/vendor/** -text
 baseline-prof.txt text eol=lf

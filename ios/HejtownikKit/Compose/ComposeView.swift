@@ -1,9 +1,11 @@
+import PhotosUI
 import SwiftUI
 
 public struct ComposeView: View {
     @State private var model: ComposeModel
     @Environment(\.dismiss) private var dismiss
     @State private var pickingCommunity = false
+    @State private var pickedItems: [PhotosPickerItem] = []
 
     public init(model: ComposeModel) {
         _model = State(initialValue: model)
@@ -47,6 +49,17 @@ public struct ComposeView: View {
                     Text("Tagi i wzmianki wpisz w treści: #tag, @użytkownik.")
                 }
                 Section {
+                    if !model.images.isEmpty {
+                        PickedImagesStrip(images: model.images, onRemove: { model.removeImage(at: $0) })
+                    }
+                    PhotosPicker(selection: $pickedItems, maxSelectionCount: max(1, model.imageLimit - model.images.count), matching: .images) {
+                        Label("Dodaj zdjęcie", systemImage: "photo")
+                    }
+                    .disabled(!model.canAddImage)
+                } footer: {
+                    Text("Do \(model.imageLimit) \(PolishPlural.pick(model.imageLimit, one: "zdjęcia", few: "zdjęć", many: "zdjęć")). Zdjęcia są zapisywane bez danych o miejscu i aparacie.")
+                }
+                Section {
                     Toggle("Treści 18+", isOn: $model.nsfw)
                 }
                 if let hint = model.missing {
@@ -87,6 +100,11 @@ public struct ComposeView: View {
             }
             .onChange(of: model.phase) { _, phase in
                 if phase == .sent { dismiss() }
+            }
+            .onChange(of: pickedItems) { _, items in
+                guard !items.isEmpty else { return }
+                pickedItems = []
+                Task { await PhotoImport.load(items) { model.addImage($0) } }
             }
         }
     }

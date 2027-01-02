@@ -98,6 +98,8 @@ fun CommunityPageScreen(
                         onRetry = postsViewModel::retry,
                         onLoadNext = postsViewModel::loadNext,
                         onResume = postsViewModel::relabel,
+                        onContinueAfterMute = postsViewModel::continueAfterMute,
+                        onHide = postsViewModel::hidePost,
                     )
                 },
                 tabs = tabs,

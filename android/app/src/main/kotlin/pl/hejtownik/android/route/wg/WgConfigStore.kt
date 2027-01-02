@@ -22,6 +22,8 @@ class WgConfigStore(private val secrets: SecretStore) {
         }
     }
 
+    suspend fun rejection(): WgReject? = secrets.read(KEY)?.let { (WgConfigParser.parse(it) as? WgParse.Rejected)?.reject }
+
     suspend fun save(config: WgConfig): Boolean {
         val text = config.canonicalText()
         secrets.write(KEY, text)

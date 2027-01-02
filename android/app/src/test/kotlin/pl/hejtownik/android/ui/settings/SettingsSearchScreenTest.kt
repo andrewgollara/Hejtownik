@@ -115,6 +115,8 @@ class SettingsSearchScreenTest {
 
     private fun scrollToMessages() {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wiadomości") and hasClickAction())
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Dymki jak w Messengerze"))
     }
 
     @Test

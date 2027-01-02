@@ -2,7 +2,6 @@ package pl.hejtownik.core.ios
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
@@ -12,6 +11,11 @@ import pl.hejtownik.core.auth.Credentials
 import pl.hejtownik.core.auth.PlatformSecretStore
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.bridge.BridgeCommentsResult
+import pl.hejtownik.core.bridge.BridgeCommunityResult
+import pl.hejtownik.core.bridge.BridgePoll
+import pl.hejtownik.core.bridge.BridgeUploadResult
+import pl.hejtownik.core.bridge.toCommunityResult
+import pl.hejtownik.core.bridge.toUploadResult
 import pl.hejtownik.core.bridge.BridgeCommunitiesResult
 import pl.hejtownik.core.bridge.BridgeNotificationsResult
 import pl.hejtownik.core.bridge.BridgeProfileResult
@@ -24,7 +28,11 @@ import pl.hejtownik.core.bridge.toUsersResult
 import pl.hejtownik.core.bridge.BridgeFeedResult
 import pl.hejtownik.core.bridge.BridgeLoginResult
 import pl.hejtownik.core.bridge.BridgePostResult
+import pl.hejtownik.core.bridge.BridgeLiveConfig
+import pl.hejtownik.core.bridge.BridgeLiveHost
+import pl.hejtownik.core.bridge.BridgeLiveScheduler
 import pl.hejtownik.core.bridge.BridgeSession
+import pl.hejtownik.core.bridge.BridgeSubscription
 import pl.hejtownik.core.bridge.BridgeWriteResult
 import pl.hejtownik.core.bridge.toBridge
 import pl.hejtownik.core.bridge.toCommentsResult
@@ -45,18 +53,17 @@ import pl.hejtownik.core.repo.NewPost
 import pl.hejtownik.core.repo.NotificationRepository
 import pl.hejtownik.core.repo.PostSearchQuery
 import pl.hejtownik.core.repo.TagRepository
+import pl.hejtownik.core.repo.UploadTarget
+import pl.hejtownik.core.repo.UserSort
+import pl.hejtownik.core.model.Post
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import pl.hejtownik.core.repo.UserRepository
 import pl.hejtownik.core.repo.asEditable
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.FeedSort
 import pl.hejtownik.core.repo.Period
 import pl.hejtownik.core.repo.PostRepository
-
-class BridgeSubscription internal constructor(private val job: Job) {
-    fun cancel() {
-        job.cancel()
-    }
-}
 
 object HejtownikIos {
     private var koin: Koin? = null
@@ -79,6 +86,9 @@ object HejtownikIos {
         val manager: SessionManager = application.koin.get()
         scope.launch { manager.restore() }
     }
+
+    fun newLiveScheduler(config: BridgeLiveConfig, host: BridgeLiveHost): BridgeLiveScheduler =
+        BridgeLiveScheduler(config, host, scope)
 
     private fun requireKoin(): Koin = koin ?: error("HejtownikIos.start() must be called before anything else")
 
@@ -103,8 +113,8 @@ object HejtownikIos {
         sessions.logout()
     }
 
-    suspend fun feed(sort: FeedSort, period: Period, tags: List<String>, page: Int, pageSize: Int): BridgeFeedResult =
-        posts.feed(FeedQuery(sort = sort, period = period, tags = tags, page = page, pageSize = pageSize)).toFeedResult()
+    suspend fun feed(sort: FeedSort, period: Period, tags: List<String>, community: String?, page: Int, pageSize: Int): BridgeFeedResult =
+        posts.feed(FeedQuery(sort = sort, period = period, tags = tags, community = community, page = page, pageSize = pageSize)).toFeedResult()
 
     suspend fun post(slug: String): BridgePostResult = posts.post(slug).toPostResult()
 
@@ -114,6 +124,8 @@ object HejtownikIos {
     suspend fun like(slug: String): BridgeWriteResult = posts.like(slug).toWriteResult()
 
     suspend fun unlike(slug: String): BridgeWriteResult = posts.unlike(slug).toWriteResult()
+
+
 
     suspend fun favorite(slug: String): BridgeWriteResult = posts.favorite(slug).toWriteResult()
 
@@ -127,8 +139,8 @@ object HejtownikIos {
 
     suspend fun unlikeComment(slug: String, commentUuid: String): BridgeWriteResult = posts.unlikeComment(slug, commentUuid).toWriteResult()
 
-    suspend fun createComment(slug: String, content: String, parentUuid: String?): BridgeWriteResult =
-        posts.createComment(slug, content, parentUuid, emptyList()).toWriteResult()
+    suspend fun createComment(slug: String, content: String, parentUuid: String?, imageUuids: List<String>): BridgeWriteResult =
+        posts.createComment(slug, content, parentUuid, imageUuids).toWriteResult()
 
     suspend fun editComment(slug: String, commentUuid: String, content: String, parentUuid: String?): BridgeWriteResult =
         posts.editComment(slug, commentUuid, content, parentUuid, emptyList()).toWriteResult()
@@ -151,17 +163,50 @@ object HejtownikIos {
         return posts.editPost(slug, rewritten).toWriteResult()
     }
 
-    suspend fun createPost(community: String, title: String?, link: String?, content: String, nsfw: Boolean): BridgeWriteResult {
+    suspend fun createPost(community: String, title: String?, link: String?, content: String, nsfw: Boolean, imageUuids: List<String>): BridgeWriteResult {
         val post: NewPost = if (link != null) {
-            NewPost.Link(community = community, title = title.orEmpty(), link = link, content = content, nsfw = nsfw)
+            NewPost.Link(community = community, title = title.orEmpty(), link = link, content = content, imageUuids = imageUuids, nsfw = nsfw)
         } else {
-            NewPost.Discussion(community = community, content = content, nsfw = nsfw)
+            NewPost.Discussion(community = community, content = content, imageUuids = imageUuids, nsfw = nsfw)
         }
         return posts.createPost(post).toWriteResult()
     }
 
     suspend fun communities(query: String?, page: Int, pageSize: Int): BridgeCommunitiesResult =
         requireKoin().get<CommunityRepository>().communities(query = query, page = page, pageSize = pageSize).toCommunitiesResult()
+
+    fun pollOf(post: Post): BridgePoll? = post.poll?.takeIf { it.hasOptions }?.toBridge()
+
+    suspend fun votePoll(pollUuid: String, option: Int): BridgeWriteResult = posts.votePoll(pollUuid, option).toWriteResult()
+
+    @OptIn(ExperimentalEncodingApi::class)
+    suspend fun uploadImage(base64: String, filename: String, mime: String, forComment: Boolean): BridgeUploadResult {
+        val bytes = try {
+            Base64.decode(base64)
+        } catch (_: IllegalArgumentException) {
+            return BridgeUploadResult(null, ApiError.Validation("the image is not valid base64").toBridge())
+        }
+        val target = if (forComment) UploadTarget.Comment else UploadTarget.Post
+        return posts.uploadImage(bytes, filename, mime, target).toUploadResult()
+    }
+
+    suspend fun users(query: String?, sortByName: Boolean, page: Int, pageSize: Int): BridgeUsersResult =
+        users.users(
+            sort = if (sortByName) UserSort.Name else UserSort.Followers,
+            ascending = sortByName,
+            query = query?.takeIf { it.isNotBlank() },
+            page = page,
+            pageSize = pageSize,
+        ).toUsersResult()
+
+    suspend fun community(slug: String): BridgeCommunityResult =
+        requireKoin().get<CommunityRepository>().community(slug).toCommunityResult()
+
+    suspend fun joinCommunity(slug: String): BridgeWriteResult = requireKoin().get<CommunityRepository>().join(slug).toWriteResult()
+
+    suspend fun leaveCommunity(slug: String): BridgeWriteResult = requireKoin().get<CommunityRepository>().leave(slug).toWriteResult()
+
+
 
     suspend fun notifications(page: Int, pageSize: Int): BridgeNotificationsResult =
         requireKoin().get<NotificationRepository>().list(page = page, pageSize = pageSize).toNotificationsResult()

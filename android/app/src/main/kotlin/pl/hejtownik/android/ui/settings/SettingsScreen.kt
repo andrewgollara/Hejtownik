@@ -81,6 +81,8 @@ import pl.hejtownik.android.settings.appVersionOf
 import pl.hejtownik.android.ui.ShellSnackbarHost
 import pl.hejtownik.android.ui.community.CommunityPickerSheet
 import pl.hejtownik.android.ui.profile.LogoutDialog
+import pl.hejtownik.android.commandcenter.WidgetLayout
+import pl.hejtownik.core.livewatch.LiveProfile
 import pl.hejtownik.core.model.AccountFlag
 import pl.hejtownik.core.model.AccountSettings
 import pl.hejtownik.core.model.DefaultPostType
@@ -118,6 +120,10 @@ fun SettingsScreen(
     onOpenTagLists: () -> Unit = {},
     onOpenWarnings: () -> Unit = {},
     onOpenBans: () -> Unit = {},
+    onOpenProfileImages: () -> Unit = {},
+    onOpenCommandCenterDemo: () -> Unit = {},
+    onOpenWatchEditor: () -> Unit = {},
+    onOpenMuteList: () -> Unit = {},
     messagingViewModel: MessagingSettingsViewModel = koinViewModel(),
 ) {
     val accountState by viewModel.state.collectAsStateWithLifecycle()
@@ -140,7 +146,7 @@ fun SettingsScreen(
     }
     val version = remember(context) { appVersionOf(context) }
     VersionTapHost(modifier = modifier, unlockedMessage = R.string.settings_elite_unlocked) { onVersionTap ->
-        val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onVersionTap, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenRouteSettings, onOpenQuestAutomation, onOpenBlockedUsers, onOpenTinderWords, onOpenTagLists, onOpenWarnings, onOpenBans) {
+        val actions = remember(viewModel, messagingViewModel, links, permissionLauncher, onVersionTap, onRequireLogin, onLogout, onOpenAbout, onOpenLoreLibrary, onOpenMemorialTexts, onOpenRouteSettings, onOpenQuestAutomation, onOpenBlockedUsers, onOpenTinderWords, onOpenTagLists, onOpenWarnings, onOpenBans, onOpenProfileImages, onOpenCommandCenterDemo, onOpenWatchEditor, onOpenMuteList) {
             SettingsActions(
                 messaging = MessagingActions(
                     onMessages = { on -> if (messagingViewModel.setMessagesEnabled(on)) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
@@ -161,6 +167,11 @@ fun SettingsScreen(
                     onOpenBubbleSettings = links::openBubbleSettings,
                     onTestBubble = messagingViewModel::sendTestBubble,
                 ),
+                onCommandCenterProfile = viewModel::setCommandCenterProfile,
+                onStaffBreakdown = viewModel::setStaffBreakdown,
+                onCommandCenterDayCap = viewModel::setCommandCenterDayCap,
+                onCommandCenterLayout = viewModel::setCommandCenterLayout,
+                onClearCommandCenterData = viewModel::clearCommandCenterData,
                 onTheme = viewModel::setTheme,
                 onAmoled = viewModel::setAmoled,
                 onDynamicColor = viewModel::setDynamicColor,
@@ -210,9 +221,13 @@ fun SettingsScreen(
                 onOpenRouteSettings = onOpenRouteSettings,
                 onOpenQuestAutomation = onOpenQuestAutomation,
                 onOpenBlockedUsers = onOpenBlockedUsers,
+                onOpenMuteList = onOpenMuteList,
                 onOpenTagLists = onOpenTagLists,
                 onOpenWarnings = onOpenWarnings,
                 onOpenBans = onOpenBans,
+                onOpenProfileImages = onOpenProfileImages,
+                onOpenCommandCenterDemo = onOpenCommandCenterDemo,
+                onOpenWatchEditor = onOpenWatchEditor,
             )
         }
         Scaffold(
@@ -225,6 +240,11 @@ fun SettingsScreen(
 }
 
 class SettingsActions(
+    val onCommandCenterProfile: (LiveProfile) -> Unit = {},
+    val onStaffBreakdown: (Boolean) -> Unit = {},
+    val onCommandCenterDayCap: (Int?) -> Unit = {},
+    val onCommandCenterLayout: (WidgetLayout) -> Unit = {},
+    val onClearCommandCenterData: () -> Unit = {},
     val onTheme: (ThemeChoice) -> Unit = {},
     val onAmoled: (Boolean) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
@@ -274,6 +294,10 @@ class SettingsActions(
     val onOpenTagLists: () -> Unit = {},
     val onOpenWarnings: () -> Unit = {},
     val onOpenBans: () -> Unit = {},
+    val onOpenProfileImages: () -> Unit = {},
+    val onOpenCommandCenterDemo: () -> Unit = {},
+    val onOpenWatchEditor: () -> Unit = {},
+    val onOpenMuteList: () -> Unit = {},
     val messaging: MessagingActions = MessagingActions(),
 )
 

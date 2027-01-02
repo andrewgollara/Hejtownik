@@ -69,7 +69,7 @@ class GoTunnelBackend(private val app: Context) : TunnelBackend {
 
     override suspend fun poke(config: WgConfig) {
         if (!isUp.value) return
-        val server = config.dnsServers.firstOrNull() ?: return
+        val server = config.pokeServer() ?: return
         withContext(Dispatchers.IO) {
             val query = rootNsQuery(ByteArray(2).also { SecureRandom().nextBytes(it) })
             DatagramSocket().use { socket ->

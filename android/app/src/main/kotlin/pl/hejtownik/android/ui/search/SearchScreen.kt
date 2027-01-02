@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import pl.hejtownik.android.R
@@ -195,8 +196,13 @@ fun SearchContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        val tabLabels = listOf(stringResource(R.string.search_tab_posts), stringResource(R.string.search_tab_users))
-        PrimaryTabRow(selectedTabIndex = state.tab.ordinal, modifier = Modifier.semantics { selectableGroup() }) {
+        val tabLabels = listOf(
+            stringResource(R.string.search_tab_posts),
+            stringResource(R.string.search_tab_users),
+            stringResource(R.string.search_tab_communities),
+            stringResource(R.string.search_tab_tags),
+        )
+        PrimaryScrollableTabRow(selectedTabIndex = state.tab.ordinal, edgePadding = 0.dp, modifier = Modifier.semantics { selectableGroup() }) {
             SearchTab.entries.forEachIndexed { index, tab ->
                 Tab(selected = state.tab == tab, onClick = { onSelectTab(tab) }, text = { Text(tabLabels[index]) })
             }
@@ -204,7 +210,7 @@ fun SearchContent(
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
                 !state.hasQuery -> SearchHintPanel(hasRecent = state.recent.isNotEmpty())
-                state.tab == SearchTab.Posts && state.postsQueryTooShort -> SearchTooShortPanel()
+                state.queryTooShort -> SearchTooShortPanel(tab = state.tab)
                 state.tab == SearchTab.Posts -> PostResultsList(
                     list = state.posts,
                     query = state.query,
@@ -215,10 +221,26 @@ fun SearchContent(
                     onResume = postActions.onResume,
                     modifier = Modifier.fillMaxSize(),
                 )
-                else -> UserResultsList(
+                state.tab == SearchTab.Users -> UserResultsList(
                     list = state.users,
                     query = state.query,
                     onOpenProfile = navigation.openProfile,
+                    onRefresh = postActions.onRefresh,
+                    onRetry = postActions.onRetry,
+                    onLoadNext = postActions.onLoadNext,
+                )
+                state.tab == SearchTab.Communities -> CommunityResultsList(
+                    list = state.communities,
+                    query = state.query,
+                    onOpenCommunity = navigation.openCommunity,
+                    onRefresh = postActions.onRefresh,
+                    onRetry = postActions.onRetry,
+                    onLoadNext = postActions.onLoadNext,
+                )
+                else -> TagResultsList(
+                    list = state.tags,
+                    query = state.query,
+                    onOpenTag = navigation.openTag,
                     onRefresh = postActions.onRefresh,
                     onRetry = postActions.onRetry,
                     onLoadNext = postActions.onLoadNext,

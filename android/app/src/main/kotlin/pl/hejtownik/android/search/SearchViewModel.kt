@@ -19,10 +19,14 @@ import pl.hejtownik.android.feed.PostListLoader
 import pl.hejtownik.android.interact.PostInteractions
 import pl.hejtownik.android.useractions.BlockedUsersStore
 import pl.hejtownik.core.auth.SessionManager
+import pl.hejtownik.core.model.Community
 import pl.hejtownik.core.model.DefaultPostType
+import pl.hejtownik.core.model.Tag
+import pl.hejtownik.core.repo.CommunityRepository
 import pl.hejtownik.core.repo.FeedQuery
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.PostSearchQuery
+import pl.hejtownik.core.repo.TagRepository
 import pl.hejtownik.core.repo.UserRepository
 import java.time.ZoneId
 import kotlin.time.Clock
@@ -30,6 +34,8 @@ import kotlin.time.Clock
 class SearchViewModel(
     private val posts: PostRepository,
     users: UserRepository,
+    communities: CommunityRepository,
+    tags: TagRepository,
     private val sessionManager: SessionManager,
     interactions: PostInteractions,
     strings: FeedStrings,
@@ -47,6 +53,8 @@ class SearchViewModel(
 
     private var postsFor: String? = null
     private var usersFor: String? = null
+    private var communitiesFor: String? = null
+    private var tagsFor: String? = null
     private var pendingAsk: Job? = null
 
     private val postList = PostListLoader(
@@ -80,10 +88,32 @@ class SearchViewModel(
         isBlocked = blocked::isBlocked,
     )
 
+    private val communityList = SearchListLoader(
+        scope = viewModelScope,
+        holder = _state,
+        read = { it.communities },
+        write = { state, list -> state.copy(communities = list) },
+        queryFor = ::queryForLists,
+        fetch = { query, page -> communities.communities(query = query, page = page, pageSize = LIST_PAGE_SIZE) },
+        keyOf = { it.slug.lowercase() },
+        toUi = Community::toSearchResult,
+    )
+
+    private val tagList = SearchListLoader(
+        scope = viewModelScope,
+        holder = _state,
+        read = { it.tags },
+        write = { state, list -> state.copy(tags = list) },
+        queryFor = ::queryForLists,
+        fetch = { query, page -> tags.tags(query = query, page = page, pageSize = LIST_PAGE_SIZE) },
+        keyOf = { it.name.lowercase() },
+        toUi = Tag::toSearchResult,
+    )
+
     init {
 
         postList.start()
-        if (_state.value.tab == SearchTab.Users) ensureLoaded(SearchTab.Users)
+        if (_state.value.tab != SearchTab.Posts) ensureLoaded(_state.value.tab)
         viewModelScope.launch { history.recent.collect { recent -> _state.update { it.copy(recent = recent) } } }
         startOverWhenTheContentSettingsChange()
     }
@@ -110,6 +140,10 @@ class SearchViewModel(
             showWarContent = query.showWarContent,
         ),
     )
+
+    private fun queryForLists(): String? = _state.value.query.takeIf { it.length >= PostSearchQuery.MIN_LENGTH }
+
+
 
     fun onInputChange(raw: String) {
         val text = raw.take(RecentSearches.MAX_LENGTH)
@@ -145,9 +179,13 @@ class SearchViewModel(
         _state.update { it.copy(query = query) }
         postsFor = null
         usersFor = null
+        communitiesFor = null
+        tagsFor = null
 
         postList.clear()
         userList.clear()
+        communityList.clear()
+        tagList.clear()
         if (query.isNotEmpty()) ensureLoaded(_state.value.tab)
     }
 
@@ -159,6 +197,14 @@ class SearchViewModel(
             SearchTab.Users -> if (usersFor != query) {
                 usersFor = query
                 userList.loadFirstPage(refreshing = false)
+            }
+            SearchTab.Communities -> if (communitiesFor != query) {
+                communitiesFor = query
+                communityList.loadFirstPage(refreshing = false)
+            }
+            SearchTab.Tags -> if (tagsFor != query) {
+                tagsFor = query
+                tagList.loadFirstPage(refreshing = false)
             }
         }
     }
@@ -188,11 +234,28 @@ class SearchViewModel(
         }
     }
 
-    fun refresh() = if (_state.value.tab == SearchTab.Posts) postList.refresh() else userList.refresh()
 
-    fun loadNext() = if (_state.value.tab == SearchTab.Posts) postList.loadNext() else userList.loadNext()
 
-    fun retry() = if (_state.value.tab == SearchTab.Posts) postList.retry() else userList.retry()
+    fun refresh() = when (_state.value.tab) {
+        SearchTab.Posts -> postList.refresh()
+        SearchTab.Users -> userList.refresh()
+        SearchTab.Communities -> communityList.refresh()
+        SearchTab.Tags -> tagList.refresh()
+    }
+
+    fun loadNext() = when (_state.value.tab) {
+        SearchTab.Posts -> postList.loadNext()
+        SearchTab.Users -> userList.loadNext()
+        SearchTab.Communities -> communityList.loadNext()
+        SearchTab.Tags -> tagList.loadNext()
+    }
+
+    fun retry() = when (_state.value.tab) {
+        SearchTab.Posts -> postList.retry()
+        SearchTab.Users -> userList.retry()
+        SearchTab.Communities -> communityList.retry()
+        SearchTab.Tags -> tagList.retry()
+    }
 
     fun relabel() = postList.relabel()
 
@@ -204,6 +267,8 @@ class SearchViewModel(
 
     fun reveal(slug: String) = postList.reveal(slug)
 
+
+
     fun onResultOpened() {
         _state.value.query.takeIf { it.isNotEmpty() }?.let(history::remember)
     }
@@ -211,6 +276,8 @@ class SearchViewModel(
     fun forgetRecent(query: String) = history.forget(query)
 
     fun clearRecent() = history.clear()
+
+
 
     private fun restoredState(): SearchUiState {
         val input = (savedState.get<Any?>(KEY_INPUT) as? String).orEmpty().take(RecentSearches.MAX_LENGTH)
@@ -223,10 +290,11 @@ class SearchViewModel(
     }
 
     companion object {
-
         const val DEBOUNCE_MILLIS = 400L
 
         const val USER_PAGE_SIZE = 20
+
+        const val LIST_PAGE_SIZE = 20
 
         internal const val KEY_INPUT = "search_input"
         internal const val KEY_TAB = "search_tab"

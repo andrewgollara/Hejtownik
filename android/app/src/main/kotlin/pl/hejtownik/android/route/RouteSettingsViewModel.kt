@@ -9,8 +9,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.hejtownik.android.route.proxy.ProxyEditUi
@@ -27,7 +30,9 @@ import pl.hejtownik.android.route.wg.WgReject
 import pl.hejtownik.android.route.wg.WgRejectKind
 import pl.hejtownik.android.route.wg.WgSetup
 import pl.hejtownik.android.route.wg.WireGuardRoute
+import pl.hejtownik.core.route.ProbeOutcome
 import pl.hejtownik.core.route.RouteMode
+import pl.hejtownik.core.route.RouteProbe
 import pl.hejtownik.core.route.RoutePolicy
 import pl.hejtownik.core.route.RouteState
 
@@ -47,6 +52,8 @@ data class RouteSettingsUi(
     val offersTor: Boolean = true,
     val offersWireGuard: Boolean = true,
     val torHeldNotice: Boolean = false,
+    val serverTestOffered: Boolean = false,
+    val serverTest: ServerTestUi = ServerTestUi(),
 ) {
     fun offers(mode: RouteMode): Boolean = when (mode) {
         RouteMode.Off, RouteMode.Proxy -> true
@@ -64,6 +71,15 @@ data class RouteSettingsUi(
     }
 }
 
+data class ServerTestUi(
+    val mode: RouteMode? = null,
+    val running: Boolean = false,
+    val route: ProbeOutcome? = null,
+    val askDirect: Boolean = false,
+    val directRunning: Boolean = false,
+    val direct: ProbeOutcome? = null,
+)
+
 class RouteSettingsViewModel(
     private val switcher: RouteSwitcher,
     private val wireGuard: WireGuardRoute? = null,
@@ -73,7 +89,10 @@ class RouteSettingsViewModel(
     private val offersWireGuard: Boolean = true,
     private val torHeldNotice: TorHeldNotice = TorHeldNotice.none(),
     private val notificationsAllowed: () -> Boolean = { true },
+    private val probe: RouteProbe? = null,
 ) : ViewModel() {
+
+    private val serverTestFlow = MutableStateFlow(ServerTestUi())
 
     private val checked = MutableStateFlow<Pair<RouteMode, RouteCheck>?>(null)
     private val importing = MutableStateFlow<WgImportUi?>(null)
@@ -123,7 +142,10 @@ class RouteSettingsViewModel(
             module = moduleAsk.first,
             askRemoval = moduleAsk.second,
             torNotificationHidden = view.mode == RouteMode.Tor && !importAndOk.second,
+            serverTestOffered = probe != null && view.mode.viaProxy && view.state == RouteState.Ready,
         )
+    }.combine(serverTestFlow) { ui, test ->
+        ui.copy(serverTest = test.takeIf { it.mode == ui.view.mode } ?: ServerTestUi())
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -143,7 +165,46 @@ class RouteSettingsViewModel(
         ),
     )
 
+    fun testServer() {
+        val route = probe ?: return
+        val mode = policy().mode
+        if (!mode.viaProxy || policy().state.value != RouteState.Ready) return
+        if (serverTestFlow.value.running) return
+        serverTestFlow.value = ServerTestUi(mode = mode, running = true)
+        viewModelScope.launch {
+            val outcome = route.viaRoute()
+            serverTestFlow.update { if (it.mode == mode) it.copy(running = false, route = outcome) else it }
+        }
+    }
+
+    fun askDirectTest() {
+        serverTestFlow.update { if (it.mode == policy().mode && it.route != null && !it.directRunning) it.copy(askDirect = true) else it }
+    }
+
+    fun cancelDirectTest() {
+        serverTestFlow.update { it.copy(askDirect = false) }
+    }
+
+    fun confirmDirectTest() {
+        val route = probe ?: return
+        val current = serverTestFlow.value
+        val mode = current.mode ?: return
+        if (!current.askDirect || mode != policy().mode) return
+        serverTestFlow.value = current.copy(askDirect = false, directRunning = true, direct = null)
+        viewModelScope.launch {
+            val outcome = route.withoutRoute()
+            serverTestFlow.update { if (it.mode == mode) it.copy(directRunning = false, direct = outcome) else it }
+        }
+    }
+
+    fun clearServerTest() {
+        serverTestFlow.value = ServerTestUi()
+    }
+
+    override fun onCleared() = clearServerTest()
+
     init {
+        viewModelScope.launch { policy().view().map { it.mode to (it.state == RouteState.Ready) }.distinctUntilChanged().collect { clearServerTest() } }
 
         module.refresh()
     }

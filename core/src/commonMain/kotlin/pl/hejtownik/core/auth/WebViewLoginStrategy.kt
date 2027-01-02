@@ -8,7 +8,6 @@ import kotlinx.coroutines.withContext
 import pl.hejtownik.core.CoreLogger
 
 enum class WebSignInOutcome {
-
     Submitted,
 
     CredentialsRejected,
@@ -21,7 +20,6 @@ enum class WebSignInOutcome {
 }
 
 interface WebLoginDriver {
-
     suspend fun signIn(loginUrl: String, username: String, password: String): WebSignInOutcome
 
     suspend fun cookies(siteUrl: String, acceptCookie: (String) -> Boolean): Map<String, String>
@@ -87,15 +85,18 @@ class FallbackLoginStrategy(
     private val primary: LoginStrategy,
     private val fallback: LoginStrategy,
     private val logger: CoreLogger = CoreLogger.None,
+    private val routed: () -> Boolean = { false },
 ) : LoginStrategy {
-
     override suspend fun renewFromCookies(session: Session): LoginResult? = primary.renewFromCookies(session)
 
     override suspend fun login(credentials: Credentials): LoginResult {
         val first = primary.login(credentials)
         if (first is LoginResult.Err && (first.error is LoginError.BotProtection || first.error is LoginError.FlowChanged)) {
             logger.log("login: primary strategy blocked, trying the web view")
-            return fallback.login(credentials)
+            val second = fallback.login(credentials)
+
+            if (routed() && first.error is LoginError.BotProtection && second is LoginResult.Err && second.error is LoginError.FlowChanged) return first
+            return second
         }
         return first
     }

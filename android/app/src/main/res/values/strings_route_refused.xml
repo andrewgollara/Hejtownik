@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_refused_feed">Serwer odmówił połączenia przez proxy lub Tora. Adresy wyjściowe Tora bywają odrzucane, to nie musi być problem z kontem.</string>
+    <string name="route_refused_publish">Serwer odmówił połączenia przez proxy lub Tora i nic nie zostało zapisane. Adresy wyjściowe Tora bywają odrzucane, to nie musi być problem z uprawnieniami konta.</string>
+    <string name="route_refused_reason">serwer odmówił połączenia przez proxy</string>
+    <string name="route_refused_action">Sprawdź połączenie</string>
+
+    <string name="route_probe_heading">Odpowiedź serwera</string>
+    <string name="route_probe_intro">Jedno zapytanie o publiczną listę wpisów, bez logowania, bez ciasteczek i bez tokenów. Pokazuje tylko status, rodzaj odpowiedzi i nazwy nagłówków ochrony, treść nie jest czytana ani zapisywana.</string>
+    <string name="route_probe_button">Sprawdź odpowiedź serwera</string>
+    <string name="route_probe_running">Pytam serwer…</string>
+    <string name="route_probe_through">Przez wybraną trasę:</string>
+    <string name="route_probe_direct_label">Bez proxy:</string>
+    <string name="route_probe_status">Status: %1$d</string>
+    <string name="route_probe_type">Rodzaj odpowiedzi: %1$s</string>
+    <string name="route_probe_type_none">Rodzaj odpowiedzi: brak</string>
+    <string name="route_probe_html">To strona HTML, a nie dane: tak odpowiada ochrona przed botami albo brama.</string>
+    <string name="route_probe_not_html">To nie jest strona HTML.</string>
+    <string name="route_probe_edge">Nagłówki ochrony: %1$s</string>
+    <string name="route_probe_edge_none">Nagłówków ochrony nie widać.</string>
+    <string name="route_probe_unreached">Brak odpowiedzi: połączenie nie doszło do serwera.</string>
+    <string name="route_probe_held_back">Trasa nie jest gotowa, nic nie wysłano.</string>
+    <string name="route_probe_compare">Porównaj bez proxy</string>
+    <string name="route_probe_compare_title">Zapytać bez proxy?</string>
+    <string name="route_probe_compare_text">To jedno zapytanie pójdzie z pominięciem Tora albo proxy: hejto.pl i Twój dostawca internetu zobaczą prawdziwy adres tego telefonu, a hejto.pl może powiązać go z adresem wyjściowym Tora lub proxy (ten sam User-Agent aplikacji). Nic zalogowanego nie jest wysyłane. Reszta aplikacji zostaje na wybranej trasie.</string>
+    <string name="route_probe_compare_ok">Zapytaj bez proxy</string>
+    <string name="route_probe_compare_cancel">Anuluj</string>
+</resources>

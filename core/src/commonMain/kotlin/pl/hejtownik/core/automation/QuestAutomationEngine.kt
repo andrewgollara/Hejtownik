@@ -27,16 +27,65 @@ class QuestAutomationEngine(
     private val route: RoutePolicy,
     private val clock: Clock,
     private val random: Random,
+    private val utcOffset: (Instant) -> Duration,
 ) {
     private val mutex = Mutex()
+    private var cache: Candidates? = null
+    private var currentTask: QuestTask? = null
+    private var actedNote: AutomationNote? = null
+
+    private var routeBlockedSince: Instant? = null
+
+    private val blockedSkips = HashSet<String>()
+
+    private class Candidates(val account: String?, val at: Instant, val posts: List<AutomationPost>)
 
     suspend fun step(): AutomationStep {
         if (!mutex.tryLock()) return AutomationStep.Busy
         try {
-            return stepLocked()
+            currentTask = null
+            actedNote = null
+            val result = stepLocked()
+            noteFor(result)?.let { saveNote(it) }
+            return result
         } finally {
             mutex.unlock()
         }
+    }
+
+    private fun noteFor(step: AutomationStep): AutomationNote? = when (step) {
+        is AutomationStep.Acted -> actedNote
+        is AutomationStep.Idle -> AutomationNote(noteOf(step.why), currentTask)
+        is AutomationStep.Waiting -> when (step.why) {
+            WaitReason.Gap, WaitReason.Budget -> null
+            WaitReason.HourlyCap -> AutomationNote(NoteCode.HourlyCap, currentTask, clock.now() + step.retryIn)
+            WaitReason.DailyCap -> AutomationNote(NoteCode.DailyCap, currentTask, clock.now() + step.retryIn)
+            WaitReason.QuietHours -> AutomationNote(NoteCode.QuietHours, currentTask, clock.now() + step.retryIn)
+            WaitReason.ReadCap -> AutomationNote(NoteCode.ReadCap, currentTask, clock.now() + step.retryIn)
+            WaitReason.RouteBlocked -> AutomationNote(NoteCode.RouteBlocked)
+            WaitReason.Transient -> AutomationNote(NoteCode.Transient, currentTask)
+        }
+        else -> null
+    }
+
+    private fun noteOf(why: IdleReason): NoteCode = when (why) {
+        IdleReason.NoQuest -> NoteCode.NoQuest
+        IdleReason.QuestComplete -> NoteCode.QuestComplete
+        IdleReason.NoThreshold -> NoteCode.NoThreshold
+        IdleReason.NotAutomated -> NoteCode.NotAutomated
+        IdleReason.NeedsOthers -> NoteCode.NeedsOthers
+        IdleReason.DryRunDone -> NoteCode.DryRunDone
+        IdleReason.BlocksUnknown -> NoteCode.BlocksUnknown
+        IdleReason.KindOff -> NoteCode.KindOff
+        IdleReason.NoCandidates -> NoteCode.NoCandidates
+        IdleReason.NoCommentText -> NoteCode.NoCommentText
+        IdleReason.StartPending -> NoteCode.StartPending
+    }
+
+    private suspend fun saveNote(note: AutomationNote) {
+        val user = account() ?: return
+        val saved = loadFor(user)
+        if (saved.note != note) store.save(saved.copy(note = note))
     }
 
     suspend fun claimWorkRun(): Boolean = mutex.withLock {
@@ -79,11 +128,20 @@ class QuestAutomationEngine(
         var state = loadFor(user)
 
         state.stoppedUntil?.takeIf { it > now }?.let { return AutomationStep.Stopped(state.lastStop?.reason ?: StopReason.Forbidden, it) }
+        val quiet = cfg.quietHours.remaining(msOfLocalDay(now))
+        if (quiet > Duration.ZERO) return AutomationStep.Waiting(WaitReason.QuietHours, quiet)
         try {
             route.check()
         } catch (_: RouteBlockedException) {
+            val since = routeBlockedSince ?: now
+            routeBlockedSince = since
+            if (now - since >= QuestAutomationLimits.ROUTE_STOP_AFTER) {
+                routeBlockedSince = null
+                return stop(state, StopReason.RouteClosed, now)
+            }
             return AutomationStep.Waiting(WaitReason.RouteBlocked, QuestAutomationLimits.ROUTE_RECHECK)
         }
+        routeBlockedSince = null
 
         state = state.pruned(now)
         state.pending?.let {
@@ -105,8 +163,17 @@ class QuestAutomationEngine(
         return runningQuest(cfg, state, running, now)
     }
 
+    private fun msOfLocalDay(now: Instant): Long {
+        val local = now.toEpochMilliseconds() + utcOffset(now).inWholeMilliseconds
+        return ((local % DAY_MILLIS) + DAY_MILLIS) % DAY_MILLIS
+    }
+
     private fun resolvePending(state: AutomationState, pending: PendingAction): AutomationState = when (pending.kind) {
         AutomationKind.Start -> state.copy(pending = null, startRetryAt = pending.at + QuestAutomationLimits.START_RETRY)
+        AutomationKind.CommentLike -> {
+            val uuid = pending.commentUuid
+            (if (uuid != null) state.rememberingComment(CommentLikeRecord(uuid, pending.target.orEmpty(), pending.author.orEmpty(), pending.at)) else state).copy(pending = null)
+        }
         else -> (pending.target?.let { state.remembering(it) } ?: state).copy(pending = null)
     }
 
@@ -115,7 +182,7 @@ class QuestAutomationEngine(
     private suspend fun nothingRunning(cfg: AutomationSettings, state: AutomationState, quests: List<UserQuest>, now: Instant): AutomationStep {
 
         val why = if (QuestPlan.newest(quests)?.status == QuestStatus.Completed) IdleReason.QuestComplete else IdleReason.NoQuest
-        if (!cfg.start) return idle(why, QuestAutomationLimits.IDLE_RECHECK)
+        if (!cfg.start || cfg.dryRun) return idle(why, QuestAutomationLimits.IDLE_RECHECK)
         when (val offer = QuestPlan.offer(quests, now)) {
             is QuestOffer.At -> return idle(why, (offer.at - now + 1.minutes).coerceIn(1.minutes, QuestAutomationLimits.IDLE_RECHECK))
             QuestOffer.Running -> return idle(why, QuestAutomationLimits.IDLE_RECHECK)
@@ -140,6 +207,7 @@ class QuestAutomationEngine(
                 val done = begun.copy(pending = null, transientFailures = 0, refusals = 0, nextActionAt = clock.now() + gap)
                 store.save(done)
                 readAfter(done, null, now)?.let { return it }
+                actedNote = AutomationNote(NoteCode.Working)
                 AutomationStep.Acted(AutomationKind.Start, gap)
             }
             is ApiResult.Err -> when (result.error) {
@@ -152,19 +220,38 @@ class QuestAutomationEngine(
 
 
 
-    private suspend fun runningQuest(cfg: AutomationSettings, state: AutomationState, quest: UserQuest, now: Instant): AutomationStep {
-        val task = QuestTask.of(quest)
+    private suspend fun runningQuest(cfg: AutomationSettings, state0: AutomationState, quest: UserQuest, now: Instant): AutomationStep {
+        var state = state0
+        val wording = QuestWordings.read(quest)
+        val task = wording.task
+        currentTask = task
         val kind = when (task) {
             QuestTask.GivePioruny -> if (cfg.piorun) AutomationKind.Piorun else return idle(IdleReason.KindOff, QuestAutomationLimits.IDLE_RECHECK)
+            QuestTask.GivePiorunyToComments -> if (cfg.piorun) AutomationKind.CommentLike else return idle(IdleReason.KindOff, QuestAutomationLimits.IDLE_RECHECK)
             QuestTask.WriteComments -> if (cfg.comment) AutomationKind.Comment else return idle(IdleReason.KindOff, QuestAutomationLimits.IDLE_RECHECK)
-            QuestTask.Other -> return idle(IdleReason.NotAutomated, QuestAutomationLimits.IDLE_RECHECK)
+            QuestTask.Other -> {
+                val why = if (wording.axis == QuestAxis.Earn) IdleReason.NeedsOthers else IdleReason.NotAutomated
+                return idle(why, QuestAutomationLimits.IDLE_RECHECK)
+            }
         }
         if (quest.threshold <= 0) return idle(IdleReason.NoThreshold, QuestAutomationLimits.IDLE_RECHECK)
         if (quest.progress >= quest.threshold) return idle(IdleReason.QuestComplete, QuestAutomationLimits.IDLE_RECHECK)
 
+        if (kind == AutomationKind.CommentLike && !api.blocksKnown()) return idle(IdleReason.BlocksUnknown, QuestAutomationLimits.NO_CANDIDATES_RECHECK)
+
         val key = keyOf(quest)
-        val memory = state.quest?.takeIf { it.key == key } ?: QuestMemory(key = key, baseline = quest.progress, lastProgress = quest.progress)
+        var memory = state.quest?.takeIf { it.key == key } ?: QuestMemory(key = key, baseline = quest.progress, lastProgress = quest.progress)
+
+        if (!cfg.dryRun && !memory.proved && memory.probes > 0) {
+            if (quest.progress > memory.baseline) {
+                memory = memory.copy(proved = true, lastProgress = quest.progress, stalled = 0)
+            } else if (memory.probes >= QuestAutomationLimits.PROBE_ACTIONS) {
+                return stop(state.copy(quest = memory), StopReason.NoProgress, now)
+            }
+        }
         if (memory.given >= quest.threshold - memory.baseline) return idle(IdleReason.QuestComplete, QuestAutomationLimits.IDLE_RECHECK)
+        val rehearsed = state.dryLog.filter { it.questKey == key }
+        if (cfg.dryRun && rehearsed.size >= QuestAutomationLimits.DRY_RUN_LIMIT) return idle(IdleReason.DryRunDone, QuestAutomationLimits.IDLE_RECHECK)
 
         val text: String?
         if (kind == AutomationKind.Comment) {
@@ -173,47 +260,100 @@ class QuestAutomationEngine(
             text = null
         }
 
-        val post = when (val found = findPost(state, kind)) {
-            is Found.One -> found.post
-            Found.None -> return idle(IdleReason.NoCandidates, QuestAutomationLimits.NO_CANDIDATES_RECHECK)
-            is Found.Failed -> return failed(found.error, state, now)
+        val rehearsedLikes = if (cfg.dryRun) rehearsed.mapNotNull { e -> e.commentUuid?.let { CommentLikeRecord(it, e.postSlug, e.author.orEmpty(), e.at) } } else emptyList()
+        val skip = (if (cfg.dryRun) rehearsed.mapNotNullTo(HashSet()) { it.commentUuid ?: it.postSlug } else HashSet()) + blockedSkips
+        val (picked, readState) = findCandidate(state, kind, now, skip, rehearsedLikes)
+        state = readState
+        val post: AutomationPost
+        val comment: AutomationComment?
+        when (picked) {
+            is Pick.OnePost -> { post = picked.post; comment = null }
+            is Pick.OneComment -> { post = picked.choice.post; comment = picked.choice.comment }
+            Pick.None -> return idle(IdleReason.NoCandidates, QuestAutomationLimits.NO_CANDIDATES_RECHECK)
+            is Pick.Capped -> return AutomationStep.Waiting(WaitReason.ReadCap, picked.wait)
+            is Pick.Failed -> return failed(picked.error, state, now)
         }
 
         val gap = nextGap()
+        if (cfg.dryRun) {
+            val entry = DryRunEntry(now, kind, post.slug, comment?.uuid, comment?.author, comment?.snippet.orEmpty(), key)
+            actedNote = AutomationNote(NoteCode.DryRun, task)
+            return acted(state.rehearsing(entry).copy(nextActionAt = now + gap, quest = memory), kind, gap)
+        }
         val begun = state.copy(
             actions = state.actions + now,
             nextActionAt = now + gap,
-            pending = PendingAction(kind, post.slug, now),
+            pending = PendingAction(
+                kind,
+                post.slug.stored(StoredFields.SLUG),
+                now,
+                commentUuid = comment?.uuid?.stored(StoredFields.UUID),
+                author = comment?.author?.stored(StoredFields.AUTHOR),
+            ),
             quest = memory,
             lastComment = text ?: state.lastComment,
+            dryLog = emptyList(),
         )
         store.save(begun)
 
-        if (!settings().enabled) {
-            store.save(begun.copy(pending = null, actions = state.actions))
+        val live = settings()
+        if (!live.enabled) {
+            store.save(begun.copy(pending = null, actions = state.actions, dryLog = state.dryLog))
             return AutomationStep.Off
         }
-        val result = if (kind == AutomationKind.Piorun) api.like(post.slug) else api.comment(post.slug, checkNotNull(text))
+
+        if (live.dryRun) {
+            store.save(begun.copy(pending = null, actions = state.actions, nextActionAt = state.nextActionAt, dryLog = state.dryLog))
+            return AutomationStep.Inactive
+        }
+
+        if (comment != null) {
+            val refused = when {
+                !api.blocksKnown() -> IdleReason.BlocksUnknown
+                api.isBlocked(comment.author) -> IdleReason.NoCandidates.also { blockedSkips += comment.uuid }
+                else -> null
+            }
+            if (refused != null) {
+                store.save(begun.copy(pending = null, actions = state.actions, nextActionAt = state.nextActionAt))
+                return idle(refused, QuestAutomationLimits.MIN_GAP)
+            }
+        }
+        val result = when (kind) {
+            AutomationKind.Piorun -> api.like(post.slug)
+            AutomationKind.CommentLike -> api.likeComment(post.slug, checkNotNull(comment).uuid)
+            else -> api.comment(post.slug, checkNotNull(text))
+        }
+        val remember: (AutomationState) -> AutomationState = { st ->
+            if (comment != null) st.rememberingComment(CommentLikeRecord(comment.uuid, post.slug, comment.author, now)) else st.remembering(post.slug)
+        }
 
         val spaced = begun.copy(nextActionAt = clock.now() + gap)
+        actedNote = AutomationNote(if (memory.proved) NoteCode.Working else NoteCode.Probing, task)
         return when (result) {
             is ApiResult.Ok -> {
-                val done = spaced.remembering(post.slug).copy(
+                val done = remember(spaced).copy(
                     pending = null,
                     transientFailures = 0,
                     refusals = 0,
-                    quest = memory.copy(given = memory.given + 1),
+                    quest = memory.copy(given = memory.given + 1, probes = if (memory.proved) memory.probes else memory.probes + 1, skips = 0),
                 )
                 store.save(done)
                 readAfter(done, key, now) ?: AutomationStep.Acted(kind, gap)
             }
             is ApiResult.Err -> when (result.error) {
 
-                ApiError.NotFound -> acted(spaced.remembering(post.slug).copy(pending = null), kind, gap)
-                ApiError.Conflict -> if (hintOf(result) == null) acted(spaced.remembering(post.slug).copy(pending = null), kind, gap) else failed(result, begun, now, post.slug)
-                else -> failed(result, begun, now, post.slug)
+                ApiError.NotFound -> skipped(remember(spaced), memory, kind, gap, now)
+                ApiError.Conflict -> if (hintOf(result) == null) skipped(remember(spaced), memory, kind, gap, now) else failed(result, begun, now, remember)
+                else -> failed(result, begun, now, remember)
             }
         }
+    }
+
+    private suspend fun skipped(state: AutomationState, memory: QuestMemory, kind: AutomationKind, gap: Duration, now: Instant): AutomationStep {
+        val streak = memory.skips + 1
+        val settled = state.copy(pending = null, quest = memory.copy(skips = streak))
+        if (streak >= QuestAutomationLimits.GONE_STREAK_LIMIT) return stop(settled, StopReason.Refused, now)
+        return acted(settled, kind, gap)
     }
 
     private suspend fun acted(state: AutomationState, kind: AutomationKind, gap: Duration): AutomationStep {
@@ -227,7 +367,7 @@ class QuestAutomationEngine(
             is ApiResult.Err -> return stopFor(read)?.let { stop(state, it, now) }
         }
         val memory = state.quest ?: return null
-        if (key == null) return null
+        if (key == null || !memory.proved) return null
         val quest = after.firstOrNull { keyOf(it) == key } ?: return null
         val moved = quest.progress > memory.lastProgress
         val updated = if (moved) memory.copy(lastProgress = quest.progress, stalled = 0) else memory.copy(stalled = memory.stalled + 1)
@@ -238,29 +378,53 @@ class QuestAutomationEngine(
         return null
     }
 
-    private fun keyOf(quest: UserQuest): String = quest.uuid.ifEmpty { quest.name + "|" + quest.createdAt }
-
-
-
-    private sealed interface Found {
-        data class One(val post: AutomationPost) : Found
-        data object None : Found
-        data class Failed(val error: ApiResult.Err) : Found
+    private fun keyOf(quest: UserQuest): String {
+        val raw = quest.uuid.ifEmpty { quest.name + "|" + quest.createdAt }
+        if (raw.length <= StoredFields.UUID) return raw
+        return raw.take(KEY_HEAD).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it } + "#" + raw.hashCode().toUInt().toString(16)
     }
 
-    private suspend fun findPost(state: AutomationState, kind: AutomationKind): Found {
-        val fits: (AutomationPost) -> Boolean = if (kind == AutomationKind.Piorun) {
-            { !it.liked && !it.own && it.likesEnabled && !it.sensitive }
-        } else {
-            { !it.commented && !it.own && it.commentsEnabled && !it.sensitive }
+
+
+    private sealed interface Pick {
+        data class OnePost(val post: AutomationPost) : Pick
+        data class OneComment(val choice: CommentChoice) : Pick
+        data object None : Pick
+        data class Failed(val error: ApiResult.Err) : Pick
+        data class Capped(val wait: Duration) : Pick
+    }
+
+    private fun pickFrom(posts: List<AutomationPost>, state: AutomationState, kind: AutomationKind, now: Instant, skip: Set<String>, rehearsedLikes: List<CommentLikeRecord>): Pick? = when (kind) {
+        AutomationKind.CommentLike -> CommentChooser.choose(posts, state.commentLikes + rehearsedLikes, now, skip)?.let { Pick.OneComment(it) }
+        AutomationKind.Piorun -> posts.firstOrNull { !it.liked && !it.own && it.likesEnabled && !it.sensitive && it.slug.stored(StoredFields.SLUG) !in state.recentSlugs && it.slug !in skip }?.let { Pick.OnePost(it) }
+        else -> posts.firstOrNull { !it.commented && !it.own && it.commentsEnabled && !it.sensitive && it.slug.stored(StoredFields.SLUG) !in state.recentSlugs }?.let { Pick.OnePost(it) }
+    }
+
+    private suspend fun findCandidate(state: AutomationState, kind: AutomationKind, now: Instant, skip: Set<String>, rehearsedLikes: List<CommentLikeRecord>): Pair<Pick, AutomationState> {
+        cache?.takeIf { it.account == state.account && now - it.at < QuestAutomationLimits.QUEUE_TTL }?.let { fresh ->
+            pickFrom(fresh.posts, state, kind, now, skip, rehearsedLikes)?.let { return it to state }
         }
+        var current = state
+        blockedSkips.clear()
+        val collected = mutableListOf<AutomationPost>()
         for (feed in listOf(AutomationFeed.Hot, AutomationFeed.New)) {
+            val wait = current.waitForRoom(current.reads, now, 1.hours, QuestAutomationLimits.MAX_READS_PER_HOUR)
+            if (wait > Duration.ZERO) return Pick.Capped(wait) to current
+            current = current.copy(reads = current.reads + now)
+            store.save(current)
             when (val read = api.posts(feed)) {
-                is ApiResult.Ok -> read.value.firstOrNull { fits(it) && it.slug !in state.recentSlugs }?.let { return Found.One(it) }
-                is ApiResult.Err -> return Found.Failed(read)
+                is ApiResult.Ok -> {
+                    collected += read.value
+                    pickFrom(collected, current, kind, now, skip, rehearsedLikes)?.let {
+                        cache = Candidates(current.account, now, collected.toList())
+                        return it to current
+                    }
+                }
+                is ApiResult.Err -> return Pick.Failed(read) to current
             }
         }
-        return Found.None
+        cache = Candidates(current.account, now, collected.toList())
+        return Pick.None to current
     }
 
 
@@ -276,6 +440,8 @@ class QuestAutomationEngine(
 
     private fun stopFor(error: ApiResult.Err): StopReason? = when (val e = error.error) {
         ApiError.Unauthorized -> StopReason.SignedOut
+
+
         is ApiError.LoginFailed -> when (e.kind) {
             is LoginError.Network -> null
             LoginError.BotProtection -> StopReason.Challenge
@@ -288,12 +454,15 @@ class QuestAutomationEngine(
         else -> if (hintOf(error) != null) StopReason.BanHint else null
     }
 
-    private suspend fun failed(error: ApiResult.Err, state: AutomationState, now: Instant, slug: String? = null): AutomationStep {
+    private suspend fun failed(error: ApiResult.Err, state: AutomationState, now: Instant, remember: ((AutomationState) -> AutomationState)? = null): AutomationStep {
         stopFor(error)?.let { return stop(state, it, now) }
-        val settled = (slug?.let { state.remembering(it) } ?: state).copy(pending = null)
+        val settled = (remember?.invoke(state) ?: state).copy(pending = null)
         return when (error.error) {
             is ApiError.Network, is ApiError.Server, is ApiError.LoginFailed -> {
                 val failures = settled.transientFailures + 1
+                if (failures >= QuestAutomationLimits.TRANSIENT_STOP_LIMIT && error.error is ApiError.Server) {
+                    return stop(settled.copy(transientFailures = failures), StopReason.ServerErrors, now)
+                }
                 store.save(settled.copy(transientFailures = failures))
                 val wait = if (failures >= QuestAutomationLimits.TRANSIENT_LIMIT) QuestAutomationLimits.LONG_PAUSE else QuestAutomationLimits.TRANSIENT_WAIT
                 AutomationStep.Waiting(WaitReason.Transient, wait)
@@ -328,5 +497,7 @@ class QuestAutomationEngine(
 
     private companion object {
         const val JITTER_MILLIS = 5_000L
+        const val DAY_MILLIS = 86_400_000L
+        const val KEY_HEAD = 40
     }
 }

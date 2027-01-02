@@ -66,6 +66,8 @@ internal class FakeAutomationApi(private val clock: TestClock) : QuestAutomation
     var posts: MutableList<AutomationPost> = (1..200).map { AutomationPost("p$it", liked = false, commented = false, own = false) }.toMutableList()
     var counts = true
     var questsFailure: ApiResult.Err? = null
+    var blocksKnown = true
+    val blockedNow = mutableSetOf<String>()
 
     var failQuestsFrom: Int? = null
     var failQuestsWith: ApiResult.Err? = null
@@ -73,15 +75,18 @@ internal class FakeAutomationApi(private val clock: TestClock) : QuestAutomation
     var postsFailure: ApiResult.Err? = null
     var likeFailure: ApiResult.Err? = null
     var commentFailure: ApiResult.Err? = null
+    var likeCommentFailure: ApiResult.Err? = null
     var startFailure: ApiResult.Err? = null
     var likeGate: CompletableDeferred<Unit>? = null
     var likeThrows: Throwable? = null
     var onPostsRead: (() -> Unit)? = null
     var onLike: (() -> Unit)? = null
+    var onLikeComment: (() -> Unit)? = null
     val likeTimes = mutableListOf<Instant>()
     val commentTimes = mutableListOf<Instant>()
     val comments = mutableListOf<Pair<String, String>>()
     val liked = mutableListOf<String>()
+    val likedComments = mutableListOf<Pair<String, String>>()
     var started = 0
 
     override suspend fun quests(): ApiResult<List<UserQuest>> {
@@ -107,7 +112,23 @@ internal class FakeAutomationApi(private val clock: TestClock) : QuestAutomation
         likeFailure?.let { return it }
         likeTimes += clock.current
         liked += slug
-        posts.replaceAll { if (it.slug == slug) it.copy(liked = true) else it }
+        posts.mapInPlace { if (it.slug == slug) it.copy(liked = true) else it }
+        if (counts) bump()
+        return ApiResult.Ok(Unit)
+    }
+
+    var blocksKnownHook: (() -> Boolean)? = null
+
+    override fun blocksKnown(): Boolean = blocksKnownHook?.invoke() ?: blocksKnown
+
+    override fun isBlocked(author: String): Boolean = author in blockedNow
+
+    override suspend fun likeComment(slug: String, uuid: String): ApiResult<Unit> {
+        calls += "likeComment:$slug:$uuid"
+        onLikeComment?.invoke()
+        likeCommentFailure?.let { return it }
+        likedComments += slug to uuid
+        posts.mapInPlace { post -> if (post.slug == slug) post.copy(comments = post.comments.map { if (it.uuid == uuid) it.copy(liked = true) else it }) else post }
         if (counts) bump()
         return ApiResult.Ok(Unit)
     }
@@ -117,7 +138,7 @@ internal class FakeAutomationApi(private val clock: TestClock) : QuestAutomation
         commentFailure?.let { return it }
         commentTimes += clock.current
         comments += slug to text
-        posts.replaceAll { if (it.slug == slug) it.copy(commented = true) else it }
+        posts.mapInPlace { if (it.slug == slug) it.copy(commented = true) else it }
         if (counts) bump()
         return ApiResult.Ok(Unit)
     }
@@ -141,15 +162,25 @@ internal class FakeAutomationApi(private val clock: TestClock) : QuestAutomation
     fun count(prefix: String) = calls.count { it.startsWith(prefix) }
 }
 
+internal fun commentOf(uuid: String, author: String = "ktos-$uuid", postSlug: String = "p1") =
+    AutomationComment(uuid = uuid, postSlug = postSlug, author = author, own = false, liked = false, likesEnabled = true, reported = false, explicit = false, deleted = false, blocked = false, snippet = "tekst $uuid")
+
+internal fun postsWithComments(count: Int, perPost: Int = 2) = (1..count).map { p ->
+    AutomationPost("p$p", liked = false, commented = false, own = false, comments = (1..perPost).map { c -> commentOf("c$p-$c", author = "autor$p-$c", postSlug = "p$p") })
+}.toMutableList()
+
 internal fun err(error: ApiError, detail: String? = null) = ApiResult.Err(error, detail)
 
 internal class Harness(
     val clock: TestClock = TestClock(),
-    var settings: AutomationSettings = AutomationSettings(enabled = true, piorun = true, start = true, comment = true, comments = listOf("Dobre", "Ciekawe", "Dzięki")),
+    var settings: AutomationSettings = AutomationSettings(
+        enabled = true, piorun = true, start = true, comment = true, comments = listOf("Dobre", "Ciekawe", "Dzięki"), quietHours = QuietHours.OFF,
+    ),
     val store: MemoryStore = MemoryStore(),
     val route: RoutePolicy = RoutePolicy.Off,
     var account: String? = "tester",
     random: Random = Random(7),
+    var offset: Duration = Duration.ZERO,
 ) {
     val api = FakeAutomationApi(clock)
     val engine = QuestAutomationEngine(
@@ -160,6 +191,7 @@ internal class Harness(
         route = route,
         clock = clock,
         random = random,
+        utcOffset = { offset },
     )
     val runner = QuestAutomationRunner(engine, clock)
 
@@ -170,4 +202,8 @@ internal class Harness(
     }
 
     suspend fun run(budget: Duration? = null) = runner.run(active = { true }, sleep = ::sleep, budget = budget)
+}
+
+private fun <T> MutableList<T>.mapInPlace(transform: (T) -> T) {
+    for (i in indices) this[i] = transform(this[i])
 }

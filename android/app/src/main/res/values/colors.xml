@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <color name="ic_launcher_background_color">#FF10171F</color>
     <color name="window_background">#FFFFF8F6</color>
+    <color name="widget_background">#FFFFFFFF</color>
+    <color name="widget_text">#FF1F1B19</color>
+    <color name="widget_text_secondary">#FF5A4F4B</color>
+    <color name="widget_text_dim">#FF7A6F6B</color>
+    <color name="widget_track">#FFE8DEDA</color>
+    <color name="widget_bar">#FFB8381A</color>
 </resources>

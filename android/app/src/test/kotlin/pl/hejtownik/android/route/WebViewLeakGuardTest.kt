@@ -146,7 +146,9 @@ class WebViewLeakGuardTest {
 
     @Test
     fun everyStartOfAnotherAppIsOnTheListAndTheShareAndLinkOnesAreGated() {
-        val starters = appSources.filter { Regex("""\bstartActivity\(|\bopenUri\(|\bcreateChooser\(|ACTION_VIEW|ACTION_SEND""").containsMatchIn(it.code()) }.map { it.name }.sorted()
+        val shareReader = appSources.single { it.path.replace('\\', '/').endsWith("/src/main/kotlin/pl/hejtownik/android/share/SharedTextIntent.kt") }
+        assertFalse(Regex("""\bstartActivity\(|\bopenUri\(|\bcreateChooser\(|ACTION_VIEW|\bIntent\(""").containsMatchIn(shareReader.code()), "the share reader only receives: it starts nothing (MessagingSurfaceGuardTest pins what it reads)")
+        val starters = appSources.filter { it != shareReader && Regex("""\bstartActivity\(|\bopenUri\(|\bcreateChooser\(|ACTION_VIEW|ACTION_SEND""").containsMatchIn(it.code()) }.map { it.name }.sorted()
 
 
         assertEquals(listOf("ExternalLeave.kt", "OpenSavedMedia.kt", "PendingIntents.kt", "SystemSettingsLinks.kt"), starters, "a new way to start another app must be gated and listed here")
@@ -157,7 +159,7 @@ class WebViewLeakGuardTest {
     @Test
     fun everyShareCallSiteAsksTheGateFirst() {
         val callers = appSources.filter { Regex("""\.shareText\(""").containsMatchIn(it.code()) }
-        assertEquals(listOf("PostDetailScreen.kt", "PostListSection.kt", "SummonSheet.kt"), callers.map { it.name }.sorted())
+        assertEquals(listOf("PostDetailScreen.kt", "PostListSection.kt", "SummonSheet.kt", "WatchEditorScreen.kt"), callers.map { it.name }.sorted())
         for (file in callers) {
             val code = file.code()
             assertTrue("LocalExternalLeave.current" in code, "${file.name} must read the leave gate")

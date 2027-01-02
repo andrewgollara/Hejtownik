@@ -66,5 +66,11 @@ internal class ScriptedApi(private val clock: MovingClock, threshold: Int = 3) :
 
     override suspend fun comment(slug: String, text: String): ApiResult<Unit> = error("not used")
 
+    override suspend fun likeComment(slug: String, uuid: String): ApiResult<Unit> = error("not used")
+
+    override fun blocksKnown(): Boolean = true
+
+    override fun isBlocked(author: String): Boolean = false
+
     override suspend fun startQuest(): ApiResult<Unit> = error("not used")
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import pl.hejtownik.android.R
+import pl.hejtownik.android.nav.DrawerBadge
 import pl.hejtownik.android.nav.DrawerCounts
 import pl.hejtownik.android.nav.DrawerEntry
 import pl.hejtownik.android.nav.DrawerIcon
@@ -210,9 +211,10 @@ private const val BadgeCap = 99
 @Composable
 private fun DrawerRow(entry: DrawerEntry, selected: DrawerTarget?, counts: DrawerCounts, onSelect: (DrawerTarget) -> Unit) {
     val badgeCount = entry.badge?.let(counts::of) ?: 0
+    val pending = entry.badge == DrawerBadge.Pending
     val unreadWords = when {
-        badgeCount > BadgeCap -> stringResource(R.string.drawer_badge_unread_over, BadgeCap.toString())
-        badgeCount > 0 -> stringResource(R.string.drawer_badge_unread, badgeCount.toString())
+        badgeCount > BadgeCap -> stringResource(if (pending) R.string.drawer_badge_pending_over else R.string.drawer_badge_unread_over, BadgeCap.toString())
+        badgeCount > 0 -> stringResource(if (pending) R.string.drawer_badge_pending else R.string.drawer_badge_unread, badgeCount.toString())
         else -> null
     }
     val badgeText = when {
@@ -249,4 +251,6 @@ private fun DrawerIcon.vector(): ImageVector = when (this) {
     DrawerIcon.Tinder -> HejtoIcons.Star
     DrawerIcon.Quests -> HejtoIcons.Flame
     DrawerIcon.Stats -> HejtoIcons.BarChart
+    DrawerIcon.Dashboard -> HejtoIcons.BarChart
+    DrawerIcon.Drafts -> HejtoIcons.Edit
 }

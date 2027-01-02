@@ -56,7 +56,7 @@ class SettingsNotesAuditTest {
 
         "Prywatność i śledzenie", "Treści", "Powiadomienia",
 
-        "Ruchome awatary", "Ruchome obrazki (GIF)", "Rangi autorów", "Podglądy z innych stron",
+        "Ruchome awatary", "Ruchome obrazki (GIF)", "Rangi autorów", "Podglądy z innych stron", "Wycisz słowa i tagi",
 
         "Osadzenia z zewnątrz", "Sygnały prywatności", "Co robi aplikacja", "Wzór sprzeciwu (RODO)",
 
@@ -65,6 +65,8 @@ class SettingsNotesAuditTest {
         "Powiadomienia o wiadomościach", "Tylko od osób, które obserwuję", "Jak często sprawdzać", "Treść w powiadomieniu", "Dymki jak w Messengerze",
 
         "Hasło nie jest zapisane",
+
+        "Tryb pokazowy",
 
         "Teksty pamiątkowe", "Biblioteka lore", "Przypomnienia o wyzwaniach", "Kierowanie ruchu", "Zablokuj opcje elitarne",
 

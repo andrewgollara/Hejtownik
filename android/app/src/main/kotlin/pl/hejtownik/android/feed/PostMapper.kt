@@ -161,7 +161,7 @@ private fun List<ImageRef>.firstPictureUrl(): String? =
 
 internal fun String.httpsOrNull(): String? = safeExternalUrlOrNull(this)?.takeIf { it.startsWith("https://") }
 
-internal fun clipExcerpt(text: String, max: Int = EXCERPT_MAX_CHARS): String = clipPreview(text, max)
+internal fun clipExcerpt(text: String, max: Int = EXCERPT_MAX_CHARS, markdown: Boolean = true): String = clipPreview(text, max, markdown = markdown)
 
 internal fun linkHostOf(post: Post): String? =
     (listOfNotNull(post.link) + post.contentLinks.map { it.url }).firstNotNullOfOrNull(::hostOf)

@@ -13,6 +13,8 @@ internal fun StopReason.phraseRes(): Int = when (this) {
     StopReason.BanHint -> R.string.qa_reason_ban_hint
     StopReason.NoProgress -> R.string.qa_reason_no_progress
     StopReason.Refused -> R.string.qa_reason_refused
+    StopReason.ServerErrors -> R.string.qa_reason_server_errors
+    StopReason.RouteClosed -> R.string.qa_reason_route_closed
     StopReason.StateLost -> R.string.qa_reason_state_lost
     StopReason.Manual -> R.string.qa_reason_manual
 }

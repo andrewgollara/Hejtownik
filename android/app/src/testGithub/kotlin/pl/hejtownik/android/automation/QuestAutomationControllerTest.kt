@@ -77,12 +77,12 @@ class QuestAutomationControllerTest {
         prefs = AutomationPrefsStore.of(context)
     }
 
-    private fun on(piorun: Boolean = true) = prefs.update { it.copy(enabled = true, consented = true, piorun = piorun) }
+    private fun on(piorun: Boolean = true) = prefs.update { it.copy(enabled = true, consented = true, piorun = piorun, quiet = false) }
 
     private fun TestScope.controller(): QuestAutomationController {
         val engine = QuestAutomationEngine(
             api = api, store = store, settings = { prefs.state.value.settings(unlocked.value) }, account = { "ola" },
-            route = route, clock = clock, random = Random(3),
+            route = route, clock = clock, random = Random(3), utcOffset = { Duration.ZERO },
         )
         return QuestAutomationController(
             engine = engine, runner = QuestAutomationRunner(engine, clock), prefs = prefs, eliteUnlocked = unlocked, sessions = session,

@@ -147,7 +147,9 @@ class NetworkStackGuardTest {
         assertEquals(1, Regex("""InetAddress\.getByName\(""").findAll(code).count(), "exactly one conversion, and it is of an address literal")
         val poke = code.substring(code.indexOf("override suspend fun poke("), code.indexOf("override suspend fun stats("))
         assertTrue(poke.indexOf("if (!isUp.value) return") in 0 until poke.indexOf("DatagramSocket("), "the up-check comes before the socket")
-        assertTrue("config.dnsServers" in poke, "the target is a DNS server of the validated configuration (an address, never a name)")
+        assertTrue("config.pokeServer()" in poke, "the target is a DNS server of the validated configuration (an address, never a name)")
+        val pick = stripKotlinComments(File(repoRoot, "android/app/src/main/kotlin/pl/hejtownik/android/route/wg/WgConfig.kt").readText()).substringAfter("fun pokeServer()").substringBefore("override fun toString")
+        assertTrue("dnsServers.firstOrNull" in pick && "searchDomains" !in pick, "pokeServer picks among the DNS server addresses only, never a search domain")
         assertTrue(Regex("""Socket\(|URL\(|OkHttp|HttpURLConnection|openConnection""").findAll(code.replace("DatagramSocket(", "")).none(), "nothing else that opens a connection")
     }
 

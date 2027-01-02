@@ -19,11 +19,15 @@ sealed interface DrawerTarget {
 
     data object Quests : DrawerTarget
 
+    data object Drafts : DrawerTarget
+
     data object HejtoStats : DrawerTarget
 
     data object UsersDirectory : DrawerTarget
 
     data object Communities : DrawerTarget
+
+    data object CommandCenter : DrawerTarget
 
     data object Reports : DrawerTarget
 
@@ -52,15 +56,16 @@ data class FeedRequest(val view: FeedView, val type: TypeRequest = TypeRequest.U
 
 val DrawerLinks: DrawerTarget.FeedViewOf = DrawerTarget.FeedViewOf(FeedView.Homepage, FeedTypeFilter.Link)
 
-enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder, Quests, Stats }
+enum class DrawerIcon { Person, Messages, Notifications, Saved, Followed, Search, Link, Video, Settings, Info, Users, Reports, Gift, Communities, Tinder, Quests, Stats, Dashboard, Drafts }
 
-enum class DrawerBadge { Notifications, Messages }
+enum class DrawerBadge { Notifications, Messages, Pending }
 
 @Immutable
-data class DrawerCounts(val notifications: Int = 0, val messages: Int = 0) {
+data class DrawerCounts(val notifications: Int = 0, val messages: Int = 0, val pending: Int = 0) {
     fun of(badge: DrawerBadge): Int = when (badge) {
         DrawerBadge.Notifications -> notifications
         DrawerBadge.Messages -> messages
+        DrawerBadge.Pending -> pending
     }
 }
 
@@ -85,6 +90,7 @@ val drawerSections: List<DrawerSection> = listOf(
             DrawerEntry(DrawerTarget.Quests, R.string.drawer_quests, DrawerIcon.Quests),
             DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Saved), R.string.feed_view_saved, DrawerIcon.Saved),
             DrawerEntry(DrawerTarget.FeedViewOf(FeedView.Followed), R.string.feed_view_followed, DrawerIcon.Followed),
+            DrawerEntry(DrawerTarget.Drafts, R.string.drawer_drafts, DrawerIcon.Drafts),
         ),
     ),
     DrawerSection(
@@ -101,7 +107,10 @@ val drawerSections: List<DrawerSection> = listOf(
 
 val moderationDrawerSection: DrawerSection = DrawerSection(
     R.string.drawer_section_moderation,
-    listOf(DrawerEntry(DrawerTarget.Reports, R.string.drawer_reports, DrawerIcon.Reports)),
+    listOf(
+        DrawerEntry(DrawerTarget.CommandCenter, R.string.drawer_command_center, DrawerIcon.Dashboard, badge = DrawerBadge.Pending),
+        DrawerEntry(DrawerTarget.Reports, R.string.drawer_reports, DrawerIcon.Reports),
+    ),
 )
 
 fun drawerSectionsFor(moderator: Boolean, gift: Boolean = false, tinder: Boolean = false, hejtoStats: Boolean = false): List<DrawerSection> =
@@ -157,6 +166,10 @@ object MainDrawer {
             MainBackStack.openQuests(backStack)
             null
         }
+        DrawerTarget.Drafts -> {
+            MainBackStack.openDrafts(backStack)
+            null
+        }
         DrawerTarget.HejtoStats -> {
             MainBackStack.openHejtoStats(backStack)
             null
@@ -171,6 +184,10 @@ object MainDrawer {
         }
         DrawerTarget.ChristmasGift -> {
             MainBackStack.openChristmasGift(backStack)
+            null
+        }
+        DrawerTarget.CommandCenter -> {
+            MainBackStack.openCommandCenter(backStack)
             null
         }
         DrawerTarget.Reports -> {

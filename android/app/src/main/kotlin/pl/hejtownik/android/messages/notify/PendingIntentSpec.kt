@@ -15,6 +15,7 @@ class PendingIntentSpec private constructor(
 
     val identityHost: String get() = when {
         conversation != null -> CONVERSATION_HOST
+        kind == PendingIntentKind.OpenQuests -> QUESTS_HOST
         openWord != null -> "$OPEN_HOST_PREFIX$openWord"
         else -> REPLIES_HOST
     }
@@ -39,6 +40,7 @@ class PendingIntentSpec private constructor(
         const val SCHEME = "hejtownik-internal"
         const val CONVERSATION_HOST = "conv"
         const val REPLIES_HOST = "replies"
+        const val QUESTS_HOST = "quests"
 
         const val EXTRA_CONVERSATION = "pl.hejtownik.app.extra.CONVERSATION"
 
@@ -66,6 +68,8 @@ class PendingIntentSpec private constructor(
         fun shortcut(uuid: String): PendingIntentSpec? = forConversation(PendingIntentKind.Shortcut, uuid)
 
         fun openApp(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenApp, null)
+
+        fun openQuests(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenQuests, null)
 
         fun openReplies(): PendingIntentSpec = PendingIntentSpec(PendingIntentKind.OpenReplies, null)
 
@@ -106,6 +110,7 @@ enum class PendingIntentKind(val action: String, val target: PendingIntentTarget
     OpenReplies("pl.hejtownik.app.internal.OPEN_REPLIES", PendingIntentTarget.MainActivity, mutable = false),
     Reply("pl.hejtownik.app.internal.REPLY", PendingIntentTarget.ReplyReceiver, mutable = true),
     OpenApp("pl.hejtownik.app.internal.OPEN_APP", PendingIntentTarget.MainActivity, mutable = false),
+    OpenQuests("pl.hejtownik.app.internal.OPEN_QUESTS", PendingIntentTarget.MainActivity, mutable = false),
     OpenTarget("pl.hejtownik.app.internal.OPEN_TARGET", PendingIntentTarget.TargetActivity, mutable = false),
     MarkRead("pl.hejtownik.app.internal.MARK_READ", PendingIntentTarget.MarkReadReceiver, mutable = false),
     Bubble("pl.hejtownik.app.internal.BUBBLE", PendingIntentTarget.ConversationActivity, mutable = true),

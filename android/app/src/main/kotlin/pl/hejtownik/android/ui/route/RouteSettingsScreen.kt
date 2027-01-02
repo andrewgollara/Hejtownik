@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -92,6 +93,7 @@ fun RouteSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewM
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.notificationsChanged() }
+    DisposableEffect(viewModel) { onDispose { viewModel.clearServerTest() } }
     Scaffold(
         modifier = modifier,
         topBar = { HejtoDetailTopBar(title = stringResource(R.string.route_title), onBack = onBack) },
@@ -118,6 +120,10 @@ fun RouteSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewM
             onCancelProxyEdit = viewModel::cancelProxyEdit,
             onDeleteProxy = viewModel::deleteProxy,
             onDismissTorHeldNotice = viewModel::dismissTorHeldNotice,
+            onTestServer = viewModel::testServer,
+            onAskDirectTest = viewModel::askDirectTest,
+            onConfirmDirectTest = viewModel::confirmDirectTest,
+            onCancelDirectTest = viewModel::cancelDirectTest,
             modifier = Modifier.padding(innerPadding),
         )
     }
@@ -146,11 +152,16 @@ fun RouteSettingsContent(
     onCancelProxyEdit: () -> Unit = {},
     onDeleteProxy: () -> Unit = {},
     onDismissTorHeldNotice: () -> Unit = {},
+    onTestServer: () -> Unit = {},
+    onAskDirectTest: () -> Unit = {},
+    onConfirmDirectTest: () -> Unit = {},
+    onCancelDirectTest: () -> Unit = {},
 ) {
     val mode = state.view.mode
 
     var typedProxy by remember { mutableStateOf("") }
     ProxyDialogs(state = state, onConfirm = onConfirmProxy, onCancel = onCancelProxyEdit)
+    ServerTestDialog(state = state, onConfirm = onConfirmDirectTest, onCancel = onCancelDirectTest)
 
     var consent by rememberSaveable { mutableStateOf(false) }
     if (consent) {
@@ -280,6 +291,7 @@ fun RouteSettingsContent(
                 }
             }
         }
+        serverTestItems(state = state, onTest = onTestServer, onAskDirect = onAskDirectTest)
         item(key = "#notes") {
             Column(verticalArrangement = Arrangement.spacedBy(HejtoSpacing.s)) {
                 Heading(stringResource(R.string.route_notes_heading))

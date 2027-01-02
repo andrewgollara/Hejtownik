@@ -120,7 +120,7 @@ class QuestAutomationEngineTest {
     }
 
     @Test
-    fun whenTheServerDoesNotCountTheLikesItStopsAfterThreeAndStaysOff() = runTest {
+    fun whenTheServerDoesNotCountTheProbeItStopsAfterTheProbeActionsAndStaysOff() = runTest {
         val h = Harness()
         h.api.counts = false
         h.givePioruny(threshold = 30)
@@ -128,7 +128,19 @@ class QuestAutomationEngineTest {
         val end = h.run()
 
         assertEquals(AutomationStep.Stopped(StopReason.NoProgress, h.clock.current + QuestAutomationLimits.STOP_DURATION), end.outcome)
-        assertEquals(QuestAutomationLimits.STALL_LIMIT, h.api.liked.size)
+        assertEquals(QuestAutomationLimits.PROBE_ACTIONS, h.api.liked.size)
+    }
+
+    @Test
+    fun aCounterThatStopsGrowingAfterTheProbeStopsAfterThreeStalledActions() = runTest {
+        val h = Harness()
+        h.givePioruny(threshold = 30)
+        h.api.onLike = { if (h.api.liked.size >= 2) h.api.counts = false }
+
+        val end = h.run()
+
+        assertEquals(StopReason.NoProgress, (end.outcome as AutomationStep.Stopped).reason)
+        assertEquals(2 + QuestAutomationLimits.STALL_LIMIT, h.api.liked.size)
     }
 
     @Test
@@ -176,7 +188,7 @@ class QuestAutomationEngineTest {
     @Test
     fun aQuestOfAnotherKindIsNotAutomated() = runTest {
         val h = Harness()
-        h.api.quests = mutableListOf(runningQuest(name = "Zdobądź 30 piorunów", threshold = 30, now = h.clock.current))
+        h.api.quests = mutableListOf(runningQuest(name = "Wyzwanie specjalne", threshold = 30, now = h.clock.current))
 
         val step = h.engine.step()
 
@@ -688,7 +700,9 @@ class QuestAutomationEngineTest {
 
         assertEquals(WaitReason.RouteBlocked, (step as AutomationStep.Waiting).why)
         assertEquals(emptyList(), h.api.calls, "no request of any kind")
-        assertEquals(0, h.store.saves, "no state change")
+        assertEquals(emptyList(), h.store.state.actions, "nothing counted")
+        assertEquals(null, h.store.state.pending, "nothing journalled")
+        assertEquals(NoteCode.RouteBlocked, h.store.state.note?.code, "only the note for the status line")
 
         route.ready = true
         assertIs<AutomationStep.Acted>(h.engine.step())

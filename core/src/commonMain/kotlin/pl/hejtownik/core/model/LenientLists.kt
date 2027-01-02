@@ -11,8 +11,8 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-internal open class LenientListSerializer<T>(private val element: KSerializer<T>) : KSerializer<List<T>> {
 
+internal open class LenientListSerializer<T>(private val element: KSerializer<T>) : KSerializer<List<T>> {
     protected open val skipUnreadableElements: Boolean get() = false
 
     private val list by lazy { ListSerializer(element) }
@@ -44,7 +44,7 @@ internal class SkippingListSerializer<T>(element: KSerializer<T>) : LenientListS
     override val skipUnreadableElements: Boolean get() = true
 }
 
-private fun JsonObject.phpListValues(): List<JsonElement> {
+internal fun JsonObject.phpListValues(): List<JsonElement> {
     if (isEmpty()) return emptyList()
     val indexed = entries.map { (key, value) -> (key.toIntOrNull()?.takeIf { it >= 0 } ?: return emptyList()) to value }
     return indexed.sortedBy { it.first }.map { it.second }

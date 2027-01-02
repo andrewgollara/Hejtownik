@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.update
 import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.community.withRecent
 import pl.hejtownik.android.memorial.MemorialTexts
+import pl.hejtownik.core.livewatch.LiveProfile
 import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.component.ThrobberStyle
 import pl.hejtownik.designsystem.theme.HejtoLook
@@ -48,6 +49,7 @@ data class LocalSettings(
     val communitySort: CommunitySort = CommunitySort.MostPosts,
     val elite: EliteSettings = EliteSettings(),
     val hejtoTinder: Boolean = false,
+    val commandCenter: CommandCenterSettings = CommandCenterSettings(),
 ) {
     fun communityToPreselect(): CommunityPick? = defaultCommunity ?: recentCommunities.firstOrNull()
 
@@ -56,6 +58,14 @@ data class LocalSettings(
 
     fun afterPostingIn(pick: CommunityPick): LocalSettings = copy(recentCommunities = recentCommunities.withRecent(pick))
 }
+
+data class CommandCenterSettings(
+    val profile: LiveProfile = LiveProfile.Zwykly,
+    val staffBreakdown: Boolean = false,
+    val dayCap: Int? = null,
+    val widgetOrder: List<String> = emptyList(),
+    val hiddenWidgets: Set<String> = emptySet(),
+)
 
 data class EliteSettings(
     val unlocked: Boolean = false,

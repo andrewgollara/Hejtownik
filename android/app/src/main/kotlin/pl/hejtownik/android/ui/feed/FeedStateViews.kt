@@ -23,6 +23,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import pl.hejtownik.android.R
 import pl.hejtownik.android.feed.FeedError
+import pl.hejtownik.android.route.viaProxy
+import pl.hejtownik.android.ui.route.LocalOpenRouteSettings
+import pl.hejtownik.android.ui.route.LocalRouteMode
 import pl.hejtownik.designsystem.component.HejtoLoadingIndicator
 import pl.hejtownik.designsystem.component.HejtoState
 import pl.hejtownik.designsystem.component.HejtoStateAction
@@ -71,8 +74,18 @@ fun FeedErrorState(
         title = stringResource(if (offline) R.string.feed_error_network_title else R.string.feed_error_title),
         body = if (offline) stringResource(R.string.feed_error_network_body) else message,
         modifier = modifier,
-        action = { HejtoStateAction(text = stringResource(R.string.feed_retry), onClick = onRetry) },
+        action = {
+            HejtoStateAction(text = stringResource(R.string.feed_retry), onClick = onRetry)
+            RouteRefusedAction(kind)
+        },
     )
+}
+
+@Composable
+fun RouteRefusedAction(kind: FeedError, modifier: Modifier = Modifier) {
+    val open = LocalOpenRouteSettings.current ?: return
+    if (!LocalRouteMode.current.viaProxy || !kind.refusesRoute) return
+    TextButton(onClick = open, modifier = modifier.heightIn(min = MinTouchTarget)) { Text(stringResource(R.string.route_refused_action)) }
 }
 
 @Composable

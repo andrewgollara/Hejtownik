@@ -81,6 +81,8 @@ import pl.hejtownik.android.R
 import pl.hejtownik.android.image.createPickedImageLoader
 import pl.hejtownik.android.image.isPickedImageModel
 import pl.hejtownik.android.ui.owncontent.messageRes
+import pl.hejtownik.android.route.viaProxy
+import pl.hejtownik.android.ui.route.LocalRouteMode
 import pl.hejtownik.android.newpost.AttachedImage
 import pl.hejtownik.android.newpost.AttachmentStatus
 import pl.hejtownik.android.newpost.ComposeField
@@ -103,6 +105,7 @@ import pl.hejtownik.android.ui.community.CommunityPickerSheet
 import pl.hejtownik.android.ui.render
 import pl.hejtownik.designsystem.component.AttachmentStatusUi
 import pl.hejtownik.designsystem.component.HejtoAttachmentThumbnail
+import pl.hejtownik.android.editor.MAX_POST_DRAFTS
 import pl.hejtownik.android.editor.MarkupLinkDialog
 import pl.hejtownik.android.editor.MarkupPreview
 import pl.hejtownik.android.editor.CompletionController
@@ -149,6 +152,7 @@ fun ComposePostScreen(
     val pickedImages = remember(context) { createPickedImageLoader(context) }
     DisposableEffect(pickedImages) { onDispose { pickedImages.shutdown() } }
 
+
     val remaining = state.maxImages - state.images.size
     val pickSeveral = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = remaining.coerceAtLeast(2)),
@@ -161,7 +165,9 @@ fun ComposePostScreen(
         if (remaining >= 2) pickSeveral.launch(request) else pickOne.launch(request)
     }
 
+
     BackHandler(enabled = state.hasDraft || state.phase == Phase.Publishing) { viewModel.requestClose() }
+
 
     var pickingCommunity by remember { mutableStateOf(false) }
     if (pickingCommunity) {
@@ -189,6 +195,7 @@ fun ComposePostScreen(
         onClose = viewModel::requestClose,
         onDiscard = viewModel::discard,
         onKeepEditing = viewModel::keepEditing,
+        onSaveDraft = viewModel::saveDraftAndClose,
         initialSelection = viewModel.savedSelection(),
         onSelectionChange = viewModel::onSelectionChange,
         initialPreviewing = viewModel.savedPreviewing(),
@@ -218,14 +225,13 @@ fun ComposePostContent(
     onDiscard: () -> Unit,
     onKeepEditing: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaveDraft: () -> Unit = {},
     initialSelection: Pair<Int, Int> = state.text.length to state.text.length,
     onSelectionChange: (Int, Int) -> Unit = { _, _ -> },
     initialPreviewing: Boolean = false,
     onPreviewingChange: (Boolean) -> Unit = {},
     onRetryLoad: () -> Unit = {},
-
     poll: PollActions? = null,
-
     completion: CompletionController? = null,
 ) {
     val publishing = state.phase == Phase.Publishing
@@ -254,6 +260,7 @@ fun ComposePostContent(
                 expandedHeight = hejtoTopBarHeight(),
             )
         },
+
 
         snackbarHost = { ShellSnackbarHost(Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))) },
     ) { innerPadding ->
@@ -288,7 +295,7 @@ fun ComposePostContent(
                 state.error?.let { error ->
                     val resources = LocalContext.current.resources
                     val ban by koinInject<ViewerStore>().ban.collectAsStateWithLifecycle()
-                    ErrorBanner(error.render(StringSource { id, args -> resources.getString(id, *args) }, ban, editing = editing))
+                    ErrorBanner(error.render(StringSource { id, args -> resources.getString(id, *args) }, ban, editing = editing, viaProxy = LocalRouteMode.current.viaProxy))
                 }
 
                 if (!editing) {
@@ -319,11 +326,36 @@ fun ComposePostContent(
                     enabled = !publishing,
                 )
                 Attachments(state = state, pickedImageLoader = pickedImageLoader, onPick = onPickImages, onRemove = onRemoveImage)
+                if (!editing) DraftSection(state = state, onSaveDraft = onSaveDraft, enabled = !publishing)
             }
             CompletionPanel(completionUi, Modifier.padding(horizontal = SideMargin, vertical = 4.dp))
         }
     }
     if (state.confirmingDiscard) DiscardDialog(editing = editing, onDiscard = onDiscard, onKeepEditing = onKeepEditing)
+}
+
+@Composable
+internal fun DraftSection(state: ComposePostUiState, onSaveDraft: () -> Unit, enabled: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.images.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.compose_draft_pictures_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (state.draftsFull) {
+            Text(
+                text = stringResource(R.string.compose_drafts_full_note, MAX_POST_DRAFTS),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        OutlinedButton(onClick = onSaveDraft, enabled = enabled && state.canSaveDraft, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+            Text(stringResource(R.string.compose_save_draft))
+        }
+    }
 }
 
 class PollActions(val onToggle: (Boolean) -> Unit, val onChange: (PollDraft) -> Unit)
@@ -477,6 +509,7 @@ private fun PostTextField(
     onPreviewingChange: (Boolean) -> Unit,
 ) {
 
+
     var previewing by remember { mutableStateOf(initialPreviewing) }
     LaunchedEffect(previewing) { if (previewing) completion?.dismiss() }
     LaunchedEffect(textState) { snapshotFlow { textState.text.toString() }.collect(onTextChange) }
@@ -509,6 +542,7 @@ private fun PostTextField(
             )
         }
         MarkupLinkDialog(editor)
+
 
         if (enabled && state.tagSuggestions.isNotEmpty()) {
             val addLabel = stringResource(R.string.compose_tag_suggestion_add)

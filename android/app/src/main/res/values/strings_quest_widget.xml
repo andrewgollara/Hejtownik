@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quests_label">Wyzwania</string>
+    <string name="widget_quests_description">Postęp i czas do końca Twojego wyzwania. Dotknięcie otwiera ekran Wyzwania.</string>
+    <string name="widget_signed_out_title">Zaloguj się</string>
+    <string name="widget_signed_out_status">aby zobaczyć swoje wyzwania</string>
+    <string name="widget_off_title">Wyzwania wyłączone</string>
+    <string name="widget_off_status">na Twoim koncie Hejto</string>
+    <string name="widget_no_data_title">Brak danych</string>
+    <string name="widget_no_data_status">Sprawdzę ponownie później</string>
+    <string name="widget_no_data_aged">Brak danych, %1$s</string>
+    <string name="widget_unnamed">Wyzwanie bez nazwy</string>
+    <string name="widget_offer_ready">Można rozpocząć nowe</string>
+    <string name="widget_offer_ready_status">Rozpoczniesz je sam w aplikacji</string>
+    <string name="widget_offer_wait_title">Kolejne wyzwanie</string>
+    <string name="widget_offer_in">za %1$s</string>
+    <string name="widget_offer_in_lt">za chwilę</string>
+    <string name="widget_left">jeszcze %1$s</string>
+    <string name="widget_left_lt">jeszcze chwila</string>
+    <string name="widget_age">sprzed %1$s</string>
+    <string name="widget_age_lt">sprzed chwili</string>
+    <string name="widget_span_d">%1$d d</string>
+    <string name="widget_span_hm">%1$d h %2$d min</string>
+    <string name="widget_span_h">%1$d h</string>
+    <string name="widget_span_m">%1$d min</string>
+    <string name="settings_quest_widget_note">Widżet Wyzwań na ekranie głównym odczytuje listę wyzwań najwyżej 6 razy na dobę, nie przy otwartej aplikacji i nie w godzinach ciszy. Tylko pokazuje postęp, dotknięcie otwiera ekran Wyzwania.</string>
+</resources>

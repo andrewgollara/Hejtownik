@@ -13,6 +13,7 @@ import pl.hejtownik.core.automation.AutomationSettings
 import pl.hejtownik.core.automation.AutomationState
 import pl.hejtownik.core.automation.AutomationStateCodec
 import pl.hejtownik.core.automation.QuestAutomationStore
+import pl.hejtownik.core.automation.QuietHours
 
 data class AutomationPrefs(
     val enabled: Boolean = false,
@@ -21,9 +22,18 @@ data class AutomationPrefs(
     val comment: Boolean = false,
     val comments: List<String> = emptyList(),
     val consented: Boolean = false,
+    val dryRun: Boolean = false,
+    val quiet: Boolean = true,
 ) {
-    fun settings(eliteUnlocked: Boolean): AutomationSettings =
-        AutomationSettings(enabled = enabled && consented && eliteUnlocked, piorun = piorun, start = start, comment = comment, comments = comments)
+    fun settings(eliteUnlocked: Boolean): AutomationSettings = AutomationSettings(
+        enabled = enabled && consented && eliteUnlocked,
+        piorun = piorun,
+        start = start,
+        comment = comment,
+        comments = comments,
+        dryRun = dryRun,
+        quietHours = if (quiet) QuietHours.DEFAULT else QuietHours.OFF,
+    )
 }
 
 class AutomationPrefsStore(private val prefs: SharedPreferences) {
@@ -38,6 +48,8 @@ class AutomationPrefsStore(private val prefs: SharedPreferences) {
             .putBoolean(START, next.start)
             .putBoolean(COMMENT, next.comment)
             .putBoolean(CONSENTED, next.consented)
+            .putBoolean(DRY_RUN, next.dryRun)
+            .putBoolean(QUIET, next.quiet)
             .putString(COMMENTS, AutomationComments.toText(next.comments))
             .commit()
     }
@@ -50,6 +62,8 @@ class AutomationPrefsStore(private val prefs: SharedPreferences) {
             comment = prefs.getBoolean(COMMENT, false),
             comments = AutomationComments.parse(prefs.getString(COMMENTS, "").orEmpty()),
             consented = prefs.getBoolean(CONSENTED, false),
+            dryRun = prefs.getBoolean(DRY_RUN, false),
+            quiet = prefs.getBoolean(QUIET, true),
         )
     } catch (_: ClassCastException) {
 
@@ -63,6 +77,8 @@ class AutomationPrefsStore(private val prefs: SharedPreferences) {
         private const val START = "start"
         private const val COMMENT = "comment"
         private const val CONSENTED = "consented"
+        private const val DRY_RUN = "dry_run"
+        private const val QUIET = "quiet"
         private const val COMMENTS = "comments"
 
         fun of(context: Context): AutomationPrefsStore = AutomationPrefsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))

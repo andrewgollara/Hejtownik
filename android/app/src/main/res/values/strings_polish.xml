@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_command_center_daycap">Dzienny limit zapytań</string>
+    <string name="settings_command_center_daycap_hint">Po jego osiągnięciu centrum odświeża rzadziej do końca dnia</string>
+    <string name="settings_command_center_daycap_profile">Wg profilu</string>
+    <string name="settings_command_center_daycap_keywords">limit dzienny zapytania liczba requestów centrum dowodzenia</string>
+    <string name="settings_command_center_widgets">Widgety centrum</string>
+    <string name="settings_command_center_widgets_hint">Ukryj widget albo zmień kolejność</string>
+    <string name="settings_command_center_widgets_note">Wybór dotyczy tylko tego telefonu. Ukryty widget nie jest rysowany, ale dane i tak są pobierane tak samo, więc liczniki i trendy się nie psują.</string>
+    <string name="settings_command_center_widgets_keywords">widgety kolejność ukryj pokaż układ centrum dowodzenia</string>
+    <string name="settings_command_center_widgets_title">Widgety centrum</string>
+    <string name="settings_command_center_widgets_done">Gotowe</string>
+    <string name="settings_command_center_widgets_reset">Przywróć domyślne</string>
+    <string name="settings_command_center_widgets_up">%1$s: przesuń wyżej</string>
+    <string name="settings_command_center_widgets_down">%1$s: przesuń niżej</string>
+    <string name="command_center_widget_name_pulse">Puls: liczniki na górze</string>
+    <string name="command_center_widget_name_queue">Kolejka zgłoszeń</string>
+    <string name="command_center_widget_name_watch">Obserwator słów</string>
+    <string name="command_center_widget_name_threads">Gorące wątki</string>
+    <string name="command_center_widget_name_stream">Nowa treść</string>
+    <string name="command_center_widget_name_staff">Aktywność moderatorów</string>
+    <string name="command_center_widget_name_spots">Gorące miejsca</string>
+    <string name="command_center_widget_name_trends">Trendy</string>
+    <string name="command_center_widget_name_log">Dziennik działań</string>
+    <string name="command_center_all_hidden">Wszystkie widgety są ukryte. Włączysz je w Ustawieniach, w grupie Centrum dowodzenia.</string>
+    <string name="command_center_bar_refresh">Odśwież</string>
+    <string name="command_center_bar_refreshing">Odświeżanie…</string>
+    <string name="command_center_bar_group">Sterowanie centrum</string>
+    <string name="command_center_seen_new">Nowe</string>
+    <string name="command_center_seen_new_spoken">niewidziane</string>
+    <string name="command_center_seen_count">Niewidziane: %1$d</string>
+    <string name="command_center_seen_mark_all">Oznacz wszystko jako widziane</string>
+    <string name="command_center_handled">Załatwione</string>
+    <string name="command_center_handled_spoken">załatwione przez Ciebie</string>
+    <string name="command_center_author_profile">Profil autora</string>
+    <string name="command_center_author_profile_spoken">Profil autora %1$s</string>
+    <string name="drawer_badge_pending">%1$s oczekujących zgłoszeń</string>
+    <string name="drawer_badge_pending_over">ponad %1$s oczekujących zgłoszeń</string>
+</resources>

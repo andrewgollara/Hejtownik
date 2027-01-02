@@ -9,6 +9,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ fun HejtoDetailTopBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    colors: TopAppBarColors = HejtoTopAppBarDefaults.colors(),
 ) {
     TopAppBar(
         title = titleContent ?: { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -47,7 +49,7 @@ fun HejtoDetailTopBar(
             actions()
         },
         scrollBehavior = scrollBehavior,
-        colors = HejtoTopAppBarDefaults.colors(),
+        colors = colors,
         expandedHeight = hejtoTopBarHeight(),
     )
 }

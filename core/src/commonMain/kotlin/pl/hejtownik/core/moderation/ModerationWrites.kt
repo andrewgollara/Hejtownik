@@ -2,10 +2,12 @@ package pl.hejtownik.core.moderation
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.model.ModeratorLevel
@@ -32,7 +34,6 @@ fun allowedContentActions(target: DecisionTarget, level: ModeratorLevel, isDelet
 }
 
 interface ModerationWrites {
-
     val available: Boolean
 
     suspend fun decide(reportUuid: String, decision: ReportDecision): ApiResult<Unit>
@@ -61,7 +62,9 @@ sealed interface ModerationOp {
     val needsSecondTap: Boolean get() = effects.any { it.irreversible || it is Effect.DeletesContent }
 
     data class Decide(val reportUuid: String, val decision: ReportDecision, override val effects: List<Effect>) : ModerationOp {
-        override val minLevel: ModeratorLevel get() = ModeratorLevel.Moderator1
+        override val minLevel: ModeratorLevel
+            get() = listOf(ModeratorLevel.Moderator1, ModeratorLevel.Moderator, ModeratorLevel.Admin)
+                .firstOrNull { level -> decision.draft.actions.all { it in allowedActions(decision.target, level) } } ?: ModeratorLevel.Admin
         override val needsSecondTap: Boolean get() = decision.needsConfirmation
         override fun toString(): String = "Decide($decision)"
     }
@@ -112,7 +115,6 @@ sealed interface ModerationFlowState {
 }
 
 enum class FailureOutcome {
-
     Unavailable,
 
     NotAllowed,
@@ -133,6 +135,7 @@ class ModerationFlow(
     private val writes: ModerationWrites,
     private val level: () -> ModeratorLevel,
     private val enabled: Boolean,
+    private val log: ActionLogSink = ActionLogSink.None,
 ) {
     private val _state = MutableStateFlow<ModerationFlowState>(ModerationFlowState.Idle)
     val state: StateFlow<ModerationFlowState> = _state.asStateFlow()
@@ -160,12 +163,14 @@ class ModerationFlow(
             return
         }
         _state.value = ModerationFlowState.Submitting(current.op)
+        val epoch = log.epoch()
         job = scope.launch {
             val result = submit(current.op)
             _state.value = when (result) {
                 is ApiResult.Ok -> ModerationFlowState.Done
                 is ApiResult.Err -> ModerationFlowState.Failed(outcomeOf(result.error))
             }
+            if (result is ApiResult.Ok) recordDone(current.op, epoch)
         }
     }
 
@@ -176,6 +181,15 @@ class ModerationFlow(
     fun acknowledge() {
         val current = _state.value
         if (current is ModerationFlowState.Done || current is ModerationFlowState.Failed) _state.value = ModerationFlowState.Idle
+    }
+
+    private suspend fun recordDone(op: ModerationOp, epoch: Long) {
+        withContext(NonCancellable) {
+            try {
+                log.done(op, epoch)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private suspend fun submit(op: ModerationOp): ApiResult<Unit> = when (op) {

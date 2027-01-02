@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,12 +17,20 @@ import pl.hejtownik.android.community.CommunityPick
 import pl.hejtownik.android.community.decodePick
 import pl.hejtownik.android.community.encode
 import pl.hejtownik.android.editor.DraftPersistence
-import pl.hejtownik.android.editor.POST_DRAFT_KEY
+import pl.hejtownik.android.editor.PostDraftFlags
+import pl.hejtownik.android.editor.PostDrafts
+import pl.hejtownik.android.editor.postDraftKey
+import pl.hejtownik.android.editor.postDraftLinkKey
+import pl.hejtownik.android.editor.postDraftFlagsKey
+import pl.hejtownik.android.editor.postDraftTitleKey
 import pl.hejtownik.android.editor.postEditDraftKey
 import pl.hejtownik.android.editor.postEditTitleKey
 import pl.hejtownik.android.image.isPickedImageModel
 import pl.hejtownik.android.interact.FailureReason
 import pl.hejtownik.android.interact.PostInteractions
+import pl.hejtownik.android.interact.SnackbarController
+import pl.hejtownik.android.interact.SnackbarMessage
+import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.OwnChange
 import pl.hejtownik.android.interact.WriteOutcome
 import pl.hejtownik.android.interact.toCreateOutcome
@@ -43,6 +53,7 @@ import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.TagRepository
 import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.core.repo.asEditable
+import pl.hejtownik.core.share.SharedPost
 
 class ComposePostViewModel(
     private val posts: PostRepository,
@@ -52,22 +63,40 @@ class ComposePostViewModel(
     private val savedState: SavedStateHandle,
     private val localSettings: LocalSettingsStore,
     tags: TagRepository? = null,
-
     private val persist: DraftPersistence? = null,
-
     private val editSlug: String? = null,
+    draft: String? = null,
+    private val messages: SnackbarController? = null,
+    shared: SharedPost? = null,
+    fromShare: Boolean = false,
+    private val onSharedSettled: () -> Unit = {},
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(if (editSlug != null) ComposePostUiState(editSlug = editSlug, phase = Phase.Loading) else restoredState())
+    private val postDrafts: PostDrafts? = if (editSlug == null) persist?.let(::PostDrafts) else null
+
+    private var sharedUnsaved: Boolean = savedState.get<Any?>(KEY_SHARED_UNSAVED) as? Boolean ?: false
+    private var filling = false
+    private var slotWritten: Boolean = savedState.get<Any?>(KEY_SLOT_WRITTEN) as? Boolean ?: false
+    private var settleNotified = false
+
+    private var draftId: String? = if (editSlug != null) null else resolveDraftId(draft, deferred = postDrafts != null && (shared != null || sharedUnsaved))
+
+    private val _state = MutableStateFlow(
+        if (editSlug != null) ComposePostUiState(editSlug = editSlug, phase = Phase.Loading) else restoredState().copy(draftsFull = persist != null && draftId == null && postDrafts?.freeId() == null),
+    )
     val state: StateFlow<ComposePostUiState> = _state.asStateFlow()
+
+    val emptyShare: Boolean = fromShare && shared == null && _state.value.let { it.text.isBlank() && it.title.isBlank() && it.link.isBlank() }
 
     private val _events = Channel<ComposePostEvent>(Channel.BUFFERED)
     val events: Flow<ComposePostEvent> = _events.receiveAsFlow()
 
     private var nextImageId = 0
 
-    private val textKey = editSlug?.let(::postEditDraftKey) ?: POST_DRAFT_KEY
-    private val titleKey = editSlug?.let(::postEditTitleKey) ?: POST_TITLE_KEY
+    private var lateImages: List<String> = emptyList()
+
+    private val textKey: String? get() = editSlug?.let(::postEditDraftKey) ?: draftId?.let(::postDraftKey)
+    private val titleKey: String? get() = editSlug?.let(::postEditTitleKey) ?: draftId?.let(::postDraftTitleKey)
 
     private var opened: EditableText? = null
     private var editable: NewPost? = null
@@ -79,8 +108,69 @@ class ComposePostViewModel(
         suggester?.let { source ->
             viewModelScope.launch { source.suggestions.collect { offered -> _state.update { it.copy(tagSuggestions = offered) } } }
         }
+        viewModelScope.launch {
+            _state.map { it.phase }.distinctUntilChanged().collect { phase -> if (phase == Phase.Editing) attachLateImages() }
+        }
         if (editSlug != null) loadPostToEdit(editSlug)
+        if (editSlug == null && shared != null) fillFromShared(shared)
     }
+
+    private fun fillFromShared(shared: SharedPost) {
+        sharedUnsaved = true
+        savedState[KEY_SHARED_UNSAVED] = true
+        filling = true
+        when (shared) {
+            is SharedPost.Text -> changeText(shared.text, suggest = false)
+            is SharedPost.Link -> {
+                onKindChange(PostKind.Link)
+                onLinkChange(shared.link)
+                changeTitle(shared.title, suggest = false)
+            }
+        }
+        filling = false
+    }
+
+    private fun commitShared() {
+        if (!sharedUnsaved || filling) return
+        sharedUnsaved = false
+        savedState.remove<Boolean>(KEY_SHARED_UNSAVED)
+        settle()
+        if (draftId == null) draftId = postDrafts?.claim()?.also { savedState[KEY_DRAFT_ID] = it }
+        val id = draftId
+        if (id == null) {
+            _state.update { it.copy(draftsFull = persist != null) }
+            return
+        }
+        markSlotWritten()
+        val current = _state.value
+        persist?.save(postDraftKey(id), current.text)
+        persist?.save(postDraftTitleKey(id), current.title)
+        persist?.save(postDraftLinkKey(id), current.link)
+        saveFlags()
+    }
+
+    fun releaseSlot() {
+        if (sharedUnsaved) settle()
+        draftId?.let { postDrafts?.release(it) }
+    }
+
+    private fun settle() {
+        if (settleNotified) return
+        settleNotified = true
+        onSharedSettled()
+    }
+
+    private fun markSlotWritten() {
+        if (slotWritten) return
+        slotWritten = true
+        savedState[KEY_SLOT_WRITTEN] = true
+    }
+
+    override fun onCleared() {
+        releaseSlot()
+    }
+
+
 
     fun retryLoad() {
         val slug = editSlug ?: return
@@ -115,16 +205,16 @@ class ComposePostViewModel(
             AttachedImage(id = nextImageId++, uri = picture.bestFor(THUMBNAIL_MIN_WIDTH)?.hejtoImageOrNull().orEmpty(), status = AttachmentStatus.Uploaded(picture.uuid.orEmpty()))
         }
 
-        if (persist?.load(textKey) == text.text) persist.clear(textKey)
-        if (persist?.load(titleKey) == originalTitle) persist.clear(titleKey)
+        textKey?.let { key -> if (persist?.load(key) == text.text) persist.clear(key) }
+        titleKey?.let { key -> if (persist?.load(key) == originalTitle) persist.clear(key) }
         val removed = (savedState.get<Any?>(KEY_REMOVED_IMAGES) as? List<*>).orEmpty().filterIsInstance<String>().toSet()
         _state.update {
             it.copy(
                 phase = Phase.Editing,
                 loadProblem = null,
                 kind = if (body is NewPost.Link) PostKind.Link else PostKind.Discussion,
-                text = savedState.get<Any?>(KEY_TEXT) as? String ?: persist?.load(textKey) ?: text.text,
-                title = if (body is NewPost.Link) savedState.get<Any?>(KEY_TITLE) as? String ?: persist?.load(titleKey) ?: originalTitle else "",
+                text = savedState.get<Any?>(KEY_TEXT) as? String ?: textKey?.let { persist?.load(it) } ?: text.text,
+                title = if (body is NewPost.Link) savedState.get<Any?>(KEY_TITLE) as? String ?: titleKey?.let { persist?.load(it) } ?: originalTitle else "",
                 link = (body as? NewPost.Link)?.link.orEmpty(),
                 nsfw = savedState.get<Any?>(KEY_NSFW) as? Boolean ?: post.nsfw,
                 community = CommunityPick(slug = body.community, name = post.community?.name?.takeIf { name -> name.isNotBlank() } ?: body.community),
@@ -147,17 +237,34 @@ class ComposePostViewModel(
 
     private fun isLoggedIn(): Boolean = sessionManager.state.value is SessionState.LoggedIn
 
-    fun onTextChange(text: String) {
+
+
+    fun onTextChange(text: String) = changeText(text, suggest = true)
+
+    private fun changeText(text: String, suggest: Boolean) {
         if (locked || text == _state.value.text) return
+        commitShared()
 
         savedState[KEY_TEXT] = text.take(MAX_SAVED_TEXT)
         saveDevice(textKey, text, _state.value.baseline?.text)
         _state.update { it.copy(text = text, error = null, fieldProblems = it.fieldProblems - ComposeField.Text) }
-        suggestTags()
+        saveFlags()
+        if (suggest) suggestTags()
     }
 
-    private fun saveDevice(key: String, value: String, original: String?) {
+    private fun saveDevice(key: String?, value: String, original: String?) {
+        if (key == null || sharedUnsaved) return
+        if (editSlug == null) markSlotWritten()
         if (original != null && value == original) persist?.clear(key) else persist?.save(key, value)
+    }
+
+    private fun saveFlags() {
+        val id = draftId ?: return
+        if (sharedUnsaved) return
+        val current = _state.value
+        val written = current.text.isNotBlank() || current.title.isNotBlank() || current.link.isNotBlank()
+        val flags = PostDraftFlags(link = current.kind == PostKind.Link, nsfw = current.nsfw).encode()
+        if (written && flags.isNotEmpty()) persist?.save(postDraftFlagsKey(id), flags) else persist?.clear(postDraftFlagsKey(id))
     }
 
     fun onSelectionChange(start: Int, end: Int) {
@@ -176,25 +283,33 @@ class ComposePostViewModel(
 
     fun savedPreviewing(): Boolean = savedState.get<Any?>(KEY_PREVIEWING) as? Boolean ?: false
 
-    fun onTitleChange(title: String) {
+    fun onTitleChange(title: String) = changeTitle(title, suggest = true)
+
+    private fun changeTitle(title: String, suggest: Boolean) {
         if (locked || title == _state.value.title) return
+        commitShared()
         savedState[KEY_TITLE] = title.take(MAX_SAVED_FIELD)
         saveDevice(titleKey, title, _state.value.baseline?.title)
         _state.update { it.copy(title = title, error = null, fieldProblems = it.fieldProblems - ComposeField.Title) }
-        suggestTags()
+        saveFlags()
+        if (suggest) suggestTags()
     }
 
     fun onLinkChange(link: String) {
         if (locked || editSlug != null || link == _state.value.link) return
+        commitShared()
         savedState[KEY_LINK] = link.take(MAX_SAVED_FIELD)
-        persist?.save(POST_LINK_KEY, link)
+        saveDevice(draftId?.let(::postDraftLinkKey), link, null)
         _state.update { it.copy(link = link, error = null, fieldProblems = it.fieldProblems - ComposeField.Link) }
+        saveFlags()
     }
 
     fun onKindChange(kind: PostKind) {
         if (locked || editSlug != null || kind == _state.value.kind) return
+        commitShared()
         savedState[KEY_KIND] = kind.stored
         _state.update { current ->
+
 
             val candidate = current.community ?: current.droppedCommunity
             val kept = candidate?.takeIf { it.accepts(kind.wire) }
@@ -212,6 +327,7 @@ class ComposePostViewModel(
                 fieldProblems = emptyMap(),
             )
         }
+        saveFlags()
     }
 
     fun onCommunityPicked(pick: CommunityPick) {
@@ -256,12 +372,17 @@ class ComposePostViewModel(
 
     fun onNsfwChange(nsfw: Boolean) {
         if (locked || nsfw == _state.value.nsfw) return
+        commitShared()
         savedState[KEY_NSFW] = nsfw
         _state.update { it.copy(nsfw = nsfw, error = null) }
+        saveFlags()
     }
 
     fun addImages(uris: List<String>) {
-        if (locked) return
+        if (locked) {
+            lateImages = (lateImages + uris).distinct().take(MAX_IMAGES)
+            return
+        }
         _state.update { current ->
             val known = current.images.mapTo(HashSet()) { it.uri }
             val fresh = uris.filter { isPickedImageModel(it) && known.add(it) }.take(current.maxImages - current.images.size)
@@ -277,6 +398,13 @@ class ComposePostViewModel(
         }
     }
 
+    private fun attachLateImages() {
+        val late = lateImages
+        if (late.isEmpty()) return
+        lateImages = emptyList()
+        addImages(late)
+    }
+
     fun removeImage(id: Int) {
         if (locked) return
         _state.update { current ->
@@ -288,6 +416,8 @@ class ComposePostViewModel(
             current.copy(images = current.images.filterNot { it.id == id }, error = null)
         }
     }
+
+
 
     fun publish(onRequireLogin: () -> Unit) {
         if (!isLoggedIn()) {
@@ -499,14 +629,21 @@ class ComposePostViewModel(
         savedState.remove<Int>(KEY_SELECTION_END)
         savedState.remove<List<String>>(KEY_REMOVED_IMAGES)
         savedState.remove<ArrayList<String>>(KEY_POLL)
-        persist?.clear(textKey)
-        persist?.clear(titleKey)
-        if (editSlug == null) persist?.clear(POST_LINK_KEY)
+        savedState.remove<Boolean>(KEY_SHARED_UNSAVED)
+        sharedUnsaved = false
+        if (editSlug != null) {
+            textKey?.let { persist?.clear(it) }
+            titleKey?.let { persist?.clear(it) }
+        } else {
+            if (slotWritten) draftId?.let { postDrafts?.clear(it) }
+        }
     }
 
     private fun setStatus(id: Int, status: AttachmentStatus) {
         _state.update { current -> current.copy(images = current.images.map { if (it.id == id) it.copy(status = status) else it }) }
     }
+
+
 
     fun requestClose() {
         if (_state.value.phase == Phase.Publishing) return
@@ -526,29 +663,65 @@ class ComposePostViewModel(
     fun discard() {
         if (locked) return
         clearSavedDraft()
-        if (editSlug == null) _state.value = ComposePostUiState(community = localSettings.settings.value.communityToPreselect()) else _state.update { it.copy(confirmingDiscard = false) }
+        if (editSlug == null) _state.value = ComposePostUiState(community = localSettings.settings.value.communityToPreselect(), draftsFull = _state.value.draftsFull) else _state.update { it.copy(confirmingDiscard = false) }
         _events.trySend(ComposePostEvent.Close)
     }
 
+
+
     private fun restoredState(): ComposePostUiState {
-        val kind = PostKind.fromStored(savedState.get<Any?>(KEY_KIND) as? String)
+        val flags = PostDraftFlags.decode(stored(::postDraftFlagsKey))
+        val kind = (savedState.get<Any?>(KEY_KIND) as? String)?.let(PostKind::fromStored) ?: if (flags.link) PostKind.Link else PostKind.Discussion
+
 
         val candidate = decodePick(savedState.get<Any?>(KEY_COMMUNITY) as? String) ?: localSettings.settings.value.communityToPreselect()
         val accepted = candidate?.takeIf { it.accepts(kind.wire) }
         return ComposePostUiState(
-            text = savedState.get<Any?>(KEY_TEXT) as? String ?: persist?.load(POST_DRAFT_KEY) ?: "",
-            nsfw = savedState.get<Any?>(KEY_NSFW) as? Boolean ?: false,
+            text = savedState.get<Any?>(KEY_TEXT) as? String ?: stored(::postDraftKey) ?: "",
+            nsfw = savedState.get<Any?>(KEY_NSFW) as? Boolean ?: flags.nsfw,
             kind = kind,
-            title = savedState.get<Any?>(KEY_TITLE) as? String ?: persist?.load(POST_TITLE_KEY) ?: "",
-            link = savedState.get<Any?>(KEY_LINK) as? String ?: persist?.load(POST_LINK_KEY) ?: "",
+            title = savedState.get<Any?>(KEY_TITLE) as? String ?: stored(::postDraftTitleKey) ?: "",
+            link = savedState.get<Any?>(KEY_LINK) as? String ?: stored(::postDraftLinkKey) ?: "",
             community = accepted,
             droppedCommunity = if (accepted == null) candidate else null,
             poll = (savedState.get<Any?>(KEY_POLL) as? List<*>)?.filterIsInstance<String>()?.takeIf { it.size >= 3 }?.let { PollDraft(it.first(), it.drop(1).take(NewPoll.MAX_OPTIONS)) },
         )
     }
 
-    companion object {
+    private fun stored(key: (String) -> String): String? = draftId?.let { id -> persist?.load(key(id)) }
 
+    private fun resolveDraftId(requested: String?, deferred: Boolean): String? {
+        postDrafts?.migrate()
+        val kept = savedState.get<Any?>(KEY_DRAFT_ID) as? String
+        val asked = requested?.takeIf { it.isNotBlank() }
+        val drafts = postDrafts
+        val id = when {
+            drafts == null -> kept ?: asked ?: NO_STORE_SLOT
+            deferred -> null
+            kept != null -> if (slotWritten || !drafts.isTaken(kept)) kept.also { drafts.reserve(it) } else drafts.claim()
+            asked != null -> asked.also { drafts.reserve(it); markSlotWritten() }
+            else -> drafts.claim()
+        }
+        if (id != null) savedState[KEY_DRAFT_ID] = id else savedState.remove<String>(KEY_DRAFT_ID)
+        return id
+    }
+
+
+
+    fun saveDraftAndClose() {
+        val current = _state.value
+        if (!current.canSaveDraft) return
+        commitShared()
+        val id = draftId ?: return
+        saveDevice(postDraftKey(id), current.text, null)
+        saveDevice(postDraftTitleKey(id), current.title, null)
+        saveDevice(postDraftLinkKey(id), current.link, null)
+        saveFlags()
+        messages?.show(SnackbarMessage(SnackbarText.DraftSaved(withPictures = current.images.isNotEmpty())))
+        _events.trySend(ComposePostEvent.Close)
+    }
+
+    companion object {
         const val MAX_IMAGES = 4
 
         const val MAX_LINK_IMAGES = 1
@@ -570,8 +743,10 @@ class ComposePostViewModel(
         internal const val KEY_SELECTION_START = "post_selection_start"
         internal const val KEY_SELECTION_END = "post_selection_end"
         internal const val KEY_PREVIEWING = "post_previewing"
-        internal const val POST_TITLE_KEY = "post:title"
-        internal const val POST_LINK_KEY = "post:link"
+        internal const val KEY_DRAFT_ID = "post_draft_slot"
+        internal const val KEY_SLOT_WRITTEN = "post_draft_slot_written"
+        internal const val KEY_SHARED_UNSAVED = "post_draft_shared_unsaved"
+        private const val NO_STORE_SLOT = "0"
         internal const val KEY_COMMUNITY = "post_draft_community"
         internal const val KEY_REMOVED_IMAGES = "post_edit_removed_images"
         internal const val KEY_POLL = "post_draft_poll"

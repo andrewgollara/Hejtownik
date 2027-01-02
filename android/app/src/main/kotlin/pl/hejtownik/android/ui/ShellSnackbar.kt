@@ -16,6 +16,8 @@ import org.koin.compose.koinInject
 import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.account.ViewerStore
 import pl.hejtownik.android.interact.SnackbarLength
+import pl.hejtownik.android.route.viaProxy
+import pl.hejtownik.android.ui.route.LocalRouteMode
 
 val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState?> { null }
 
@@ -30,11 +32,12 @@ fun ShellSnackbarEffect(controller: SnackbarController, hostState: SnackbarHostS
     val message by controller.current.collectAsStateWithLifecycle()
     val resources = LocalContext.current.resources
     val ban by koinInject<ViewerStore>().ban.collectAsStateWithLifecycle()
+    val viaProxy = LocalRouteMode.current.viaProxy
     LaunchedEffect(message) {
         val shown = message ?: return@LaunchedEffect
         val strings = StringSource { id, args -> resources.getString(id, *args) }
         val result = hostState.showSnackbar(
-            message = shown.text.render(strings, ban),
+            message = shown.text.render(strings, ban, viaProxy = viaProxy),
             actionLabel = shown.action?.let { resources.getString(it.label.labelRes) },
             duration = if (shown.length == SnackbarLength.Long) SnackbarDuration.Long else SnackbarDuration.Short,
         )

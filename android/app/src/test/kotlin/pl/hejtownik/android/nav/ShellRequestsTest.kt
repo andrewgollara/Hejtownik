@@ -53,6 +53,18 @@ class ShellRequestsTest {
     }
 
     @Test
+    fun theQuestsRequestIsOneFlagThatIsConsumedAndTouchesNothingElse() {
+        val requests = ShellRequests()
+        assertFalse(requests.openQuests.value)
+        requests.requestQuests()
+        assertTrue(requests.openQuests.value)
+        assertFalse(requests.openNotifications.value)
+        assertEquals(null, requests.content.value)
+        requests.consumeQuests()
+        assertFalse(requests.openQuests.value)
+    }
+
+    @Test
     fun aTargetPrintsNoMoreThanItsKind() {
         assertEquals("ShellTarget.Post", ShellTarget.Post("sekret").toString())
         assertEquals("ShellTarget.Profile", ShellTarget.Profile("sekret").toString())

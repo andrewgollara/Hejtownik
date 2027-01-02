@@ -35,6 +35,8 @@ internal fun mediaOf(post: Post, limit: Int): List<MediaUi> {
         if (media.size >= limit) return@forEachIndexed
         val url = webUrlOrNull(link.url)
 
+
+
         val isThePostsLink = url != null && (url == postLink || (post.type == PostType.Link && index == 0))
         val preview = previewOf(link, withPicture = !(ownPicture && isThePostsLink)) ?: return@forEachIndexed
         if (seen.add(preview.url)) media += preview
@@ -84,9 +86,9 @@ private fun previewOf(link: ContentLink, withPicture: Boolean): MediaUi.LinkPrev
         key = "link:$url",
         url = url,
         host = host,
-        site = link.site.cleanedOrNull()?.let { clipExcerpt(it, TITLE_MAX_CHARS) },
-        title = link.title.cleanedOrNull()?.let { clipExcerpt(it, TITLE_MAX_CHARS) },
-        description = link.description.cleanedOrNull()?.let { clipExcerpt(it, DESCRIPTION_MAX_CHARS) },
+        site = link.site.cleanedOrNull()?.let { clipExcerpt(it, TITLE_MAX_CHARS, markdown = false) },
+        title = link.title.cleanedOrNull()?.let { clipExcerpt(it, TITLE_MAX_CHARS, markdown = false) },
+        description = link.description.cleanedOrNull()?.let { clipExcerpt(it, DESCRIPTION_MAX_CHARS, markdown = false) },
         imageUrl = trustedImage,
         faviconUrl = trustedFavicon,
         showPlayBadge = link.isVideoLink(),

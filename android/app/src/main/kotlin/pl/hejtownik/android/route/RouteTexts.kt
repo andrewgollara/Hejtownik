@@ -30,14 +30,12 @@ fun reasonLine(mode: RouteMode, reason: RouteBlock): RouteLine = when (reason) {
             RouteBlock.Failed(RouteFailure.NotAvailable) -> RouteLine(R.string.route_reason_not_available, listOf(mode))
             RouteBlock.Failed(RouteFailure.NoConfig) -> RouteLine(R.string.route_reason_no_config)
             RouteBlock.Failed(RouteFailure.InvalidConfig) -> RouteLine(R.string.route_reason_invalid_config)
-            RouteBlock.Failed(RouteFailure.HandshakeTimeout) -> RouteLine(R.string.route_reason_handshake_timeout)
-            RouteBlock.Failed(RouteFailure.ServerNotFound) -> RouteLine(R.string.route_reason_server_not_found)
             RouteBlock.Failed(RouteFailure.TorTimeout) -> RouteLine(R.string.route_reason_tor_timeout)
             RouteBlock.Failed(RouteFailure.TorStartRefused) -> RouteLine(R.string.route_reason_tor_start_refused)
             RouteBlock.Failed(RouteFailure.NoProxy) -> RouteLine(R.string.route_reason_no_proxy)
             RouteBlock.Failed(RouteFailure.InvalidProxy) -> RouteLine(R.string.route_reason_invalid_proxy)
             RouteBlock.Failed(RouteFailure.ProxyUnreachable) -> RouteLine(R.string.route_reason_proxy_unreachable)
-            else -> RouteLine(R.string.route_reason_failed, listOf(mode))
+            else -> wgFailureLine(reason) ?: RouteLine(R.string.route_reason_failed, listOf(mode))
         }
     RouteBlock.TunnelDown -> RouteLine(R.string.route_reason_tunnel_down)
     RouteBlock.ConsentNeeded -> RouteLine(R.string.route_reason_consent)
@@ -131,6 +129,7 @@ fun checkLines(check: RouteCheck): List<RouteLine> = when (check) {
                 else -> RouteLine(R.string.route_check_handshake_hours, listOf((age / 3600).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
             },
         )
+        if (age == null) add(wgNoHandshakeHint(check))
         add(RouteLine(R.string.route_check_traffic, listOf(formatBytes(check.rxBytes), formatBytes(check.txBytes))))
         add(RouteLine(R.string.route_check_no_request))
     }

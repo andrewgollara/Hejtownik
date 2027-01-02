@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 sealed interface ShellTarget {
-
     class Post(val slug: String, val fromNotification: Boolean = false) : ShellTarget {
         override fun equals(other: Any?) = other is Post && other.slug == slug && other.fromNotification == fromNotification
         override fun hashCode() = slug.hashCode() * 31 + fromNotification.hashCode()
@@ -29,6 +28,9 @@ class ShellRequests {
     private val _openNotifications = MutableStateFlow(false)
     val openNotifications: StateFlow<Boolean> = _openNotifications.asStateFlow()
 
+    private val _openQuests = MutableStateFlow(false)
+    val openQuests: StateFlow<Boolean> = _openQuests.asStateFlow()
+
     private val _content = MutableStateFlow<ShellTarget?>(null)
     val content: StateFlow<ShellTarget?> = _content.asStateFlow()
 
@@ -38,6 +40,14 @@ class ShellRequests {
 
     fun consumeNotificationsTab() {
         _openNotifications.value = false
+    }
+
+    fun requestQuests() {
+        _openQuests.value = true
+    }
+
+    fun consumeQuests() {
+        _openQuests.value = false
     }
 
     fun requestContent(target: ShellTarget) {

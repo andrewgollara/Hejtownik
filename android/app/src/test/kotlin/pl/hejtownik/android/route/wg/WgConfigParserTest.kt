@@ -279,4 +279,18 @@ class WgConfigParserTest {
         valid(padded)
         assertNull((WgConfigParser.parse(padded + "#") as? WgParse.Valid))
     }
+
+
+
+    private fun pokeServerOf(address: String, dns: String): String? = (WgConfigParser.parse(config(replace = mapOf("Address" to address, "DNS" to dns))) as WgParse.Valid).config.pokeServer()
+
+    @Test
+    fun theKickGoesToTheFirstDnsServerOfAFamilyTheTunnelHasAnAddressIn() {
+        assertEquals("10.8.0.1", pokeServerOf("10.8.0.2/32, fd00:8::2/128", "10.8.0.1, fd00:8::1"))
+
+        assertEquals("10.8.0.1", pokeServerOf("10.8.0.2/32", "fd00:8::1, 10.8.0.1"))
+        assertEquals("fd00:8::1", pokeServerOf("fd00:8::2/128", "10.8.0.1, fd00:8::1"))
+
+        assertEquals("fd00:8::1", pokeServerOf("10.8.0.2/32", "fd00:8::1"))
+    }
 }

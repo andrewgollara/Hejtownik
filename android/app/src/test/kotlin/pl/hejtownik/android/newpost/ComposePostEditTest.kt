@@ -14,6 +14,7 @@ import pl.hejtownik.android.detail.guestSession
 import pl.hejtownik.android.detail.loggedInSession
 import pl.hejtownik.android.editor.InMemoryDraftPersistence
 import pl.hejtownik.android.editor.POST_DRAFT_KEY
+import pl.hejtownik.android.editor.postDraftKey
 import pl.hejtownik.android.editor.postEditDraftKey
 import pl.hejtownik.android.feed.testPost
 import pl.hejtownik.android.interact.FailureReason
@@ -102,6 +103,8 @@ class ComposePostEditTest {
 
     private val ComposePostViewModel.current get() = state.value
 
+
+
     @Test
     fun theEditorOpensFilledWithTheTextTheOptionsAndThePicturesOfThePost() = runTest(dispatcher) {
         val state = opened(discussion(nsfw = true)).viewModel.current
@@ -160,6 +163,8 @@ class ComposePostEditTest {
         assertEquals(EditProblem.NotAllowed, state.loadProblem)
         assertEquals(Phase.Loading, state.phase)
     }
+
+
 
     @Test
     fun aChangeIsSentAsAnEditWithTheNewTextTheSwitchAndTheChangedPictures() = runTest(dispatcher) {
@@ -346,6 +351,8 @@ class ComposePostEditTest {
         assertFalse(reopened.current.canPublish)
     }
 
+
+
     @Test
     fun leavingWithoutChangesClosesAtOnce() = runTest(dispatcher) {
         val viewModel = opened().viewModel
@@ -387,6 +394,8 @@ class ComposePostEditTest {
         assertEquals("mój nowy wpis", store.load(POST_DRAFT_KEY), "the draft of a new post is not touched")
         assertEquals(emptyList(), repo.editedPosts)
     }
+
+
 
     @Test
     fun theEditDraftComesBackAfterTheScreenIsRecreated() = runTest(dispatcher) {
@@ -442,6 +451,6 @@ class ComposePostEditTest {
         assertIs<NewPost.Discussion>(repo.postCalls.single())
         assertEquals(emptyList(), repo.editedPosts)
         assertEquals(0, repo.postReads, "a new post asks for nothing")
-        assertNull(store.load(POST_DRAFT_KEY), "a published post's draft is gone")
+        assertNull(store.load(postDraftKey("1")), "a published post's draft is gone")
     }
 }

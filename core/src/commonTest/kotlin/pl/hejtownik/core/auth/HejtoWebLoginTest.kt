@@ -63,7 +63,9 @@ class HejtoWebLoginTest {
         assertTrue("sesscookie=" in step3Cookies, step3Cookies)
         assertTrue("__Host-authjs.csrf-token=" in step3Cookies, step3Cookies)
 
+
         assertEquals(setOf("__Secure-authjs.session-token", "sesscookie"), session.cookies.keys)
+
 
         assertTrue(logger.lines.isNotEmpty())
         val logged = logger.lines.joinToString("\n")
@@ -273,6 +275,8 @@ class HejtoWebLoginTest {
         assertIs<LoginError.FlowChanged>(error)
     }
 
+
+
     @Test
     fun clientWithDefaultConfigNeverFollowsTheRedirectAfterStepTwo() = runTest {
         server.callbackHeaders = listOf(
@@ -335,6 +339,7 @@ class HejtoWebLoginTest {
     @Test
     fun derivedClientLeavesAManagedEngineOpenForTheCaller() = runTest {
 
+
         val managed = HttpClient(MockEngine) {
             followRedirects = false
             engine { requestHandlers.addAll(server.engine.config.requestHandlers) }
@@ -356,6 +361,8 @@ class HejtoWebLoginTest {
         assertIs<LoginResult.Ok>(login.login(credentials))
         assertNull(server.requests.first().headers[HttpHeaders.Cookie], "cookies from the first login must not leak into the second")
     }
+
+
 
     @Test
     fun plainHttpBaseUrlIsRejectedAtConstruction() {
@@ -385,6 +392,8 @@ class HejtoWebLoginTest {
         assertIs<LoginResult.Ok>(slashed.login(credentials))
         assertEquals(listOf("/api/auth/csrf", "/api/auth/callback/credentials", "/api/auth/session"), server.requests.map { it.url.encodedPath })
     }
+
+
 
     private fun sessionBodyWithExpiry(raw: String) =
         """{"accessToken":"$FAKE_TOKEN","accessTokenExpiry":$raw,"username":"kasia"}"""
@@ -427,6 +436,8 @@ class HejtoWebLoginTest {
         }
     }
 
+
+
     private fun assertHttpStatusFailure(result: LoginResult, status: Int) {
         val error = assertIs<LoginError.Network>(assertIs<LoginResult.Err>(result).error)
         assertEquals("HTTP $status", error.cause.message)
@@ -466,6 +477,8 @@ class HejtoWebLoginTest {
         assertFalse(FAKE_TOKEN in result.toString())
         assertFalse(FAKE_PASSWORD in result.toString())
     }
+
+
 
     private fun assertNoSecrets(text: String, what: String) {
         for (secret in listOf(FAKE_PASSWORD, FAKE_TOKEN, FAKE_REFRESH_TOKEN, FAKE_SESSION_COOKIE, FAKE_CSRF)) {
@@ -546,6 +559,8 @@ class HejtoWebLoginTest {
         assertNoSecrets(logger.lines.toString(), "log lines")
     }
 
+
+
     @Test
     fun aStalledServerEndsInANetworkErrorAfterTheTimeout() = runTest {
         server.onRequest = { awaitCancellation() }
@@ -594,6 +609,8 @@ class HejtoWebLoginTest {
 
         assertEquals(FAKE_TOKEN, assertIs<LoginResult.Ok>(login.login(credentials)).session.accessToken)
     }
+
+
 
     @Test
     fun refreshTokenFromTheSiteIsNeverCarriedIntoTheSession() = runTest {
@@ -672,6 +689,8 @@ class HejtoWebLoginTest {
         assertFalse("p&w" in body || "us&er" in body, body)
     }
 
+
+
     private val stored = Session(
         accessToken = "old-token",
         expiresAtEpochMillis = FAKE_EXPIRY_MS - 1,
@@ -708,6 +727,49 @@ class HejtoWebLoginTest {
 
         assertEquals("OLD-COOKIE", session.cookies["__Secure-authjs.session-token"])
         assertEquals(2, server.requests.size)
+    }
+
+
+
+    @Test
+    fun aPlain403OnTheRefreshStepIsARefusalNotADeadCookie() = runTest {
+        for (headers in listOf(emptyList(), listOf(HttpHeaders.ContentType to "application/json"), listOf(HttpHeaders.ContentType to "text/plain"))) {
+            server.requests.clear()
+            server.refreshStatus = HttpStatusCode.Forbidden
+            server.refreshHeaders = headers
+            assertEquals(LoginResult.Err(LoginError.BotProtection), login.renewFromCookies(stored), "headers $headers")
+            assertEquals(listOf("/api/auth/refresh-token"), server.requests.map { it.url.encodedPath })
+        }
+    }
+
+    @Test
+    fun aPlain403OnTheSessionStepIsARefusalNotAChangedFlow() = runTest {
+        server.sessionStatus = HttpStatusCode.Forbidden
+        server.sessionHeaders = listOf(HttpHeaders.ContentType to "application/json")
+        server.sessionBody = """{"message":"forbidden"}"""
+        assertEquals(LoginResult.Err(LoginError.BotProtection), login.renewFromCookies(stored))
+        server.sessionStatus = HttpStatusCode.Forbidden
+        assertEquals(LoginResult.Err(LoginError.BotProtection), login.login(credentials))
+    }
+
+    @Test
+    fun aPlain403OnTheCsrfOrCallbackStepIsARefusalToo() = runTest {
+        server.csrfStatus = HttpStatusCode.Forbidden
+        server.csrfBody = ""
+        server.csrfHeaders = emptyList()
+        assertEquals(LoginResult.Err(LoginError.BotProtection), login.login(credentials))
+
+        val callbackRefused = FakeAuthServer().apply { callbackStatus = HttpStatusCode.Forbidden; callbackHeaders = emptyList() }
+        assertEquals(LoginResult.Err(LoginError.BotProtection), HejtoWebLogin(testClient(callbackRefused.engine), userAgent = "ua").login(credentials))
+    }
+
+    @Test
+    fun aProxyAskingForItsOwnLoginIsATransportProblem() = runTest {
+        server.refreshStatus = HttpStatusCode.ProxyAuthenticationRequired
+        assertIs<LoginError.Network>(assertIs<LoginResult.Err>(login.renewFromCookies(stored)).error)
+        server.csrfStatus = HttpStatusCode.ProxyAuthenticationRequired
+        server.csrfBody = ""
+        assertIs<LoginError.Network>(assertIs<LoginResult.Err>(login.login(credentials)).error)
     }
 
     @Test

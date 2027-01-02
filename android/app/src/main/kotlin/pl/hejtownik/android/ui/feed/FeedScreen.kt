@@ -53,6 +53,8 @@ fun FeedScreen(
                 onRetry = viewModel::retry,
                 onLoadNext = viewModel::loadNext,
                 onResume = viewModel::relabel,
+                onContinueAfterMute = viewModel::continueAfterMute,
+                onHide = viewModel::hidePost,
             )
         },
         onPeriodChange = viewModel::setPeriod,
@@ -81,7 +83,9 @@ fun FeedContent(
 ) {
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
+
     val tags = state.tags
+
 
     val collapse = rememberControlsCollapse()
     ScrollToTopOnFilterChange(listState, state, collapse)
@@ -109,6 +113,7 @@ fun FeedContent(
 
             topPadding = HejtoSpacing.xs,
             empty = { FeedViewEmptyState(state = state, onRefresh = actions.onRefresh, onLogin = onRequireLogin) },
+            hideOffered = state.view != FeedView.Saved,
         )
     }
 

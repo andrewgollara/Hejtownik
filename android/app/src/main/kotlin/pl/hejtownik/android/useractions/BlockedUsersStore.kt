@@ -11,6 +11,10 @@ class BlockedUsersStore {
 
     val names: StateFlow<Set<String>> = _names.asStateFlow()
 
+    private val _fullyLoaded = MutableStateFlow(false)
+
+    val fullyLoaded: StateFlow<Boolean> = _fullyLoaded.asStateFlow()
+
     @Volatile
     var generation: Int = 0
         private set
@@ -27,8 +31,13 @@ class BlockedUsersStore {
         if (generation == this.generation) set(name, blocked)
     }
 
+    fun markFullyLoadedIfCurrent(generation: Int) {
+        if (generation == this.generation) _fullyLoaded.value = true
+    }
+
     fun clear() {
         generation++
+        _fullyLoaded.value = false
         _names.value = emptySet()
     }
 }

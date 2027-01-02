@@ -3,7 +3,6 @@ import HejtownikKit
 import HejtownikCore
 
 final class CorePostsClient: PostsClient {
-
     static let commentsPageSize: Int32 = 20
 
     func feed(_ request: FeedRequest) async -> Result<FeedPage, AppError> {
@@ -12,6 +11,7 @@ final class CorePostsClient: PostsClient {
                 sort: request.sorting.bridge,
                 period: request.period.bridge,
                 tags: request.tags,
+                community: request.community,
                 page: Int32(request.page),
                 pageSize: Int32(request.pageSize)
             )
@@ -101,8 +101,8 @@ final class CorePostsClient: PostsClient {
         }
     }
 
-    func createComment(slug: String, content: String, parent: String?) async -> Result<Void, AppError> {
-        await write { try await HejtownikIos.shared.createComment(slug: slug, content: content, parentUuid: parent) }
+    func createComment(slug: String, content: String, parent: String?, imageUuids: [String]) async -> Result<Void, AppError> {
+        await write { try await HejtownikIos.shared.createComment(slug: slug, content: content, parentUuid: parent, imageUuids: imageUuids) }
     }
 
     func editComment(slug: String, uuid: String, content: String, parent: String?) async -> Result<Void, AppError> {
@@ -123,7 +123,7 @@ final class CorePostsClient: PostsClient {
 
     func createPost(_ draft: NewPostDraft) async -> Result<Void, AppError> {
         await write {
-            try await HejtownikIos.shared.createPost(community: draft.community, title: draft.title, link: draft.link, content: draft.content, nsfw: draft.nsfw)
+            try await HejtownikIos.shared.createPost(community: draft.community, title: draft.title, link: draft.link, content: draft.content, nsfw: draft.nsfw, imageUuids: draft.imageUuids)
         }
     }
 
@@ -132,6 +132,49 @@ final class CorePostsClient: PostsClient {
             let result = try await HejtownikIos.shared.communities(query: query, page: Int32(page), pageSize: 20)
             if result.error == nil {
                 return .success(result.items.map { CommunityOption(slug: $0.slug, name: $0.name) })
+            }
+            return .failure(AppError(bridge: result.error))
+        } catch {
+            return .failure(.network)
+        }
+    }
+
+    func community(slug: String) async -> Result<CommunityInfo, AppError> {
+        do {
+            let result = try await HejtownikIos.shared.community(slug: slug)
+            if let info = result.community {
+                return .success(CommunityInfo(
+                    slug: info.slug,
+                    name: info.name,
+                    description: info.about,
+                    numMembers: Int(info.numMembers),
+                    numPosts: Int(info.numPosts),
+                    isMember: info.isMember,
+                    avatarURLs: info.avatarUrls
+                ))
+            }
+            return .failure(AppError(bridge: result.error))
+        } catch {
+            return .failure(.network)
+        }
+    }
+
+    func setCommunityMember(slug: String, _ on: Bool) async -> Result<Void, AppError> {
+        await write { () async throws -> BridgeWriteResult in
+            if on { return try await HejtownikIos.shared.joinCommunity(slug: slug) }
+            return try await HejtownikIos.shared.leaveCommunity(slug: slug)
+        }
+    }
+
+    func votePoll(pollUuid: String, option: Int) async -> Result<Void, AppError> {
+        await write { try await HejtownikIos.shared.votePoll(pollUuid: pollUuid, option: Int32(option)) }
+    }
+
+    func uploadImage(_ image: PickedImage, forComment: Bool) async -> Result<String, AppError> {
+        do {
+            let result = try await HejtownikIos.shared.uploadImage(base64: image.data.base64EncodedString(), filename: image.filename, mime: image.mime, forComment: forComment)
+            if let uuid = result.uuid {
+                return .success(uuid)
             }
             return .failure(AppError(bridge: result.error))
         } catch {

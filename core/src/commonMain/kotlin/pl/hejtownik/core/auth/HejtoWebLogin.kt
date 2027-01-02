@@ -52,6 +52,7 @@ class HejtoWebLogin(
     override suspend fun login(credentials: Credentials): LoginResult {
         return try {
 
+
             withContext(Dispatchers.Default) {
                 withTimeoutOrNull(timeout) { attempt(credentials) }
             } ?: run {
@@ -75,6 +76,7 @@ class HejtoWebLogin(
 
     private suspend fun attempt(credentials: Credentials): LoginResult {
 
+
         val http = client.config {
             followRedirects = false
             expectSuccess = false
@@ -96,6 +98,7 @@ class HejtoWebLogin(
         val csrfToken = parseCsrfToken(csrfResponse.body.orEmpty())
             ?: return LoginResult.Err(LoginError.FlowChanged("csrf step returned no csrfToken"))
 
+
         val callback = http.prepareForm(
             url = "$baseUrl/api/auth/callback/credentials",
             formParameters = Parameters.build {
@@ -108,6 +111,7 @@ class HejtoWebLogin(
         jar.absorb(callback.setCookies())
         logger.log("login: callback step ${callback.status.value}, cookies=${jar.names()}")
         failureFor(callback, "callback")?.let { return LoginResult.Err(it) }
+
 
         if (!CookieJar().apply { absorb(callback.setCookies()) }.hasSessionToken()) {
             val location = callback.headers[HttpHeaders.Location].orEmpty()
@@ -240,9 +244,11 @@ class HejtoWebLogin(
     private fun failureFor(response: StepResponse, step: String): LoginError? {
         val isHtml = response.headers[HttpHeaders.ContentType]?.trimStart()?.startsWith("text/html", ignoreCase = true) == true
         val challenged = response.headers["cf-mitigated"].equals("challenge", ignoreCase = true) ||
-            (isHtml && (response.status == HttpStatusCode.Forbidden || response.status == HttpStatusCode.ServiceUnavailable))
+            response.status == HttpStatusCode.Forbidden ||
+            (isHtml && response.status == HttpStatusCode.ServiceUnavailable)
         return when {
             challenged -> LoginError.BotProtection
+            response.status == HttpStatusCode.ProxyAuthenticationRequired -> LoginError.Network(LoginTransportException("HTTP 407"))
             response.status == HttpStatusCode.TooManyRequests -> LoginError.RateLimited(retryAfter(response.headers))
 
             response.status.value >= 500 || response.status == HttpStatusCode.RequestTimeout ->
@@ -303,7 +309,6 @@ class HejtoWebLogin(
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     companion object {
-
         fun isSessionCookieName(name: String): Boolean = name == LOAD_BALANCER_COOKIE || SESSION_COOKIE.matches(name)
 
         private const val HTTPS = "https://"

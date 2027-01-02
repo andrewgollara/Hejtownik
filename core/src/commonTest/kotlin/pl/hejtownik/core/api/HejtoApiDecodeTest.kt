@@ -121,4 +121,21 @@ class HejtoApiDecodeTest {
         val h = apiOver { respond("""{"slug":"abc","pad":"$padding"}""", HttpStatusCode.OK, jsonHeaders) }
         assertEquals(ApiResult.Ok(Slugged("abc")), h.api.get("/posts/abc", deserializer = Slugged.serializer()))
     }
+
+    @Test
+    fun aBodyNestedTooDeepIsADecodingErrorInsteadOfAStackOverflow() = runTest {
+        val depth = 50_000
+        val body = """{"slug":"abc","pad":""" + "[".repeat(depth) + "]".repeat(depth) + "}"
+        val h = apiOver { respond(body, HttpStatusCode.OK, jsonHeaders) }
+        val error = assertIs<ApiResult.Err>(h.api.get("/posts/abc", deserializer = Slugged.serializer())).error
+        assertIs<ApiError.Decoding>(error)
+        assertTrue("nested" in error.detail, error.detail)
+    }
+
+    @Test
+    fun bracketsInsideStringsAndOrdinaryNestingAreFine() = runTest {
+        val body = """{"slug":"abc","pad":"${"[".repeat(1000)}","deep":${"[".repeat(100)}${"]".repeat(100)}}"""
+        val h = apiOver { respond(body, HttpStatusCode.OK, jsonHeaders) }
+        assertEquals(ApiResult.Ok(Slugged("abc")), h.api.get("/posts/abc", deserializer = Slugged.serializer()))
+    }
 }

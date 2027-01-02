@@ -30,6 +30,8 @@ import pl.hejtownik.android.community.encode
 import pl.hejtownik.android.community.encodePicks
 import pl.hejtownik.android.memorial.decodeMemorialTexts
 import pl.hejtownik.android.memorial.encodeMemorialTexts
+import pl.hejtownik.core.livewatch.LiveCadence
+import pl.hejtownik.core.livewatch.LiveProfile
 import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.designsystem.theme.AvatarShape
 import pl.hejtownik.designsystem.theme.CardDensity
@@ -116,6 +118,11 @@ class DataStoreLocalSettings private constructor(
         private val MemorialTextsKey = stringPreferencesKey("memorial_texts")
 
 
+        private val CommandCenterProfileKey = stringPreferencesKey("command_center_profile")
+        private val CommandCenterStaffBreakdownKey = booleanPreferencesKey("command_center_staff_breakdown")
+        private val CommandCenterDayCapKey = intPreferencesKey("command_center_day_cap")
+        private val CommandCenterWidgetOrderKey = stringPreferencesKey("command_center_widget_order")
+        private val CommandCenterHiddenWidgetsKey = stringPreferencesKey("command_center_hidden_widgets")
         private val HejtoTinderKey = booleanPreferencesKey("hejto_tinder_words")
         private val OldHejtoTinderKey = booleanPreferencesKey("hejto_tinder")
 
@@ -185,6 +192,13 @@ class DataStoreLocalSettings private constructor(
                     questReminders = this[QuestRemindersKey] ?: false,
                 ),
                 hejtoTinder = this[HejtoTinderKey] ?: defaults.hejtoTinder,
+                commandCenter = CommandCenterSettings(
+                    profile = LiveProfile.entries.firstOrNull { it.name == this[CommandCenterProfileKey] } ?: defaults.commandCenter.profile,
+                    staffBreakdown = this[CommandCenterStaffBreakdownKey] ?: defaults.commandCenter.staffBreakdown,
+                    dayCap = this[CommandCenterDayCapKey]?.takeIf { it in LiveCadence.MIN_DAY_CAP..LiveCadence.MAX_DAY_CAP },
+                    widgetOrder = this[CommandCenterWidgetOrderKey].orEmpty().split(',').filter { it.isNotEmpty() },
+                    hiddenWidgets = this[CommandCenterHiddenWidgetsKey].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
+                ),
             )
         }
 
@@ -236,6 +250,12 @@ class DataStoreLocalSettings private constructor(
             this[EliteUnlockedKey] = settings.elite.unlocked
             this[QuestRemindersKey] = settings.elite.questReminders
             this[HejtoTinderKey] = settings.hejtoTinder
+            this[CommandCenterProfileKey] = settings.commandCenter.profile.name
+            this[CommandCenterStaffBreakdownKey] = settings.commandCenter.staffBreakdown
+            val dayCap = settings.commandCenter.dayCap
+            if (dayCap == null) remove(CommandCenterDayCapKey) else this[CommandCenterDayCapKey] = dayCap
+            this[CommandCenterWidgetOrderKey] = settings.commandCenter.widgetOrder.joinToString(",")
+            this[CommandCenterHiddenWidgetsKey] = settings.commandCenter.hiddenWidgets.sorted().joinToString(",")
             remove(OldHejtoTinderKey)
             val memorialTexts = settings.elite.memorialTexts
             if (memorialTexts == null) remove(MemorialTextsKey) else this[MemorialTextsKey] = encodeMemorialTexts(memorialTexts)

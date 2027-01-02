@@ -5,12 +5,20 @@ public struct SearchView: View {
     private let onOpenPost: (PostSummary) -> Void
     private let onOpenProfile: (String) -> Void
     private let onRequireLogin: () -> Void
+    private let onOpenTag: (String) -> Void
 
-    public init(model: SearchModel, onOpenPost: @escaping (PostSummary) -> Void, onOpenProfile: @escaping (String) -> Void, onRequireLogin: @escaping () -> Void) {
+    public init(
+        model: SearchModel,
+        onOpenPost: @escaping (PostSummary) -> Void,
+        onOpenProfile: @escaping (String) -> Void,
+        onRequireLogin: @escaping () -> Void,
+        onOpenTag: @escaping (String) -> Void = { _ in }
+    ) {
         _model = State(initialValue: model)
         self.onOpenPost = onOpenPost
         self.onOpenProfile = onOpenProfile
         self.onRequireLogin = onRequireLogin
+        self.onOpenTag = onOpenTag
     }
 
     public var body: some View {
@@ -73,7 +81,7 @@ public struct SearchView: View {
                             }
                         case .tags:
                             ForEach(model.tags) { tag in
-                                TagRow(tag: tag) { model.toggleTag(tag, onRequireLogin: onRequireLogin) }
+                                TagRow(tag: tag, onOpen: { onOpenTag(tag.name) }) { model.toggleTag(tag, onRequireLogin: onRequireLogin) }
                             }
                         }
                     }
@@ -119,17 +127,25 @@ struct UserRow: View {
 
 struct TagRow: View {
     let tag: TagInfo
+    let onOpen: () -> Void
     let onToggle: () -> Void
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("#\(tag.name)")
-                    .font(.subheadline.weight(.semibold))
-                Text(PolishPlural.pick(tag.numPosts, one: "\(tag.numPosts) wpis", few: "\(tag.numPosts) wpisy", many: "\(tag.numPosts) wpisów"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("#\(tag.name)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(PolishPlural.pick(tag.numPosts, one: "\(tag.numPosts) wpis", few: "\(tag.numPosts) wpisy", many: "\(tag.numPosts) wpisów"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Wpisy z tagiem #\(tag.name)")
             Spacer()
             Button(tag.isFollowed ? "Obserwujesz" : "Obserwuj", action: onToggle)
                 .buttonStyle(.bordered)

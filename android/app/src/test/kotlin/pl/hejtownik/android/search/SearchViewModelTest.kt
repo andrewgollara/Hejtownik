@@ -20,6 +20,7 @@ import pl.hejtownik.android.detail.loggedInSession
 import pl.hejtownik.android.feed.ContentPreferences
 import pl.hejtownik.android.feed.FakeContentPreferences
 import pl.hejtownik.android.feed.FakePostRepository
+import pl.hejtownik.android.feed.FakeTagRepository
 import pl.hejtownik.android.feed.FeedError
 import pl.hejtownik.android.feed.FeedLoadState
 import pl.hejtownik.android.feed.TestFeedStrings
@@ -35,7 +36,12 @@ import pl.hejtownik.core.api.Page
 import pl.hejtownik.core.auth.Credentials
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionStore
+import pl.hejtownik.core.model.Community
+import pl.hejtownik.core.model.CommunityCategory
+import pl.hejtownik.core.model.Tag
 import pl.hejtownik.core.model.UserProfile
+import pl.hejtownik.core.repo.CommunityRepository
+import pl.hejtownik.core.repo.CommunitySort
 import pl.hejtownik.core.repo.UserRepository
 import java.time.ZoneId
 import kotlin.test.AfterTest
@@ -68,6 +74,25 @@ class SearchViewModelTest {
         }
     }
 
+    private class ScriptedCommunities : CommunityRepository {
+        val pages = mutableMapOf<Pair<String, Int>, List<Community>>()
+        val calls = mutableListOf<Triple<String?, Int, Int>>()
+        var failure: ApiError? = null
+
+        override suspend fun communities(query: String?, category: String?, onlyJoined: Boolean, page: Int, pageSize: Int, sort: CommunitySort?): ApiResult<Page<Community>> {
+            calls += Triple(query, page, pageSize)
+            failure?.let { return ApiResult.Err(it) }
+            val items = pages[query.orEmpty() to page].orEmpty()
+            return ApiResult.Ok(Page(page = page, limit = pageSize, pages = 1000, total = 1000 * pageSize, embedded = Embedded(items)))
+        }
+
+        override suspend fun community(slug: String): ApiResult<Community> = ApiResult.Err(ApiError.NotFound)
+        override suspend fun join(slug: String): ApiResult<Unit> = ApiResult.Err(ApiError.NotFound)
+        override suspend fun leave(slug: String): ApiResult<Unit> = ApiResult.Err(ApiError.NotFound)
+        override suspend fun members(slug: String, page: Int, pageSize: Int) = ApiResult.Err(ApiError.NotFound)
+        override suspend fun categories(): ApiResult<List<CommunityCategory>> = ApiResult.Err(ApiError.NotFound)
+    }
+
     private var dispatcher: TestDispatcher = StandardTestDispatcher()
 
     private fun unconfinedTest(block: suspend TestScope.() -> Unit) {
@@ -97,12 +122,16 @@ class SearchViewModelTest {
         val users: ScriptedUsers,
         val history: MemorySearchHistory,
         val preferences: FakeContentPreferences,
+        val communities: ScriptedCommunities,
+        val tags: FakeTagRepository,
     )
 
     private fun TestScope.setup(
         session: SessionManager,
         posts: FakePostRepository = FakePostRepository(),
         users: ScriptedUsers = ScriptedUsers(),
+        communities: ScriptedCommunities = ScriptedCommunities(),
+        tags: FakeTagRepository = FakeTagRepository(),
         history: MemorySearchHistory = MemorySearchHistory(),
         preferences: FakeContentPreferences = FakeContentPreferences(ContentPreferences()),
         handle: SavedStateHandle = SavedStateHandle(),
@@ -112,6 +141,8 @@ class SearchViewModelTest {
         val viewModel = SearchViewModel(
             posts = posts,
             users = users,
+            communities = communities,
+            tags = tags,
             sessionManager = session,
             interactions = harness.interactions,
             strings = TestFeedStrings,
@@ -122,7 +153,7 @@ class SearchViewModelTest {
             zone = { ZoneId.of("Europe/Warsaw") },
             blocked = blocked,
         )
-        return Setup(viewModel, posts, users, history, preferences)
+        return Setup(viewModel, posts, users, history, preferences, communities, tags)
     }
 
     private fun posts(vararg slugs: String) = slugs.map { testPost(slug = it) }
@@ -132,6 +163,8 @@ class SearchViewModelTest {
     private val Setup.state get() = viewModel.state.value
 
     private val pause = SearchViewModel.DEBOUNCE_MILLIS
+
+
 
     @Test
     fun nothingIsRequestedUntilThereIsAQuery() = runTest(dispatcher) {
@@ -170,11 +203,14 @@ class SearchViewModelTest {
         assertFalse(s.state.hasQuery)
         assertEquals(emptyList(), s.state.posts.items)
 
+
         s.viewModel.onInputChange("pies")
         s.viewModel.onInputChange("  ")
         advanceTimeBy(pause * 3)
         assertEquals(1, s.posts.searchQueries.size, "only the first query was ever asked")
     }
+
+
 
     @Test
     fun theQueryIsAskedForOnlyAfterAPauseInTyping() = runTest(dispatcher) {
@@ -248,6 +284,8 @@ class SearchViewModelTest {
         advanceUntilIdle()
         assertEquals(emptyList(), s.state.recent)
     }
+
+
 
     @Test
     fun thePostsAreAskedOfTheSearchEndpointNotTheFeedWithOnlyThePhraseAndThePageForAGuest() = runTest(dispatcher) {
@@ -456,6 +494,8 @@ class SearchViewModelTest {
         assertEquals(listOf("like:a"), member.posts.likeCalls)
     }
 
+
+
     @Test
     fun theUsersAreAskedForOnlyWhenTheirTabIsOpenedAndForTheQueryInForceThen() = runTest(dispatcher) {
         val s = setup(guestSession(dispatcher))
@@ -595,6 +635,8 @@ class SearchViewModelTest {
         assertEquals(listOf("new"), s.state.users.items.map { it.username })
     }
 
+
+
     @Test
     fun theBoxAndTheTabSurviveProcessDeathAndTheResultsAreAskedForAgain() = runTest(dispatcher) {
         val handle = SavedStateHandle()
@@ -644,6 +686,8 @@ class SearchViewModelTest {
         assertEquals(listOf("kot"), s.state.recent)
     }
 
+
+
     @Test
     fun aRestoredQueryOnTheUsersTabNeverAsksForThePostsUntilTheirTabIsOpened() = unconfinedTest {
         val handle = SavedStateHandle(mapOf(SearchViewModel.KEY_INPUT to "kas", SearchViewModel.KEY_TAB to SearchTab.Users.name))
@@ -690,5 +734,184 @@ class SearchViewModelTest {
         assertEquals(RecentSearches.MAX_LENGTH, s.state.input.length)
         s.viewModel.submit(long)
         assertEquals(RecentSearches.MAX_LENGTH, s.state.query.length)
+    }
+
+
+
+    private fun communityOf(slug: String, members: Int = 10, category: String? = null) =
+        Community(name = slug.replaceFirstChar { it.uppercase() }, slug = slug, numMembers = members, category = category?.let { CommunityCategory(name = it, slug = it) })
+
+    private fun tagsOf(vararg names: String) = names.map { Tag(name = it, numPosts = 7) }
+
+    @Test
+    fun theTabsAreFourAndTheSavedNameOfAnyOfThemIsReadBack() {
+        assertEquals(listOf("Posts", "Users", "Communities", "Tags"), SearchTab.entries.map { it.name })
+        for (tab in SearchTab.entries) assertEquals(tab, SearchTab.fromSavedName(tab.name))
+        assertEquals(SearchTab.Posts, SearchTab.fromSavedName("Gone"))
+    }
+
+    @Test
+    fun theCommunitiesAreAskedForOnlyWhenTheirTabIsOpenedFromTwoCharactersWithOnlyTheQuery() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.communities.pages["ko" to 1] = listOf(communityOf("koty", members = 1500, category = "Zwierzęta"), communityOf("koty"))
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        assertEquals(0, s.communities.calls.size, "the open tab is Wpisy")
+        assertEquals(0, s.tags.calls.size)
+
+        s.viewModel.selectTab(SearchTab.Communities)
+        advanceUntilIdle()
+        assertEquals(listOf(Triple<String?, Int, Int>("ko", 1, 20)), s.communities.calls)
+        assertEquals(0, s.tags.calls.size, "only the open tab is asked for")
+        assertEquals(listOf("koty"), s.state.communities.items.map { it.slug }, "a community already shown is not listed twice")
+        val row = s.state.communities.items.single()
+        assertEquals("Koty", row.name)
+        assertEquals(1500, row.members)
+        assertEquals("Zwierzęta", row.category)
+
+        s.viewModel.selectTab(SearchTab.Posts)
+        s.viewModel.selectTab(SearchTab.Communities)
+        advanceUntilIdle()
+        assertEquals(1, s.communities.calls.size, "a tab already loaded for this query is not asked again")
+    }
+
+    @Test
+    fun theTagsAreAskedForOnlyWhenTheirTabIsOpenedAndKeepTheirNameWithoutTheHash() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.tags.answers["ko" to 1] = tagsOf("koty", "Koty", "kojot")
+        s.viewModel.selectTab(SearchTab.Tags)
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        assertEquals(listOf<Pair<String?, Int>>("ko" to 1), s.tags.calls)
+        assertEquals(0, s.communities.calls.size)
+        assertEquals(listOf("koty", "kojot"), s.state.tags.items.map { it.name })
+        assertEquals(7, s.state.tags.items.first().posts)
+    }
+
+    @Test
+    fun aQueryOfOneCharacterAsksForNeitherCommunitiesNorTagsAndSaysSo() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.viewModel.submit("k")
+        for (tab in listOf(SearchTab.Communities, SearchTab.Tags)) {
+            s.viewModel.selectTab(tab)
+            advanceUntilIdle()
+            assertTrue(s.state.queryTooShort, "$tab")
+        }
+        s.viewModel.selectTab(SearchTab.Users)
+        advanceUntilIdle()
+        assertFalse(s.state.queryTooShort, "names are searched from one character")
+        assertEquals(0, s.communities.calls.size)
+        assertEquals(0, s.tags.calls.size)
+
+        s.viewModel.selectTab(SearchTab.Tags)
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        assertFalse(s.state.queryTooShort)
+        assertEquals(listOf<Pair<String?, Int>>("ko" to 1), s.tags.calls)
+    }
+
+    @Test
+    fun theCommunitiesAndTagsPageAndAnEmptyPageEndsThem() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.communities.pages["ko" to 1] = listOf(communityOf("a"))
+        s.communities.pages["ko" to 2] = listOf(communityOf("b"))
+        s.tags.answers["ko" to 1] = tagsOf("a")
+        s.tags.answers["ko" to 2] = tagsOf("b")
+        s.viewModel.selectTab(SearchTab.Communities)
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        s.viewModel.loadNext()
+        advanceUntilIdle()
+        s.viewModel.loadNext()
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), s.state.communities.items.map { it.slug })
+        assertTrue(s.state.communities.endReached)
+        assertEquals(listOf(1, 2, 3), s.communities.calls.map { it.second })
+
+        s.viewModel.selectTab(SearchTab.Tags)
+        advanceUntilIdle()
+        s.viewModel.loadNext()
+        advanceUntilIdle()
+        s.viewModel.loadNext()
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), s.state.tags.items.map { it.name })
+        assertTrue(s.state.tags.endReached)
+        assertEquals(listOf(1, 2, 3), s.tags.calls.map { it.second })
+    }
+
+    @Test
+    fun noCommunitiesOrTagsIsTheEmptyStateAndAFailureCanBeRetried() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.viewModel.selectTab(SearchTab.Communities)
+        s.viewModel.submit("zz")
+        advanceUntilIdle()
+        assertEquals(FeedLoadState.Empty, s.state.communities.loadState)
+
+        s.communities.failure = ApiError.RateLimited(null)
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        assertEquals(FeedLoadState.Error(FeedError.RateLimited), s.state.communities.loadState)
+        s.communities.failure = null
+        s.communities.pages["ko" to 1] = listOf(communityOf("koty"))
+        s.viewModel.retry()
+        advanceUntilIdle()
+        assertEquals(FeedLoadState.Content, s.state.communities.loadState)
+
+        s.viewModel.selectTab(SearchTab.Tags)
+        advanceUntilIdle()
+        assertEquals(FeedLoadState.Empty, s.state.tags.loadState)
+        s.tags.failure = ApiError.Server(503)
+        s.viewModel.submit("ko")
+        s.viewModel.submit("kot")
+        advanceUntilIdle()
+        assertEquals(FeedLoadState.Error(FeedError.Server), s.state.tags.loadState)
+        s.tags.failure = null
+        s.tags.answers["kot" to 1] = tagsOf("koty")
+        s.viewModel.retry()
+        advanceUntilIdle()
+        assertEquals(listOf("koty"), s.state.tags.items.map { it.name })
+        assertEquals(0, s.tags.calls.count { it.first == "ko" && it.second == 2 })
+    }
+
+    @Test
+    fun aNewQueryEmptiesTheOtherTabsAndTheyAskAgainWhenOpened() = runTest(dispatcher) {
+        val s = setup(guestSession(dispatcher))
+        s.communities.pages["ko" to 1] = listOf(communityOf("koty"))
+        s.communities.pages["ps" to 1] = listOf(communityOf("psy"))
+        s.viewModel.selectTab(SearchTab.Communities)
+        s.viewModel.submit("ko")
+        advanceUntilIdle()
+        s.viewModel.selectTab(SearchTab.Tags)
+        s.viewModel.submit("ps")
+        advanceUntilIdle()
+        assertEquals(emptyList(), s.state.communities.items)
+        s.viewModel.selectTab(SearchTab.Communities)
+        advanceUntilIdle()
+        assertEquals(listOf("psy"), s.state.communities.items.map { it.slug })
+    }
+
+    @Test
+    fun theCommunitiesAndTagsTabSurvivesProcessDeathAndOnlyThatTabIsAskedFor() = runTest(dispatcher) {
+        val handle = SavedStateHandle()
+        val first = setup(guestSession(dispatcher), handle = handle)
+        first.viewModel.selectTab(SearchTab.Communities)
+        first.viewModel.onInputChange("kot")
+        advanceUntilIdle()
+
+        val communities = ScriptedCommunities().apply { pages["kot" to 1] = listOf(communityOf("koty")) }
+        val tags = FakeTagRepository()
+        val second = setup(guestSession(dispatcher), communities = communities, tags = tags, handle = handle)
+        advanceUntilIdle()
+        assertEquals(SearchTab.Communities, second.state.tab)
+        assertEquals(listOf("koty"), second.state.communities.items.map { it.slug })
+        assertEquals(0, second.posts.searchQueries.size)
+        assertEquals(0, second.users.calls.size)
+        assertEquals(0, tags.calls.size)
+
+        val third = setup(guestSession(dispatcher), handle = SavedStateHandle().also { it[SearchViewModel.KEY_TAB] = "Tags"; it[SearchViewModel.KEY_INPUT] = "kot" })
+        advanceUntilIdle()
+        assertEquals(SearchTab.Tags, third.state.tab)
+        assertEquals(listOf<Pair<String?, Int>>("kot" to 1), third.tags.calls)
+        assertEquals(0, third.communities.calls.size)
     }
 }

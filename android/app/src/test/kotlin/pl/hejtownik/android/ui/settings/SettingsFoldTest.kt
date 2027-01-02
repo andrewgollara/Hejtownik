@@ -81,7 +81,7 @@ class SettingsFoldTest {
     fun everyGroupOfAMemberHasAHeadingThatIsAFoldButtonAtLeast48DpTall() {
         showContent(member)
         val titles = titlesOf(member)
-        assertEquals(11, titles.size, "all the groups of a member with the elite options are drawn: $titles")
+        assertEquals(12, titles.size, "all the groups of a member with the elite options are drawn: $titles")
         for (title in titles) {
             scrollToHeading(title)
             val heading = compose.onNode(hasText(title) and hasClickAction())

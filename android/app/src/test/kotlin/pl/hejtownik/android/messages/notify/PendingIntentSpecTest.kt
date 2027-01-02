@@ -42,11 +42,29 @@ class PendingIntentSpecTest {
     }
 
     @Test
+    fun theWidgetsIntentOpensWyzwaniaThroughTheMainActivityWithNothingToReadBack() {
+        val quests = PendingIntentSpec.openQuests()
+        assertEquals(PendingIntentTarget.MainActivity, quests.target)
+        assertEquals("pl.hejtownik.app.internal.OPEN_QUESTS", quests.action)
+        assertEquals("hejtownik-internal://quests", quests.identityUri)
+        assertNull(quests.identityPath)
+        assertNull(quests.conversation)
+        assertNull(quests.openWord)
+        assertFalse(quests.mutable)
+        assertTrue(quests.isPendingIntent)
+        assertFalse(quests.filterEquals(PendingIntentSpec.openReplies()))
+        assertFalse(quests.filterEquals(PendingIntentSpec.openApp()))
+        assertFalse(quests.filterEquals(open("quests")))
+    }
+
+    @Test
     fun everyKindHasItsOwnActionSoKindsOfOneConversationNeverCollide() {
         val actions = PendingIntentKind.entries.map { it.action }
         assertEquals(actions.size, actions.toSet().size)
         assertTrue(actions.all { it.startsWith("pl.hejtownik.app.internal.") }, "private action strings")
     }
+
+
 
     private val conversationKinds = listOf(
         "open" to { id: String -> PendingIntentSpec.openConversation(id) },
@@ -125,6 +143,8 @@ class PendingIntentSpecTest {
         assertNotNull(PendingIntentSpec.openConversation("x".repeat(64)))
     }
 
+
+
     @Test
     fun aReceiverReadsTheConversationFromTheIdentityDataAndTheExtraIsOnlyACrossCheck() {
         assertEquals("abc", PendingIntentSpec.parseConversationId("hejtownik-internal://conv/abc", null))
@@ -148,6 +168,8 @@ class PendingIntentSpecTest {
     fun aSpecNeverPrintsMoreThanTheKindAndTheId() {
         assertEquals("PendingIntentSpec(kind=OpenConversation, conversation=abc)", open("abc").toString())
     }
+
+
 
     @Test
     fun aTargetIntentIsPerPostAndGoesToTheTargetActivity() {

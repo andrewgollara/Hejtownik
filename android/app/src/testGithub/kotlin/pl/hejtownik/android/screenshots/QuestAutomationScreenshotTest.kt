@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -24,8 +25,14 @@ import pl.hejtownik.android.ComposeTestRules
 import pl.hejtownik.android.automation.AutomationPrefs
 import pl.hejtownik.android.automation.QuestAutomationContent
 import pl.hejtownik.android.automation.QuestAutomationEliteRowContent
+import pl.hejtownik.android.automation.QuestAutomationStatusLineContent
 import pl.hejtownik.android.automation.QuestAutomationUi
 import pl.hejtownik.core.automation.AutomationCounters
+import pl.hejtownik.core.automation.AutomationKind
+import pl.hejtownik.core.automation.DryRunEntry
+import pl.hejtownik.core.automation.NoteCode
+import pl.hejtownik.core.automation.QuestTask
+import pl.hejtownik.core.automation.StatusLine
 import pl.hejtownik.core.automation.StopReason
 import pl.hejtownik.core.automation.StopRecord
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
@@ -33,6 +40,7 @@ import pl.hejtownik.designsystem.theme.HejtownikTheme
 import pl.hejtownik.designsystem.theme.ThemeMode
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
@@ -70,7 +78,7 @@ class QuestAutomationScreenshotTest {
                     topBar = { HejtoDetailTopBar(title = "Automatyzacja wyzwań", onBack = {}) },
                 ) { padding ->
                     QuestAutomationContent(
-                        ui = ui, onEnabled = {}, onPiorun = {}, onStart = {}, onComment = {}, onSaveComments = {}, onStop = {},
+                        ui = ui, onEnabled = {}, onPiorun = {}, onStart = {}, onComment = {}, onDryRun = {}, onQuiet = {}, onSaveComments = {}, onStop = {},
                         onConfirmConsent = {}, onDismissConsent = {}, modifier = Modifier.padding(padding), zone = ZoneOffset.UTC,
                     )
                 }
@@ -99,6 +107,33 @@ class QuestAutomationScreenshotTest {
 
     @Test
     fun theOneTimeConfirmation() = capture("consent") { Screen(off.copy(askingConsent = true)) }
+
+    @Test
+    fun theRehearsalListAndTheNewChoices() = capture("dry-run") {
+        Screen(
+            on.copy(
+                prefs = on.prefs.copy(dryRun = true),
+                dryLog = listOf(
+                    DryRunEntry(at, AutomationKind.CommentLike, "kot-na-dachu", "c1", "ola", "Dobre jest", "q1"),
+                    DryRunEntry(at, AutomationKind.Piorun, "wpis-o-herbacie", questKey = "q1"),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun theStatusLines() = capture("status") {
+        Surface {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (line in listOf(
+                    StatusLine(NoteCode.Working, QuestTask.GivePiorunyToComments, nextIn = 42.seconds),
+                    StatusLine(NoteCode.QuietHours, until = at),
+                    StatusLine(NoteCode.NeedsOthers),
+                    StatusLine(stop = StopReason.NoProgress),
+                )) QuestAutomationStatusLineContent(line, onOpen = {}, zone = ZoneOffset.UTC)
+            }
+        }
+    }
 
     @Test
     fun theEliteRow() = capture("row") {

@@ -23,6 +23,8 @@ import pl.hejtownik.android.interact.RelationState
 import pl.hejtownik.android.interact.RelationSubject
 import pl.hejtownik.android.interact.SnackbarController
 import pl.hejtownik.android.interact.tagWrites
+import pl.hejtownik.android.mute.toNotice
+import pl.hejtownik.android.mute.MuteListStore
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
@@ -46,6 +48,7 @@ class TagViewModel(
     strings: FeedStrings,
     private val savedState: SavedStateHandle,
     contentPreferences: ContentPreferencesSource = ContentPreferencesSource.None,
+    private val muteList: MuteListStore? = null,
     clock: Clock = Clock.System,
     zone: () -> ZoneId = { ZoneId.systemDefault() },
 ) : ViewModel() {
@@ -82,11 +85,27 @@ class TagViewModel(
         onRevealedChanged = { savedState[KEY_REVEALED] = ArrayList(it) },
         blurNsfw = { contentPreferences.preferences.value.blurNsfw },
         blurChanges = contentPreferences.preferences.map { it.blurNsfw },
+        mute = muteList,
+        muteExempt = { muteEntry },
+        unmuted = (savedState.get<Any?>(KEY_UNMUTED) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty(),
+        onUnmutedChanged = { savedState[KEY_UNMUTED] = ArrayList(it) },
     )
+
+    private val muteEntry = "#$name"
 
     init {
         loadHeader(keepContent = false)
         reloadWhenTheSessionChanges()
+        followTheMuteList()
+    }
+
+    private fun followTheMuteList() {
+        val store = muteList ?: return
+        viewModelScope.launch {
+            store.entries.map { entries -> entries.any { it.equals(muteEntry, ignoreCase = true) } }.distinctUntilChanged().collect { muted ->
+                _state.update { it.copy(muted = muted, muteNotice = null) }
+            }
+        }
     }
 
     private fun queryFor(page: Int): FeedQuery {
@@ -100,6 +119,8 @@ class TagViewModel(
             pageSize = FeedViewModel.PAGE_SIZE,
         )
     }
+
+
 
     private fun loadHeader(keepContent: Boolean) {
         headerJob?.cancel()
@@ -159,6 +180,8 @@ class TagViewModel(
         if (_state.value.header is TagHeaderState.Content) list.retry() else loadHeader(keepContent = false)
     }
 
+
+
     fun setSort(sort: FeedSort) {
         if (sort == _state.value.sort) return
         savedState[KEY_SORT] = sort.name
@@ -173,6 +196,8 @@ class TagViewModel(
         if (listStarted && _state.value.sort != FeedSort.Newest) list.loadFirstPage(refreshing = false)
     }
 
+
+
     fun loadNext() = list.loadNext()
 
     fun relabel() = list.relabel()
@@ -185,6 +210,22 @@ class TagViewModel(
 
     fun reveal(slug: String) = list.reveal(slug)
 
+    fun continueAfterMute() = list.continueAfterMute()
+
+    fun hidePost(slug: String) = list.hide(slug)
+
+    fun toggleMute() {
+        val store = muteList ?: return
+        if (_state.value.muted) {
+            store.remove(muteEntry)
+            return
+        }
+        val result = store.add(muteEntry)
+        _state.update { it.copy(muteNotice = result.toNotice()) }
+    }
+
+
+
     fun toggleFollow(wantsFollowed: Boolean, onRequireLogin: () -> Unit) {
         if (tagKnown) relations.toggleFollow(wantsFollowed, onRequireLogin)
     }
@@ -192,6 +233,8 @@ class TagViewModel(
     fun toggleBlock(wantsBlocked: Boolean, onRequireLogin: () -> Unit) {
         if (tagKnown) relations.toggleBlock(wantsBlocked, onRequireLogin)
     }
+
+
 
     private fun restoredState(): TagUiState {
         val sort = (savedState.get<Any?>(KEY_SORT) as? String)?.let { saved -> FeedSort.entries.firstOrNull { it.name == saved } }
@@ -203,5 +246,6 @@ class TagViewModel(
         const val KEY_SORT = "tag_sort"
         const val KEY_PERIOD = "tag_period"
         const val KEY_REVEALED = "tag_revealed"
+        const val KEY_UNMUTED = "tag_unmuted"
     }
 }

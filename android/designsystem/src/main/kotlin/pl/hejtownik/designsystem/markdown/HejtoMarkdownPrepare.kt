@@ -86,7 +86,7 @@ private val Inline = Regex(
         """|(?<![~])~(?=[^\s~])(?<strike>(?:(?!://)[^~`\n]){1,500}?)(?<=[^\s~])~(?!~)""" +
         """|\|\|(?=\S)(?<spoiler>.{1,500}?)(?<=\S)\|\|""" +
         "|" + EMOJI_TOKEN +
-        """|(?<![\p{L}\p{N}_&/#])#(?<tag>(?=(?:[\p{N}_]|\\_){0,100}\p{L})$ESC_NAME{1,100})(?!$ESC_NAME)""" +
+        """|(?<![&/#])#(?<tag>(?=(?:[\p{N}_]|\\_){0,100}\p{L})$ESC_NAME{1,100})(?!$ESC_NAME)""" +
         """|(?<![\p{L}\p{N}_@.])@(?<user>$ESC_NAME{1,64}(?:$ESC_SEP$ESC_NAME{1,64}){0,4})(?!$ESC_NAME)""",
 )
 
@@ -97,6 +97,7 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
     if ('#' !in line && '@' !in line && ':' !in line && '|' !in line && '~' !in line) return line
     val result = StringBuilder(line.length + 32)
     var last = 0
+    var lastTagEnd = -1
     var escapeEnd = -1
     for (match in Inline.findAll(line)) {
         result.append(line, last, match.range.first)
@@ -107,6 +108,16 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
         val emoji = groups["emoji"]
         val tag = groups["tag"]
         val user = groups["user"]
+        if (tag != null) {
+            val hash = match.range.first
+
+
+            if (hash > 0 && isNameChar(line[hash - 1]) && hash != lastTagEnd) {
+                result.append(match.value)
+                continue
+            }
+            lastTagEnd = match.range.last + 1
+        }
         val inner = if (spoiler != null && spoilerLabel == null) rewriteInline(spoiler.value, null) + hideLink(hideLabel) else null
         if ((inner?.startsWith('[') ?: (spoiler != null || tag != null || user != null)) && result.isNotEmpty() && result.last() == '!' && result.length != escapeEnd) {
 
@@ -131,6 +142,8 @@ private fun rewriteInline(line: String, spoilerLabel: String?, hideLabel: String
     result.append(line, last, line.length)
     return result.toString()
 }
+
+private fun isNameChar(c: Char) = c.isLetterOrDigit() || c == '_'
 
 private fun unescapeName(raw: String): String = raw.replace("\\", "")
 

@@ -18,7 +18,7 @@ fun interface StringSource {
     fun get(@StringRes id: Int, vararg args: Any): String
 }
 
-internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, zone: ZoneId = ZoneId.systemDefault()): String = when (this) {
+internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, zone: ZoneId = ZoneId.systemDefault(), viaProxy: Boolean = false): String = when (this) {
 
 
     is SnackbarText.WriteFailed -> if (what == WriteKind.Comment && reason == FailureReason.Network) {
@@ -30,7 +30,11 @@ internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, 
         val failed = strings.get(what.failedRes)
 
 
-        val why = if (reason == FailureReason.Forbidden && what == WriteKind.FollowUser) R.string.snackbar_reason_user_forbidden else reason.reasonRes
+        val why = when {
+            reason == FailureReason.Forbidden && what == WriteKind.FollowUser -> R.string.snackbar_reason_user_forbidden
+            reason == FailureReason.Forbidden && viaProxy -> R.string.route_refused_reason
+            else -> reason.reasonRes
+        }
         if (why == null) failed else strings.get(R.string.snackbar_failed_with_reason, failed, strings.get(why))
     }
     is SnackbarText.FavoriteChanged ->
@@ -50,8 +54,14 @@ internal fun SnackbarText.render(strings: StringSource, ban: BanNotice? = null, 
     SnackbarText.NotificationsMarkedRead -> strings.get(R.string.snackbar_notifications_marked_read)
     is SnackbarText.NotificationMarkedRead -> strings.get(R.string.snackbar_notification_marked_read)
     is SnackbarText.ConversationArchived -> strings.get(R.string.snackbar_conversation_archived)
+    is SnackbarText.PostHidden -> strings.get(R.string.snackbar_post_hidden)
+    is SnackbarText.DraftDeleted -> strings.get(R.string.snackbar_draft_deleted)
+    is SnackbarText.DraftSaved -> strings.get(if (withPictures) R.string.snackbar_draft_saved_no_pictures else R.string.snackbar_draft_saved)
     is SnackbarText.ConversationActionFailed -> strings.get(what.failedRes)
     SnackbarText.EliteLockRefused -> strings.get(R.string.snackbar_elite_lock_refused)
+    SnackbarText.ModeratorRoleLost -> strings.get(R.string.snackbar_moderator_role_lost)
+    is SnackbarText.WatchChangeFailed -> strings.get(if (notKept) R.string.snackbar_watch_change_not_kept else R.string.snackbar_watch_change_failed)
+    SnackbarText.ActionNoLongerAvailable -> strings.get(R.string.snackbar_moderator_action_gone)
 }
 
 private val ConversationAction.failedRes: Int

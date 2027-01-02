@@ -42,6 +42,7 @@ class BlockedUsersSyncTest {
     private fun page(vararg entries: UserSummary) =
         ApiResult.Ok(Page(page = 1, limit = 50, pages = 1, total = entries.size, embedded = Embedded(entries.toList())))
 
+
     private val scope = CoroutineScope(dispatcher + Job())
 
     @AfterTest
@@ -58,6 +59,55 @@ class BlockedUsersSyncTest {
         assertTrue(store.isBlocked("troll"))
         assertTrue(store.isBlocked("spamer"))
         assertEquals(listOf("blocked:1"), users.calls)
+    }
+
+    private fun pageOf(number: Int, pages: Int, vararg entries: UserSummary) =
+        ApiResult.Ok(Page(page = number, limit = 50, pages = pages, total = 100, embedded = Embedded(entries.toList())))
+
+    @Test
+    fun everyPageOfTheListIsLoadedAndOnlyThenItIsFullyLoaded() = runTest(dispatcher) {
+        users.blockedPages[1] = pageOf(1, 2, entry("troll"))
+        users.blockedPages[2] = pageOf(2, 2, entry("spamer"))
+        sync()
+        names.value = "kasia"
+        advanceUntilIdle()
+        assertEquals(setOf("troll", "spamer"), store.names.value)
+        assertEquals(listOf("blocked:1", "blocked:2"), users.calls)
+        assertTrue(store.fullyLoaded.value)
+    }
+
+    @Test
+    fun aFailedLaterPageLeavesTheListNotFullyLoaded() = runTest(dispatcher) {
+        users.blockedPages[1] = pageOf(1, 2, entry("troll"))
+        users.blockedPages[2] = ApiResult.Err(ApiError.Server(500))
+        sync()
+        names.value = "kasia"
+        advanceUntilIdle()
+        assertTrue(store.isBlocked("troll"), "what was read is kept")
+        assertFalse(store.fullyLoaded.value)
+    }
+
+    @Test
+    fun aFailedFirstPageAndAGuestAreNeverFullyLoaded() = runTest(dispatcher) {
+        users.blockedPages[1] = ApiResult.Err(ApiError.Server(500))
+        sync()
+        advanceUntilIdle()
+        assertFalse(store.fullyLoaded.value)
+        names.value = "kasia"
+        advanceUntilIdle()
+        assertFalse(store.fullyLoaded.value)
+    }
+
+    @Test
+    fun aLogoutMakesTheListUnknownAgain() = runTest(dispatcher) {
+        users.blockedPages[1] = page(entry("troll"))
+        sync()
+        names.value = "kasia"
+        advanceUntilIdle()
+        assertTrue(store.fullyLoaded.value)
+        names.value = null
+        advanceUntilIdle()
+        assertFalse(store.fullyLoaded.value)
     }
 
     @Test

@@ -1,5 +1,7 @@
 package pl.hejtownik.core.bridge
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.api.Embedded
@@ -11,6 +13,8 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Comment
 import pl.hejtownik.core.model.Community
 import pl.hejtownik.core.model.Notification
+import pl.hejtownik.core.model.Poll
+import pl.hejtownik.core.model.PollOption
 import pl.hejtownik.core.model.Tag
 import pl.hejtownik.core.model.UserProfile
 import pl.hejtownik.core.model.Post
@@ -35,6 +39,8 @@ class BridgeMappingTest {
 
     private fun <T> page(items: List<T>, page: Int = 1, pages: Int = 1000, total: Int = 1000) =
         Page(page = page, limit = 20, pages = pages, total = total, embedded = Embedded(items))
+
+
 
     @Test
     fun theThreeSessionStatesMapToTheirKinds() {
@@ -69,6 +75,8 @@ class BridgeMappingTest {
         assertEquals(BridgeLoginFailure.InvalidCredentials, err.failure)
     }
 
+
+
     @Test
     fun everyApiErrorHasAKind() {
         assertEquals(BridgeErrorKind.Unauthorized, ApiError.Unauthorized.toBridge().kind)
@@ -102,6 +110,8 @@ class BridgeMappingTest {
         assertEquals("BotProtection", ApiError.LoginFailed(LoginError.BotProtection).toBridge().detail)
     }
 
+
+
     @Test
     fun aFeedPageKeepsItemsPageNumberAndTheServersHasNext() {
         val result: ApiResult<Page<Post>> = ApiResult.Ok(page(listOf(post("a"), post("b")), page = 3))
@@ -132,7 +142,7 @@ class BridgeMappingTest {
         val comments: ApiResult<Page<Comment>> = ApiResult.Ok(page(listOf(comment("c1")), page = 1, pages = 1, total = 12))
         val bridged = assertNotNull(comments.toCommentsResult().page)
         assertEquals(listOf("c1"), bridged.items.map { it.uuid })
-        assertEquals(12, bridged.total, "total counts replies too (verified live)")
+        assertEquals(12, bridged.total, "total counts replies too (verified live, the task)")
         assertFalse(bridged.hasNext)
     }
 
@@ -198,5 +208,45 @@ class BridgeMappingTest {
         assertEquals("kotlin", tag.name)
         assertEquals(3, tag.numPosts)
         assertTrue(tag.isFollowed)
+    }
+
+    private fun notificationWith(raw: String): Notification =
+        Notification(uuid = "n", type = "comment", createdAt = now, raw = Json.parseToJsonElement(raw).jsonObject)
+
+    @Test
+    fun aNotificationNamesItsPostFromAnAddressOrAParameter() {
+        assertEquals("abc-1", notificationWith("""{"_links":{"self":{"href":"/posts/abc-1/comments/u1"}}}""").postSlug())
+        assertEquals("abc-2", notificationWith("""{"resource_params":{"post":"abc-2"}}""").postSlug())
+        assertEquals("abc-3", notificationWith("""{"post_slug":"abc-3"}""").postSlug())
+        assertEquals("abc-4", notificationWith("""{"resource":{"slug":"abc-4"}}""").postSlug())
+        assertEquals("first", notificationWith("""{"post_slug":"second","url":"https://www.hejto.pl/wpis/first"}""").postSlug())
+    }
+
+    @Test
+    fun aNotificationNeverTakesItsPostFromTheWordsOfSomebodyOrTheSender() {
+        assertNull(notificationWith("""{"excerpt":"https://www.hejto.pl/wpis/planted","sender":{"_links":{"self":{"href":"/posts/x"}}}}""").postSlug())
+        assertNull(notificationWith("""{"resource_params":{"post":"../secret"}}""").postSlug())
+        assertNull(notificationWith("""{"url":"https://example.com/wpis/other"}""").postSlug())
+        assertNull(Notification(uuid = "n", type = "follow", createdAt = now).postSlug())
+    }
+
+    @Test
+    fun aPollKeepsItsOptionsAndTheViewersVote() {
+        val poll = Poll(uuid = "p1", title = "Q", options = listOf(PollOption("A", 1, 2), PollOption("B", 2, 1)), numVotes = 3, userVote = 2)
+        val bridged = poll.toBridge()
+        assertEquals(listOf("A" to 2, "B" to 1), bridged.options.map { it.title to it.numVotes })
+        assertEquals(3, bridged.totalVotes)
+        assertEquals(2, bridged.userVote)
+        assertEquals(0, Poll(uuid = "p2", options = listOf(PollOption("A", 1))).toBridge().userVote)
+    }
+
+    @Test
+    fun aCommunityKeepsItsPageFields() {
+        val result: ApiResult<Community> = ApiResult.Ok(Community(name = "Ogólna", slug = "ogolna", description = " ", numMembers = 5, isMember = true))
+        val info = assertNotNull(result.toCommunityResult().community)
+        assertEquals("ogolna", info.slug)
+        assertNull(info.about)
+        assertEquals(5, info.numMembers)
+        assertTrue(info.isMember)
     }
 }

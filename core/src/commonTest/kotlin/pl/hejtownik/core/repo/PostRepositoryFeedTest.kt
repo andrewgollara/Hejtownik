@@ -29,10 +29,13 @@ class PostRepositoryFeedTest {
         return h.requests.single()
     }
 
+
+
     @Test
     fun everyFeedSortMapsToItsOrderByWithDescendingOrder() = runTest {
         val expected = mapOf(
             FeedSort.Newest to "p.createdAt",
+
 
             FeedSort.Hot to "p.hotness",
             FeedSort.MostLiked to "p.numLikes",
@@ -72,6 +75,8 @@ class PostRepositoryFeedTest {
         assertEquals("/posts", request.url.encodedPath)
     }
 
+
+
     @Test
     fun pageAndPageSizeBecomePageAndLimit() = runTest {
         val request = feedRequest(FeedQuery(page = 3, pageSize = 50))
@@ -95,6 +100,8 @@ class PostRepositoryFeedTest {
         }
     }
 
+
+
     @Test
     fun repeatedKeysGoOutWithTheirBracketsPercentEncoded() = runTest {
 
@@ -108,8 +115,10 @@ class PostRepositoryFeedTest {
         )
     }
 
+
     @Test
     fun aPostSearchIsNotWildcardEscaped() = runTest {
+
 
         val request = feedRequest(FeedQuery(search = "hyde_park 100%"))
         assertEquals("hyde_park 100%", request.url.parameters["query"])
@@ -192,6 +201,8 @@ class PostRepositoryFeedTest {
         assertEquals("10", p["limit"])
     }
 
+
+
     @Test
     fun usersRepeatTheUsersKeyWithItsBracketsPercentEncoded() = runTest {
 
@@ -231,6 +242,8 @@ class PostRepositoryFeedTest {
         )
     }
 
+
+
     @Test
     fun contentFlagsAreSentOnlyWhenTheCallerDecidedAndAsOneOrZero() = runTest {
 
@@ -246,8 +259,11 @@ class PostRepositoryFeedTest {
         )
     }
 
+
+
     @Test
     fun homepageAndVideoAreSentAsOneOnlyWhenSwitchedOn() = runTest {
+
 
         val off = feedRequest(FeedQuery())
         assertNull(off.url.parameters["homepage"])
@@ -320,6 +336,8 @@ class PostRepositoryFeedTest {
         )
     }
 
+
+
     @Test
     fun theFeedDecodesTheRecordedPageIntoPosts() = runTest {
         val h = harnessReplaying("posts_page1_limit3.json")
@@ -342,6 +360,19 @@ class PostRepositoryFeedTest {
     }
 
     @Test
+    fun theCommentsTheFeedCarriesInsideAPostAreDecodedWithTheirFlags() = runTest {
+        val h = harnessReplaying("posts_homepage_limit3.json")
+        val page = assertIs<ApiResult.Ok<Page<Post>>>(HejtoPostRepository(h.api).feed(FeedQuery(homepage = true))).value
+
+        val carried = page.items.flatMap { it.comments }
+        assertTrue(carried.isNotEmpty(), "the recorded feed carries comments inside its posts")
+        assertTrue(carried.all { it.uuid.isNotBlank() && it.author.username.isNotBlank() && it.postSlug != null })
+        assertTrue(carried.none { it.isLiked || it.isReported })
+    }
+
+
+
+    @Test
     fun aGuestReadsTheFeedWithoutABearer() = runTest {
         val request = feedRequest(FeedQuery())
         assertNull(request.headers[HttpHeaders.Authorization])
@@ -360,6 +391,8 @@ class PostRepositoryFeedTest {
         assertIs<ApiResult.Ok<Page<Post>>>(HejtoPostRepository(h.api).feed(FeedQuery()))
     }
 
+
+
     @Test
     fun serverErrorsComeBackAsValues() = runTest {
         val bad = apiOver { respond(readFixture("error_400_rfc7807.json"), HttpStatusCode.BadRequest, jsonHeaders) }
@@ -375,6 +408,8 @@ class PostRepositoryFeedTest {
         val error = assertIs<ApiResult.Err>(HejtoPostRepository(h.api).feed(FeedQuery())).error
         assertEquals("/posts", assertIs<ApiError.Decoding>(error).path)
     }
+
+
 
     @Test
     fun postFetchesTheSlugAndDecodesEveryRecordedType() = runTest {

@@ -38,7 +38,7 @@ class WireGuardRoute(
     private val store: WgConfigStore,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val handshakeTimeout: Duration = 20.seconds,
+    private val handshakeTimeout: Duration = WgFailure.HANDSHAKE_SECONDS.seconds,
     private val pollInterval: Duration = 500.milliseconds,
     private val pokeInterval: Duration = 3.seconds,
     private val foreground: StateFlow<Boolean> = MutableStateFlow(true),
@@ -86,7 +86,8 @@ class WireGuardRoute(
         if (!backend.available) return controller.report(mode, RouteBlock.Failed(RouteFailure.NotAvailable))
         val config = when (val loaded = store.load()) {
             WgLoad.Missing -> return controller.report(mode, RouteBlock.Failed(RouteFailure.NoConfig))
-            WgLoad.Invalid -> return controller.report(mode, RouteBlock.Failed(RouteFailure.InvalidConfig))
+
+            WgLoad.Invalid -> return controller.report(mode, RouteBlock.Failed(store.rejection()?.let { WgFailure.invalidField(it.kind) } ?: RouteFailure.InvalidConfig))
             is WgLoad.Loaded -> loaded.config
         }
         if (backend.consentIntent() != null) return controller.report(mode, RouteBlock.ConsentNeeded)
@@ -145,12 +146,23 @@ class WireGuardRoute(
         }
         val outcome = withTimeoutOrNull(handshakeTimeout) { awaitHandshake(config, startedAt) }
         when (outcome) {
-            null -> return controller.report(mode, RouteBlock.Failed(RouteFailure.HandshakeTimeout))
+            null -> return controller.report(mode, RouteBlock.Failed(timeoutReason(config)))
             Outcome.TunnelLost -> return controller.report(mode, RouteBlock.TunnelDown)
             Outcome.HandshakeSeen -> controller.reportReady(mode)
         }
         backend.isUp.first { !it }
         controller.report(mode, RouteBlock.TunnelDown)
+    }
+
+    private suspend fun timeoutReason(config: WgConfig): String {
+        val sent = try {
+            backend.stats(config)?.txBytes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        return if (sent == 0L) WgFailure.NothingSent else RouteFailure.HandshakeTimeout
     }
 
     private suspend fun awaitHandshake(config: WgConfig, startedAt: Long): Outcome {
@@ -184,7 +196,9 @@ class WireGuardRoute(
         TunnelFailure.NotAuthorized -> RouteBlock.ConsentNeeded
         TunnelFailure.DnsFailure -> RouteBlock.Failed(RouteFailure.ServerNotFound)
         TunnelFailure.InvalidConfig -> RouteBlock.Failed(RouteFailure.InvalidConfig)
-        TunnelFailure.VpnNotStarted, TunnelFailure.TunnelNotCreated, TunnelFailure.ActivationFailed, TunnelFailure.Other -> RouteBlock.Failed(RouteFailure.StartFailed)
+        TunnelFailure.VpnNotStarted -> RouteBlock.Failed(WgFailure.VpnNotStarted)
+        TunnelFailure.TunnelNotCreated, TunnelFailure.ActivationFailed -> RouteBlock.Failed(WgFailure.TunnelRefused)
+        TunnelFailure.Other -> RouteBlock.Failed(RouteFailure.StartFailed)
     }
 
     override suspend fun check(): RouteCheck {

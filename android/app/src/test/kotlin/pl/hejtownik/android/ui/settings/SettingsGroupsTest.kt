@@ -30,7 +30,7 @@ class SettingsGroupsTest {
     @Test
     fun aGuestSeesTheLocalGroupsAndOneInvitationToLogIn() {
         assertEquals(
-            listOf(SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.About),
+            listOf(SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.CommandCenter, SettingsGroupIds.About),
             ids(SettingsUiState()),
         )
     }
@@ -40,10 +40,17 @@ class SettingsGroupsTest {
         assertEquals(
             listOf(
                 SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.Content, SettingsGroupIds.Notifications,
-                SettingsGroupIds.Messages, SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.Account, SettingsGroupIds.About,
+                SettingsGroupIds.Messages, SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.CommandCenter, SettingsGroupIds.Account, SettingsGroupIds.About,
             ),
             ids(member),
         )
+    }
+
+    @Test
+    fun everyoneHasTheCommandCenterGroupForItsDemoAndOnlyStaffGetTheProfile() {
+        for (state in listOf(SettingsUiState(), member, member.copy(moderator = true))) {
+            assertTrue(SettingsGroupIds.CommandCenter in ids(state), "the demo is reachable without a role, even for a guest")
+        }
     }
 
     @Test
@@ -72,7 +79,7 @@ class SettingsGroupsTest {
             assertEquals(
                 listOf(
                     SettingsGroupIds.Appearance, SettingsGroupIds.Behaviour, SettingsGroupIds.Privacy, SettingsGroupIds.HejtoAccount, SettingsGroupIds.Messages,
-                    SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.Account, SettingsGroupIds.About,
+                    SettingsGroupIds.Tinder, SettingsGroupIds.HejtoStats, SettingsGroupIds.CommandCenter, SettingsGroupIds.Account, SettingsGroupIds.About,
                 ),
                 ids(state),
             )

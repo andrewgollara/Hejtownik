@@ -15,6 +15,8 @@ val LocalWebViewGate = staticCompositionLocalOf<WebViewGate> { WebViewGate.Open 
 
 val LocalRouteMode = staticCompositionLocalOf { RouteMode.Off }
 
+val LocalOpenRouteSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 fun WebViewAccessHost(gate: WebViewGate, content: @Composable () -> Unit) {
 

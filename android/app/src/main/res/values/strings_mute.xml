@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mute_title">Wycisz słowa i tagi</string>
+    <string name="mute_settings_keywords">wycisz wyciszanie słowa tagi filtr ukryj ukrywanie wpisy lista</string>
+    <string name="mute_settings_note">Lista jest tylko na tym telefonie: nie trafia na serwer hejto, do kopii zapasowej ani na nowy telefon. Wylogowanie jej nie czyści.</string>
+
+    <string name="mute_note">Wpis z wyciszonym słowem lub tagiem jest w kanale, na stronie tagu i społeczności zwinięty do jednego wiersza z przyciskiem „Pokaż”. Sprawdzamy tytuł, treść i tagi. Wielkość liter i polskie znaki nie mają znaczenia (ą = a, ł = l), słowo pasuje tylko w całości, a odmienione formy nie są rozpoznawane: „kot” nie wycisza „kota”. Tag wpisz z #, na przykład #kawa. Wyszukiwanie, profil, zapisane wpisy, wpis otwarty z linku lub powiadomienia, twoje własne wpisy i komentarze nie są filtrowane. Ukrycie pojedynczego wpisu (menu wpisu, „Ukryj ten wpis”) działa tak samo i też zostaje tylko na tym telefonie.</string>
+    <string name="mute_input_label">Słowo, fraza lub #tag</string>
+    <string name="mute_add">Dodaj</string>
+    <string name="mute_counter">%1$s z %2$s</string>
+    <string name="mute_empty">Nic nie jest wyciszone.</string>
+    <string name="mute_remove">Usuń</string>
+    <string name="mute_remove_for">Usuń z wyciszonych: %1$s</string>
+    <string name="mute_clear">Wyczyść listę</string>
+    <string name="mute_clear_title">Wyczyścić listę?</string>
+    <string name="mute_clear_body">Wszystkie wyciszone słowa i tagi zostaną usunięte z tego telefonu. Ukryte wpisy znów będą widoczne.</string>
+    <string name="mute_clear_confirm">Wyczyść</string>
+    <string name="mute_clear_cancel">Anuluj</string>
+    <string name="mute_error_short">Wpis musi mieć co najmniej 2 znaki.</string>
+    <string name="mute_error_long">Wpis może mieć najwyżej 40 znaków.</string>
+    <string name="mute_error_invalid">Wpisz słowo, frazę lub tag z literą albo cyfrą. Tag nie może zawierać spacji.</string>
+    <string name="mute_error_duplicate">To już jest na liście.</string>
+    <string name="mute_error_full">Lista jest pełna: najwyżej 100 wpisów.</string>
+
+    <string name="mute_row_word">Ukryto wpis (słowo: %1$s)</string>
+    <string name="mute_row_tag">Ukryto wpis (tag: %1$s)</string>
+    <string name="mute_row_show">Pokaż</string>
+    <string name="mute_row_show_described">Pokaż ukryty wpis: %1$s</string>
+    <string name="mute_hidden_one">Ukryto %1$s wpis</string>
+    <string name="mute_hidden_few">Ukryto %1$s wpisy</string>
+    <string name="mute_hidden_many">Ukryto %1$s wpisów</string>
+    <string name="mute_paused">Kilka kolejnych stron było w całości ukrytych, więc przestaliśmy wczytywać dalej.</string>
+    <string name="mute_continue">Wczytaj dalej</string>
+
+    <string name="snackbar_post_hidden">Ukryto wpis</string>
+    <string name="mute_hidden_title">Ukryte wpisy</string>
+    <string name="mute_hidden_note">Ukryte jednym dotknięciem: tylko na tym telefonie, nic nie jest wysyłane do hejto. Lista pamięta najwyżej 500 wpisów, najstarsze wypadają. Ukryty wpis nadal otworzy się z linku, powiadomienia i wyszukiwania.</string>
+    <string name="mute_hidden_counter">%1$s z %2$s</string>
+    <string name="mute_hidden_show_again">Pokaż znów</string>
+    <string name="mute_hidden_show_again_for">Pokaż znów ukryty wpis: %1$s</string>
+    <string name="mute_hidden_clear">Wyczyść ukryte wpisy</string>
+    <string name="mute_hidden_clear_title">Wyczyścić ukryte wpisy?</string>
+    <string name="mute_hidden_clear_body">Wszystkie ukryte wpisy znów będą widoczne w kanale. Wyciszone słowa i tagi zostaną.</string>
+
+    <string name="tag_mute">Wycisz u siebie</string>
+    <string name="tag_unmute">Wyciszony u siebie</string>
+    <string name="tag_mute_note">Tylko na tym telefonie: wpisy z tym tagiem zwiną się w kanale i na stronach tagów.</string>
+</resources>

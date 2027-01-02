@@ -26,8 +26,11 @@ import pl.hejtownik.core.automation.QuestAutomationRunner
 import pl.hejtownik.core.automation.QuestAutomationStore
 import pl.hejtownik.core.repo.PostRepository
 import pl.hejtownik.core.repo.QuestRepository
+import pl.hejtownik.android.useractions.BlockedUsersStore
+import java.time.ZoneId
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 fun questAutomationModules(): List<Module> = listOf(
     module {
@@ -37,7 +40,14 @@ fun questAutomationModules(): List<Module> = listOf(
 
         single<QuestAutomationApi> {
             val sessions = get<SessionManager>()
-            HejtoQuestAutomationApi(get<PostRepository>(), get<QuestRepository>(), ownName = { (sessions.state.value as? SessionState.LoggedIn)?.username })
+            val blocked = get<BlockedUsersStore>()
+            HejtoQuestAutomationApi(
+                get<PostRepository>(),
+                get<QuestRepository>(),
+                ownName = { (sessions.state.value as? SessionState.LoggedIn)?.username },
+                blocked = blocked::isBlocked,
+                blocksLoaded = { blocked.fullyLoaded.value },
+            )
         }
         single<StateFlow<Boolean>>(named(ELITE_UNLOCKED)) {
             get<LocalSettingsStore>().settings.map { it.elite.unlocked }.stateIn(get<CoroutineScope>(named(APPLICATION_SCOPE)), SharingStarted.Eagerly, get<LocalSettingsStore>().settings.value.elite.unlocked)
@@ -54,6 +64,7 @@ fun questAutomationModules(): List<Module> = listOf(
                 route = get(),
                 clock = Clock.System,
                 random = Random.Default,
+                utcOffset = { at -> ZoneId.systemDefault().rules.getOffset(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds())).totalSeconds.seconds },
             )
         }
         single { QuestAutomationRunner(get(), Clock.System) }
@@ -85,7 +96,7 @@ fun questAutomationModules(): List<Module> = listOf(
     },
 )
 
-private const val ELITE_UNLOCKED = "questAutomationEliteUnlocked"
+internal const val ELITE_UNLOCKED = "questAutomationEliteUnlocked"
 
 fun startQuestAutomation(koin: Koin) {
     koin.get<QuestAutomationController>().start()

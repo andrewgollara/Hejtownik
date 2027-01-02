@@ -105,4 +105,32 @@ class HejtoApiRateLimitTest {
         assertEquals(listOf("Bearer T1", "Bearer T1"), h.requests.map { it.headers[HttpHeaders.Authorization] })
         assertEquals(1, tokens.accessTokenCalls, "the token is read once per call, not per attempt")
     }
+
+    @Test
+    fun aCallThatAsksForNoRetriesGetsTheRateLimitAtOnceWithoutWaiting() = runTest {
+        var calls = 0
+        val h = apiOver { _ ->
+            calls++
+            respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "2"))
+        }
+        val start = currentTime
+        val result = h.api.get("/posts", deserializer = JsonObject.serializer(), rateLimitRetries = 0)
+        assertEquals(ApiResult.Err(ApiError.RateLimited(2.seconds)), result)
+        assertEquals(1, calls)
+        assertEquals(0L, currentTime - start)
+    }
+
+    @Test
+    fun aCallCanLowerTheRetriesButNeverRaiseThemAboveTheClients() = runTest {
+        var calls = 0
+        val h = apiOver { _ ->
+            calls++
+            respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "1"))
+        }
+        h.api.get("/posts", deserializer = JsonObject.serializer(), rateLimitRetries = 1)
+        assertEquals(2, calls)
+        calls = 0
+        h.api.get("/posts", deserializer = JsonObject.serializer(), rateLimitRetries = 9)
+        assertEquals(3, calls)
+    }
 }

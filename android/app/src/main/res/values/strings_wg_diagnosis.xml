@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_wg_diag_timeout">WireGuard: tunel jest włączony, ale serwer nie odpowiedział w ciągu %1$d s. Sprawdź: adres i port w polu Endpoint; czy PublicKey w sekcji [Peer] to klucz publiczny serwera, a nie Twój; czy serwer ma Twój klucz publiczny jako peera; czy port UDP serwera jest otwarty.</string>
+    <string name="route_wg_diag_nothing_sent">WireGuard: z telefonu nic nie wyszło do serwera. Sprawdź, czy telefon ma dostęp do internetu (Wi-Fi albo dane) i czy sieć nie blokuje ruchu UDP, oraz pola Address i DNS.</string>
+    <string name="route_wg_diag_server_not_found">WireGuard: nie udało się zamienić nazwy serwera z pola Endpoint na adres. Sprawdź pisownię nazwy i czy telefon ma dostęp do internetu. Nazwa jest sprawdzana poza tunelem.</string>
+    <string name="route_wg_diag_vpn_not_started">WireGuard: system nie uruchomił usługi VPN. Android pozwala na jedno VPN naraz: wyłącz inne VPN albo opcję „Zawsze włączone VPN” w ustawieniach systemu i spróbuj ponownie.</string>
+    <string name="route_wg_diag_tunnel_refused">WireGuard: system albo moduł tunelu odrzucił jego ustawienia. Najczęściej chodzi o pola Address lub MTU. Sprawdź je, zaimportuj konfigurację ponownie i spróbuj jeszcze raz.</string>
+    <string name="route_wg_diag_invalid_field">WireGuard: zapisana konfiguracja jest nieprawidłowa w polu %1$s. Zaimportuj ją ponownie.</string>
+    <string name="route_wg_diag_missing_field">WireGuard: w zapisanej konfiguracji brakuje pola %1$s. Zaimportuj ją ponownie.</string>
+    <string name="route_wg_diag_check_nothing_sent">Z telefonu nic nie wyszło do serwera: sprawdź internet oraz pola Address i DNS.</string>
+    <string name="route_wg_diag_check_silent">Dane zostały wysłane, ale serwer nie odpowiada: sprawdź Endpoint (adres i port), PublicKey serwera i czy serwer zna Twój klucz publiczny.</string>
+</resources>

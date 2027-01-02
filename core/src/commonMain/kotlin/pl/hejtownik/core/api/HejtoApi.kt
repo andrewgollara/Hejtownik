@@ -35,6 +35,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import pl.hejtownik.core.CoreLogger
+import pl.hejtownik.core.auth.LoginError
 import pl.hejtownik.core.model.PrivateContentSerializer
 import pl.hejtownik.core.model.sanitizedDecodingError
 import kotlin.time.Clock
@@ -94,7 +95,8 @@ class HejtoApi(
         authMode: AuthMode = AuthMode.IfAvailable,
         refreshOn401: Boolean = true,
         detectChallenge: Boolean = false,
-    ): ApiResult<T> = call(HttpMethod.Get, path, query, null, authMode, deserializer, refreshOn401, detectChallenge)
+        rateLimitRetries: Int? = null,
+    ): ApiResult<T> = call(HttpMethod.Get, path, query, null, authMode, deserializer, refreshOn401, detectChallenge, rateLimitRetries)
 
     suspend fun <T> getPage(
         path: String,
@@ -102,7 +104,9 @@ class HejtoApi(
         itemDeserializer: KSerializer<T>,
         authMode: AuthMode = AuthMode.IfAvailable,
         refreshOn401: Boolean = true,
-    ): ApiResult<Page<T>> = get(path, query, Page.serializer(itemDeserializer), authMode, refreshOn401)
+        detectChallenge: Boolean = false,
+        rateLimitRetries: Int? = null,
+    ): ApiResult<Page<T>> = get(path, query, Page.serializer(itemDeserializer), authMode, refreshOn401, detectChallenge, rateLimitRetries)
 
     suspend fun <T> call(
         method: HttpMethod,
@@ -113,7 +117,8 @@ class HejtoApi(
         deserializer: DeserializationStrategy<T>,
         refreshOn401: Boolean = true,
         detectChallenge: Boolean = false,
-    ): ApiResult<T> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = true, refreshOn401 = refreshOn401, detectChallenge = detectChallenge)) {
+        rateLimitRetries: Int? = null,
+    ): ApiResult<T> = when (val exchange = execute(method, path, query, jsonBody, authMode, readSuccessBody = true, refreshOn401 = refreshOn401, detectChallenge = detectChallenge, retryCap = rateLimitRetries)) {
         is ApiResult.Err -> exchange
         is ApiResult.Ok -> decode(path, exchange.value, deserializer)
     }
@@ -168,6 +173,9 @@ class HejtoApi(
     private fun <T> decode(path: String, reply: Reply, deserializer: DeserializationStrategy<T>): ApiResult<T> {
         val shownPath = redactedPath(path)
         if (reply.bodyTooLarge) return ApiResult.Err(ApiError.Decoding(shownPath, "response body too large (over $MAX_BODY_BYTES bytes)"))
+        if (nestsTooDeep(reply.body.orEmpty())) {
+            return ApiResult.Err(ApiError.Decoding(shownPath, "response nested deeper than $MAX_JSON_DEPTH levels"))
+        }
         return try {
             ApiResult.Ok(json.decodeFromString(deserializer, reply.body.orEmpty()))
         } catch (e: SerializationException) {
@@ -196,7 +204,9 @@ class HejtoApi(
         refreshOn401: Boolean = true,
         detectChallenge: Boolean = false,
         explainRefusals: Boolean = false,
+        retryCap: Int? = null,
     ): ApiResult<Reply> {
+        val retriesAllowed = minOf(maxRateLimitRetries, retryCap?.coerceAtLeast(0) ?: maxRateLimitRetries)
         val target = requestUrl(path, query)
         if (target == null) {
             logger.log("api: ${method.value} request rejected (unsafe path)")
@@ -250,14 +260,14 @@ class HejtoApi(
                     token = null
                     continue
                 }
-                return ApiResult.Err(if (outcome is RefreshOutcome.Failed) ApiError.LoginFailed(outcome.error) else ApiError.Unauthorized)
+                return ApiResult.Err(if (outcome is RefreshOutcome.Failed) outcome.error.toApiError() else ApiError.Unauthorized)
             }
 
             val retryAfter = RetryAfter.parse(reply.headers[HttpHeaders.RetryAfter], clock.now())
             if (status == HttpStatusCode.TooManyRequests) {
                 val wait = retryAfter ?: (rateLimitBaseDelay * (1 shl rateLimitRetries))
 
-                if (explainRefusals || rateLimitRetries >= maxRateLimitRetries || wait > maxRateLimitWait) {
+                if (explainRefusals || rateLimitRetries >= retriesAllowed || wait > maxRateLimitWait) {
                     logger.log("api: ${method.value} $logPath 429; not retrying (retries=$rateLimitRetries, wait=$wait)")
                     return ApiResult.Err(ApiError.RateLimited(retryAfter), explanationOf(status, reply.body?.let { ErrorBodyParser.parse(it, json) }, explainRefusals))
                 }
@@ -279,6 +289,13 @@ class HejtoApi(
         }
     }
 
+    private fun LoginError.toApiError(): ApiError = when (this) {
+        is LoginError.Network -> ApiError.Network(cause)
+        is LoginError.RateLimited -> ApiError.RateLimited(retryAfter)
+        LoginError.BotProtection -> ApiError.Challenge
+        LoginError.InvalidCredentials, is LoginError.FlowChanged -> ApiError.LoginFailed(this)
+    }
+
     private fun explanationOf(status: HttpStatusCode, body: ErrorBody?, explainRefusals: Boolean): String? =
         if (status == HttpStatusCode.Forbidden || (explainRefusals && status in EXPLAINED_STATUSES) || status.value in 500..599) (body?.detail ?: body?.title) else null
 
@@ -289,6 +306,24 @@ class HejtoApi(
 
         if (status.value in 500..599) return BOT_CHECK_MARKERS.any { body.contains(it, ignoreCase = true) }
         return true
+    }
+
+    private fun nestsTooDeep(body: String): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in body) {
+            if (inString) {
+                if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') inString = false
+                continue
+            }
+            when (c) {
+                '"' -> inString = true
+                '[', '{' -> if (++depth > MAX_JSON_DEPTH) return true
+                ']', '}' -> if (depth > 0) depth--
+            }
+        }
+        return false
     }
 
     private fun usableToken(token: String?, method: HttpMethod, logPath: String): String? {
@@ -384,6 +419,8 @@ class HejtoApi(
         const val HTTPS_PORT = 443
         const val MAX_BODY_BYTES = 1_048_576
         const val MAX_DETAIL = 200
+
+        const val MAX_JSON_DEPTH = 128
 
         val EXPLAINED_STATUSES = setOf(HttpStatusCode.Conflict, HttpStatusCode.TooManyRequests)
         const val MAX_HEADER_CHARS = 2_048

@@ -2,6 +2,7 @@ package pl.hejtownik.core.di
 
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import pl.hejtownik.core.repo.AccountImagesRepository
 import pl.hejtownik.core.repo.AccountSettingsRepository
 import pl.hejtownik.core.repo.ChristmasGiftRepository
 import pl.hejtownik.core.repo.HejtoChristmasGiftRepository
@@ -9,6 +10,7 @@ import pl.hejtownik.core.repo.CommunityRepository
 import pl.hejtownik.core.repo.ConversationRepository
 import pl.hejtownik.core.repo.HejtoCommunityRepository
 import pl.hejtownik.core.repo.HejtoConversationRepository
+import pl.hejtownik.core.repo.HejtoAccountImagesRepository
 import pl.hejtownik.core.repo.HejtoAccountSettingsRepository
 import pl.hejtownik.core.repo.HejtoNotificationRepository
 import pl.hejtownik.core.repo.HejtoPostRepository
@@ -36,6 +38,7 @@ fun contentModule(): Module = module {
     single<CommunityRepository> { HejtoCommunityRepository(get()) }
     single<NotificationRepository> { HejtoNotificationRepository(get()) }
     single<AccountSettingsRepository> { HejtoAccountSettingsRepository(get()) }
+    single<AccountImagesRepository> { HejtoAccountImagesRepository(get()) }
     single<ReportRepository> { HejtoReportRepository(get()) }
     single<ConversationRepository> { HejtoConversationRepository(get()) }
     single<ChristmasGiftRepository> { HejtoChristmasGiftRepository(get()) }

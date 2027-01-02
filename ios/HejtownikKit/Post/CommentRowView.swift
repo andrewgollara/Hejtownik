@@ -11,6 +11,7 @@ struct CommentRowView: View {
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onLink: (HejtoLink) -> Void
+    var onOpenAuthor: () -> Void = {}
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -22,14 +23,22 @@ struct CommentRowView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    AvatarView(
-                        urlString: PostCardMapper.httpsURL(ImageVariants.best(in: row.node.author.avatarURLs, minWidth: 96)),
-                        name: row.node.author.username,
-                        size: 28
-                    )
-                    Text(row.node.author.username)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                    Button(action: onOpenAuthor) {
+                        HStack(spacing: 8) {
+                            AvatarView(
+                                urlString: PostCardMapper.httpsURL(ImageVariants.best(in: row.node.author.avatarURLs, minWidth: 96)),
+                                name: row.node.author.username,
+                                size: 28
+                            )
+                            Text(row.node.author.username)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Profil: \(row.node.author.username)")
                     Text(timeLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary)

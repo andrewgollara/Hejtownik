@@ -1,18 +1,33 @@
+import PhotosUI
 import SwiftUI
 
 public struct PostDetailView: View {
     @State private var model: PostDetailModel
     private let onOpenPost: (String) -> Void
     private let onRequireLogin: () -> Void
+    private let onOpenProfile: (String) -> Void
+    private let onOpenTag: (String) -> Void
+    private let onOpenCommunity: (String) -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingDelete = false
     @State private var commentToDelete: CommentNode?
+    @State private var pickedItems: [PhotosPickerItem] = []
 
-    public init(model: PostDetailModel, onOpenPost: @escaping (String) -> Void, onRequireLogin: @escaping () -> Void) {
+    public init(
+        model: PostDetailModel,
+        onOpenPost: @escaping (String) -> Void,
+        onRequireLogin: @escaping () -> Void,
+        onOpenProfile: @escaping (String) -> Void = { _ in },
+        onOpenTag: @escaping (String) -> Void = { _ in },
+        onOpenCommunity: @escaping (String) -> Void = { _ in }
+    ) {
         _model = State(initialValue: model)
         self.onOpenPost = onOpenPost
         self.onRequireLogin = onRequireLogin
+        self.onOpenProfile = onOpenProfile
+        self.onOpenTag = onOpenTag
+        self.onOpenCommunity = onOpenCommunity
     }
 
     public var body: some View {
@@ -36,6 +51,11 @@ public struct PostDetailView: View {
             }
             .onChange(of: model.postDeleted) { _, deleted in
                 if deleted { dismiss() }
+            }
+            .onChange(of: pickedItems) { _, items in
+                guard !items.isEmpty else { return }
+                pickedItems = []
+                Task { await PhotoImport.load(items) { model.addCommentImage($0) } }
             }
             .task { model.start() }
     }
@@ -61,13 +81,24 @@ public struct PostDetailView: View {
     private func page(for post: PostSummary) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                PostHeader(post: post, timeLabel: model.timeLabel ?? "") { wantsLiked in
-                    model.toggleLike(wantsLiked: wantsLiked, onRequireLogin: onRequireLogin)
-                }
+                PostHeader(
+                    post: post,
+                    timeLabel: model.timeLabel ?? "",
+                    onToggleLike: { wantsLiked in
+                        model.toggleLike(wantsLiked: wantsLiked, onRequireLogin: onRequireLogin)
+                    },
+                    onOpenAuthor: { onOpenProfile(post.author.username) },
+                    onOpenCommunity: { slug in onOpenCommunity(slug) }
+                )
                 if let reason = model.maskReason {
                     MaskedCardBody(reason: reason, onReveal: { model.reveal() })
                 } else {
-                    PostBody(post: post, onLink: handle)
+                    PostBody(
+                        post: post,
+                        onLink: handle,
+                        onTag: onOpenTag,
+                        onVote: { option in model.votePoll(option: option, onRequireLogin: onRequireLogin) }
+                    )
                 }
                 Text(model.commentsLabel)
                     .font(.headline)
@@ -84,7 +115,8 @@ public struct PostDetailView: View {
                         onReply: { startReply(to: row.node) },
                         onEdit: { model.startEdit(of: row.node) },
                         onDelete: { commentToDelete = row.node },
-                        onLink: handle
+                        onLink: handle,
+                        onOpenAuthor: { onOpenProfile(row.node.author.username) }
                     )
                     .onAppear {
                         if row.id == model.commentRows.last?.id { model.loadMoreComments() }
@@ -162,7 +194,21 @@ public struct PostDetailView: View {
                     }
                 }
                 if model.isLoggedIn {
+                    if !model.commentImages.isEmpty {
+                        PickedImagesStrip(images: model.commentImages, onRemove: { model.removeCommentImage(at: $0) })
+                    }
                     HStack(alignment: .bottom, spacing: 8) {
+                        if model.canAttachImage {
+                            PhotosPicker(
+                                selection: $pickedItems,
+                                maxSelectionCount: max(1, PostDetailModel.maxCommentImages - model.commentImages.count),
+                                matching: .images
+                            ) {
+                                Image(systemName: "photo")
+                                    .frame(width: HejtoTheme.minTapTarget, height: HejtoTheme.minTapTarget)
+                            }
+                            .accessibilityLabel("Dodaj zdjęcie")
+                        }
                         TextField("Napisz komentarz", text: Bindable(model).draft, axis: .vertical)
                             .lineLimit(1...5)
                             .padding(.horizontal, 12)
@@ -210,6 +256,10 @@ public struct PostDetailView: View {
         switch LinkRouter.action(for: link) {
         case .openPost(let slug):
             onOpenPost(slug)
+        case .openProfile(let username):
+            onOpenProfile(username)
+        case .openTag(let name):
+            onOpenTag(name)
         case .openExternal(let url):
             openURL(url)
         case .ignore:
@@ -222,19 +272,40 @@ struct PostHeader: View {
     let post: PostSummary
     let timeLabel: String
     let onToggleLike: (Bool) -> Void
+    let onOpenAuthor: () -> Void
+    let onOpenCommunity: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                AvatarView(
-                    urlString: PostCardMapper.httpsURL(ImageVariants.best(in: post.author.avatarURLs, minWidth: 128)),
-                    name: post.author.username,
-                    size: 40
-                )
+                Button(action: onOpenAuthor) {
+                    AvatarView(
+                        urlString: PostCardMapper.httpsURL(ImageVariants.best(in: post.author.avatarURLs, minWidth: 128)),
+                        name: post.author.username,
+                        size: 40
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Profil: \(post.author.username)")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(post.author.username)
-                        .font(.subheadline.weight(.semibold))
-                    Text([post.communityName, timeLabel].compactMap { $0 }.joined(separator: " · "))
+                    Button(action: onOpenAuthor) {
+                        Text(post.author.username)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Profil: \(post.author.username)")
+                    if let name = post.communityName, let slug = post.communitySlug {
+                        Button(name) { onOpenCommunity(slug) }
+                            .font(.caption.weight(.semibold))
+                            .accessibilityLabel("Społeczność: \(name)")
+                    } else if let name = post.communityName {
+                        Text(name)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(timeLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -261,6 +332,8 @@ struct PostHeader: View {
 struct PostBody: View {
     let post: PostSummary
     let onLink: (HejtoLink) -> Void
+    let onTag: (String) -> Void
+    let onVote: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -297,16 +370,14 @@ struct PostBody: View {
             if post.kind == .offer, let price = PostCardMapper.price(of: post) {
                 PriceRow(price: price)
             }
+            if let poll = post.poll {
+                PollView(poll: poll, onVote: onVote)
+            }
             if !post.tags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(post.tags, id: \.self) { tag in
-                            Text("#\(tag)")
-                                .font(.footnote.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(HejtoTheme.brand.opacity(0.12), in: Capsule())
-                                .foregroundStyle(HejtoTheme.brand)
+                            TagChip(tag: tag) { onTag(tag) }
                         }
                     }
                 }

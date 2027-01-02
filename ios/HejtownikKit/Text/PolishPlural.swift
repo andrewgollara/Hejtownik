@@ -30,6 +30,18 @@ public enum PolishPlural {
         "\(count) \(pick(count, one: "polubienie", few: "polubienia", many: "polubień"))"
     }
 
+    public static func members(_ count: Int) -> String {
+        "\(count) \(pick(count, one: "członek", few: "członków", many: "członków"))"
+    }
+
+    public static func posts(_ count: Int) -> String {
+        "\(count) \(pick(count, one: "wpis", few: "wpisy", many: "wpisów"))"
+    }
+
+    public static func votes(_ count: Int) -> String {
+        "\(count) \(pick(count, one: "głos", few: "głosy", many: "głosów"))"
+    }
+
     public static func replies(_ count: Int) -> String {
         "\(count) \(pick(count, one: "odpowiedź", few: "odpowiedzi", many: "odpowiedzi"))"
     }

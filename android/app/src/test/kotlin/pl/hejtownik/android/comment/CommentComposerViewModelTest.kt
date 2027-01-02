@@ -76,6 +76,8 @@ class CommentComposerViewModelTest {
 
     private val CommentComposerViewModel.current get() = state.value
 
+
+
     @Test
     fun aMemberStartsWithAnEmptyBarThatCannotSendYet() = runTest(dispatcher) {
         val viewModel = fixture(loggedInSession(dispatcher)).viewModel
@@ -144,6 +146,8 @@ class CommentComposerViewModelTest {
         assertEquals(ComposerMode.Writing, viewModel.current.mode)
     }
 
+
+
     @Test
     fun theDraftSurvivesRotationProcessDeathAndTheLoginRoundTrip() = runTest(dispatcher) {
         val handle = SavedStateHandle()
@@ -151,6 +155,7 @@ class CommentComposerViewModelTest {
         first.onDraftChange("Coś ważnego do dodania")
         first.reply("c7", "kasia", requireLogin)
         advanceUntilIdle()
+
 
         val reborn = fixture(loggedInSession(dispatcher), handle).viewModel
         advanceUntilIdle()
@@ -184,6 +189,8 @@ class CommentComposerViewModelTest {
         assertEquals(CommentComposerViewModel.MAX_SAVED_DRAFT, saved.length, "a saved state is a Binder transaction: it has a size limit")
     }
 
+
+
     @Test
     fun blankTextCannotBeSent() = runTest(dispatcher) {
         val viewModel = fixture(loggedInSession(dispatcher)).viewModel
@@ -209,6 +216,8 @@ class CommentComposerViewModelTest {
         advanceUntilIdle()
         assertEquals(emptyList(), repo.commentCalls)
     }
+
+
 
     @Test
     fun aTrimmedCommentIsSentToThePostAndClearsTheBarOnSuccess() = runTest(dispatcher) {
@@ -269,6 +278,7 @@ class CommentComposerViewModelTest {
     @Test
     fun aLostConnectionKeepsTheDraftButNeverOffersToSendAgain() = runTest(dispatcher) {
 
+
         repo.results["createComment"] = ApiResult.Err(ApiError.Network(IOException("timeout")))
         val fixture = fixture(loggedInSession(dispatcher))
         fixture.viewModel.onDraftChange("może już jest")
@@ -316,6 +326,8 @@ class CommentComposerViewModelTest {
         assertEquals("tekst", fixture.viewModel.current.draft)
         assertTrue(fixture.harness.messages.current.value != null)
     }
+
+
 
     @Test
     fun aReplyIsSentWithTheUuidOfTheCommentItAnswersAndTheTargetIsClearedAfterwards() = runTest(dispatcher) {
@@ -484,6 +496,8 @@ class CommentComposerViewModelTest {
         assertEquals("Odpowiedź", viewModel.current.draft)
     }
 
+
+
     @Test
     fun editingPutsTheCommentInTheBarAndSavesItWithItsParentAndPicturesOnce() = runTest(dispatcher) {
         val f = fixture(loggedInSession(dispatcher))
@@ -498,7 +512,7 @@ class CommentComposerViewModelTest {
         viewModel.send(requireLogin)
         viewModel.send(requireLogin)
         advanceUntilIdle()
-        assertEquals(listOf(FakeWriteRepository.EditCall("ala-ma-kota", "c9", "poprawiony tekst", "c1", emptyList(), replaceImages = false)), repo.editCalls, "one request")
+        assertEquals(listOf(FakeWriteRepository.EditCall("ala-ma-kota", "c9", "poprawiony tekst", "c1", listOf("i-1"), replaceImages = true)), repo.editCalls, "one request")
         assertEquals(emptyList(), repo.commentCalls, "an edit is not a new comment")
         assertNull(viewModel.current.editing)
         assertEquals("zaczęty nowy", viewModel.current.draft, "the draft of the new comment comes back")

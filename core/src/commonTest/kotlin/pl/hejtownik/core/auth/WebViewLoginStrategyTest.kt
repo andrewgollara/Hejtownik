@@ -137,6 +137,8 @@ class WebViewLoginStrategyTest {
         assertTrue(runCatching { WebViewLoginStrategy(driver, webLogin, loginPath = "//evil.example/x") }.isFailure)
     }
 
+
+
     private class Scripted(val result: LoginResult) : LoginStrategy {
         var calls = 0
         override suspend fun login(credentials: Credentials): LoginResult = result.also { calls++ }
@@ -157,5 +159,24 @@ class WebViewLoginStrategyTest {
         assertEquals(0, run(LoginResult.Err(LoginError.RateLimited(null))).second)
         assertEquals(0, run(LoginResult.Err(LoginError.Network(RuntimeException()))).second)
         assertEquals(0, run(ok).second)
+    }
+
+
+
+    private val noForm = LoginResult.Err(LoginError.FlowChanged("login form not found in the web view"))
+
+    @Test
+    fun throughARouteTheHeldWebViewsNoFormKeepsTheRefusalAsTheReason() = runTest {
+        val refusal = LoginResult.Err(LoginError.BotProtection)
+        assertEquals(refusal, FallbackLoginStrategy(Scripted(refusal), Scripted(noForm), routed = { true }).login(credentials))
+
+        assertEquals(noForm, FallbackLoginStrategy(Scripted(refusal), Scripted(noForm), routed = { false }).login(credentials))
+
+        assertEquals(ok, FallbackLoginStrategy(Scripted(refusal), Scripted(ok), routed = { true }).login(credentials))
+        val wrong = LoginResult.Err(LoginError.InvalidCredentials)
+        assertEquals(wrong, FallbackLoginStrategy(Scripted(refusal), Scripted(wrong), routed = { true }).login(credentials))
+
+        val changed = LoginResult.Err(LoginError.FlowChanged("x"))
+        assertEquals(noForm, FallbackLoginStrategy(Scripted(changed), Scripted(noForm), routed = { true }).login(credentials))
     }
 }

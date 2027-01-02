@@ -68,7 +68,7 @@ public final class SamplePostsClient: PostsClient {
     public func setFavorite(slug: String, _ on: Bool) async -> Result<Void, AppError> { .success(()) }
     public func setFollow(slug: String, _ on: Bool) async -> Result<Void, AppError> { .success(()) }
     public func setCommentLike(slug: String, uuid: String, _ liked: Bool) async -> Result<Void, AppError> { .success(()) }
-    public func createComment(slug: String, content: String, parent: String?) async -> Result<Void, AppError> { .success(()) }
+    public func createComment(slug: String, content: String, parent: String?, imageUuids: [String]) async -> Result<Void, AppError> { .success(()) }
     public func editComment(slug: String, uuid: String, content: String, parent: String?) async -> Result<Void, AppError> { .success(()) }
     public func deleteComment(slug: String, uuid: String) async -> Result<Void, AppError> { .success(()) }
     public func deletePost(slug: String) async -> Result<Void, AppError> { .success(()) }
@@ -78,6 +78,14 @@ public final class SamplePostsClient: PostsClient {
     public func communities(query: String?, page: Int) async -> Result<[CommunityOption], AppError> {
         .success(page <= 1 ? [CommunityOption(slug: "ogolna", name: "Ogólna"), CommunityOption(slug: "kotlin", name: "Kotlin")] : [])
     }
+
+    public func community(slug: String) async -> Result<CommunityInfo, AppError> {
+        .success(CommunityInfo(slug: slug, name: "Ogólna", description: "Rozmowy o wszystkim.", numMembers: 1_200, numPosts: 340))
+    }
+
+    public func setCommunityMember(slug: String, _ on: Bool) async -> Result<Void, AppError> { .success(()) }
+    public func votePoll(pollUuid: String, option: Int) async -> Result<Void, AppError> { .success(()) }
+    public func uploadImage(_ image: PickedImage, forComment: Bool) async -> Result<String, AppError> { .success("sample-image") }
 
     public func editableText(stored: String) -> String { stored }
     public func storedText(stored: String, edited: String) -> String { edited }

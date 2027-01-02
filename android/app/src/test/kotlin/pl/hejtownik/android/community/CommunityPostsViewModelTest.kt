@@ -14,6 +14,8 @@ import pl.hejtownik.android.feed.TestFeedStrings
 import pl.hejtownik.android.feed.TestNow
 import pl.hejtownik.android.feed.testPost
 import pl.hejtownik.android.interact.InteractionHarness
+import pl.hejtownik.android.mute.MemoryMuteList
+import pl.hejtownik.android.mute.MuteListStore
 import pl.hejtownik.core.repo.FeedSort
 import pl.hejtownik.core.repo.Period
 import java.time.ZoneId
@@ -40,7 +42,7 @@ class CommunityPostsViewModelTest {
         override fun now(): Instant = TestNow
     }
 
-    private suspend fun viewModel(handle: SavedStateHandle = SavedStateHandle()): CommunityPostsViewModel {
+    private suspend fun viewModel(handle: SavedStateHandle = SavedStateHandle(), mute: MuteListStore? = null): CommunityPostsViewModel {
         val session = guestSession(dispatcher)
         val harness = InteractionHarness(dispatcher, posts, session)
         return CommunityPostsViewModel(
@@ -50,6 +52,7 @@ class CommunityPostsViewModelTest {
             interactions = harness.interactions,
             strings = TestFeedStrings,
             savedState = handle,
+            muteList = mute,
             clock = clock,
             zone = { ZoneId.of("Europe/Warsaw") },
         )
@@ -80,5 +83,56 @@ class CommunityPostsViewModelTest {
         assertEquals("hydepark", query.community)
         assertEquals(FeedSort.Hot, viewModel(handle).state.value.sort)
         advanceUntilIdle()
+    }
+
+    private fun CommunityPostsViewModel.mutedSlugs() = state.value.list.items.filter { it.mutedBy != null }.map { it.slug }
+
+    @Test
+    fun aPostThatMatchesTheMuteListIsCollapsedAndCanBeOpenedAndTheChoiceIsSaved() = runTest(dispatcher) {
+        posts.feedPages[1] = listOf(testPost(slug = "a", title = "Pijemy kawa", tags = emptyList()), testPost(slug = "b", title = "Herbata", tags = emptyList()))
+        val handle = SavedStateHandle()
+        val vm = viewModel(handle, MemoryMuteList(listOf("kawa")))
+        advanceUntilIdle()
+        assertEquals(listOf("a"), vm.mutedSlugs())
+        vm.reveal("a")
+        assertEquals(emptyList(), vm.mutedSlugs())
+        val saved: List<String>? = handle["community_posts_unmuted"]
+        assertEquals(listOf("a"), saved)
+        assertEquals(emptyList(), viewModel(handle, MemoryMuteList(listOf("kawa"))).also { advanceUntilIdle() }.mutedSlugs())
+    }
+
+    @Test
+    fun aListWithoutAMuteListIsNeverFiltered() = runTest(dispatcher) {
+        posts.feedPages[1] = listOf(testPost(slug = "a", title = "Pijemy kawa", tags = emptyList()))
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertEquals(emptyList(), vm.mutedSlugs())
+    }
+
+    @Test
+    fun aWholeHiddenPageAsksForThreeMoreAndThenWaitsForTheButton() = runTest(dispatcher) {
+        for (page in 1..20) posts.feedPages[page] = listOf(testPost(slug = "p$page", title = "kawa $page", tags = emptyList()))
+        val vm = viewModel(mute = MemoryMuteList(listOf("kawa")))
+        advanceUntilIdle()
+        assertEquals(4, posts.feedQueries.size)
+        assertEquals(true, vm.state.value.list.mutePaused)
+        vm.continueAfterMute()
+        advanceUntilIdle()
+        assertEquals(8, posts.feedQueries.size)
+    }
+
+    @Test
+    fun aHiddenPostLeavesTheListAndComesBackWithTheUndo() = runTest(dispatcher) {
+        posts.feedPages[1] = listOf(testPost(slug = "a", tags = emptyList()), testPost(slug = "b", tags = emptyList()))
+        val mute = MemoryMuteList()
+        val vm = viewModel(mute = mute)
+        advanceUntilIdle()
+        vm.hidePost("a")
+        assertEquals(listOf("b"), vm.state.value.list.items.map { it.slug })
+        assertEquals(listOf("a"), mute.hidden.value)
+        advanceUntilIdle()
+        mute.unhide("a")
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), vm.state.value.list.items.map { it.slug })
     }
 }

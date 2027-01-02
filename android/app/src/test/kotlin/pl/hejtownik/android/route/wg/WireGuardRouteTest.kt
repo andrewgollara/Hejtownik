@@ -172,6 +172,7 @@ class WireGuardRouteTest {
     @Test
     fun noHandshakeInTimeIsAFailureThatStaysClosedAndNeverOpens() = runTest(dispatcher) {
         withConfig()
+        backend.stats = TunnelStats(lastHandshakeEpochMillis = null, rxBytes = 0, txBytes = 148)
         val route = route()
         val controller = RouteController(RouteMode.WireGuard)
         route.start(controller)
@@ -263,9 +264,9 @@ class WireGuardRouteTest {
         val expected = mapOf(
             TunnelStartException(TunnelFailure.DnsFailure) to RouteFailure.ServerNotFound,
             TunnelStartException(TunnelFailure.InvalidConfig) to RouteFailure.InvalidConfig,
-            TunnelStartException(TunnelFailure.VpnNotStarted) to RouteFailure.StartFailed,
-            TunnelStartException(TunnelFailure.TunnelNotCreated) to RouteFailure.StartFailed,
-            TunnelStartException(TunnelFailure.ActivationFailed) to RouteFailure.StartFailed,
+            TunnelStartException(TunnelFailure.VpnNotStarted) to WgFailure.VpnNotStarted,
+            TunnelStartException(TunnelFailure.TunnelNotCreated) to WgFailure.TunnelRefused,
+            TunnelStartException(TunnelFailure.ActivationFailed) to WgFailure.TunnelRefused,
             TunnelStartException(TunnelFailure.Other) to RouteFailure.StartFailed,
 
             IllegalStateException("PrivateKey = SECRETMARKER vpn.example.test") to RouteFailure.StartFailed,
@@ -281,6 +282,85 @@ class WireGuardRouteTest {
             assertFalse("SECRETMARKER" in state.toString() || "vpn.example" in state.toString())
             route.stop()
         }
+    }
+
+
+
+    @Test
+    fun noHandshakeWhileNothingLeftThePhoneIsItsOwnReasonFromOneThatWasSentButNotAnswered() = runTest(dispatcher) {
+        withConfig()
+
+        backend.stats = TunnelStats(lastHandshakeEpochMillis = null, rxBytes = 0, txBytes = 0)
+        val silent = RouteController(RouteMode.WireGuard)
+        route().start(silent)
+        advanceTimeBy(25.seconds)
+        runCurrent()
+        assertEquals(RouteState.Blocked(RouteBlock.Failed(WgFailure.NothingSent)), silent.state.value)
+
+
+        backend.dropFromOutside()
+        backend.stats = TunnelStats(lastHandshakeEpochMillis = null, rxBytes = 0, txBytes = 444)
+        val sent = RouteController(RouteMode.WireGuard)
+        route().start(sent)
+        advanceTimeBy(25.seconds)
+        runCurrent()
+        assertEquals(RouteState.Blocked(RouteBlock.Failed(RouteFailure.HandshakeTimeout)), sent.state.value)
+    }
+
+    @Test
+    fun countersThatCannotBeReadAtTheTimeoutAreTheServersSideNotNothingSent() = runTest(dispatcher) {
+        withConfig()
+
+        for (unreadable in listOf<() -> Unit>({ backend.statsUnreadable = true }, { backend.statsUnreadable = false; backend.statsFailure = IllegalStateException("gone") })) {
+            backend.dropFromOutside()
+            unreadable()
+            val controller = RouteController(RouteMode.WireGuard)
+            route().start(controller)
+            advanceTimeBy(25.seconds)
+            runCurrent()
+            assertEquals(RouteState.Blocked(RouteBlock.Failed(RouteFailure.HandshakeTimeout)), controller.state.value)
+        }
+    }
+
+    @Test
+    fun theTimeoutIsTwentySecondsAndTheLineSaysSo() {
+        assertEquals(20, WgFailure.HANDSHAKE_SECONDS)
+    }
+
+    @Test
+    fun aStoredConfigurationThatBreaksARuleNamesTheFieldAndNeverTheValue() = runTest(dispatcher) {
+
+        secrets.values[WgConfigStore.KEY] = WgFixtures.text.replace("vpn.example.test:51820", "SECRETMARKER.example.test")
+        val route = route()
+        advanceUntilIdle()
+        assertEquals(WgSetup.Invalid, route.setup.value)
+        val controller = RouteController(RouteMode.WireGuard)
+        route.start(controller)
+        val state = controller.state.value
+        assertEquals(RouteState.Blocked(RouteBlock.Failed(checkNotNull(WgFailure.invalidField(WgRejectKind.BadEndpoint)))), state)
+        assertEquals(WgRejectKind.BadEndpoint, WgFailure.fieldOf(RouteBlock.Failed(WgFailure.invalidField(WgRejectKind.BadEndpoint)!!)))
+        assertFalse("SECRETMARKER" in state.toString(), state.toString())
+        assertEquals(emptyList(), backend.calls, "a configuration that is not valid never reaches the tunnel")
+    }
+
+    @Test
+    fun aMissingKeyIsNamedAsMissingAndARuleWithoutAFieldStaysTheGenericInvalidReason() = runTest(dispatcher) {
+        secrets.values[WgConfigStore.KEY] = WgFixtures.text.lines().filterNot { it.startsWith("PublicKey") }.joinToString("\n")
+        val missing = RouteController(RouteMode.WireGuard)
+        route().start(missing)
+        assertEquals(RouteState.Blocked(RouteBlock.Failed(checkNotNull(WgFailure.invalidField(WgRejectKind.MissingPublicKey)))), missing.state.value)
+
+        secrets.values[WgConfigStore.KEY] = WgFixtures.text + "\n[Peer]\nPublicKey = ${WgFixtures.publicKey}\n"
+        val many = RouteController(RouteMode.WireGuard)
+        route().start(many)
+        assertEquals(RouteState.Blocked(RouteBlock.Failed(RouteFailure.InvalidConfig)), many.state.value)
+    }
+
+    @Test
+    fun theFailureCodesOfTheValidatorAreUniqueAndHaveNoValueInThem() {
+        val codes = WgRejectKind.entries.mapNotNull { WgFailure.invalidField(it) }
+        assertEquals(codes.size, codes.toSet().size)
+        for (code in codes) assertTrue(code.all { it.isLetterOrDigit() || it == '_' }, code)
     }
 
 

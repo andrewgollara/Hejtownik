@@ -13,7 +13,8 @@ extension NotificationItem {
             createdAt: Date(epochMillis: item.createdAtMillis),
             isRead: item.isRead,
             resourceName: item.resourceName,
-            resourceAction: item.resourceAction
+            resourceAction: item.resourceAction,
+            postSlug: item.postSlug
         )
     }
 }
@@ -97,6 +98,18 @@ final class CoreSocialClient: SocialClient {
     func searchUsers(query: String, page: Int) async -> Result<[ProfileInfo], AppError> {
         do {
             let result = try await HejtownikIos.shared.searchUsers(query: query, page: Int32(page), pageSize: CoreSocialClient.pageSize)
+            if result.error == nil {
+                return .success(result.items.map { ProfileInfo(bridge: $0) })
+            }
+            return .failure(AppError(bridge: result.error))
+        } catch {
+            return .failure(.network)
+        }
+    }
+
+    func users(query: String?, sortByName: Bool, page: Int) async -> Result<[ProfileInfo], AppError> {
+        do {
+            let result = try await HejtownikIos.shared.users(query: query, sortByName: sortByName, page: Int32(page), pageSize: CoreSocialClient.pageSize)
             if result.error == nil {
                 return .success(result.items.map { ProfileInfo(bridge: $0) })
             }

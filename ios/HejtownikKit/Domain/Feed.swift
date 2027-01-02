@@ -45,13 +45,15 @@ public struct FeedRequest: Equatable, Sendable {
     public var sorting: FeedSorting
     public var period: FeedPeriod
     public var tags: [String]
+    public var community: String?
     public var page: Int
     public var pageSize: Int
 
-    public init(sorting: FeedSorting = .newest, period: FeedPeriod = .all, tags: [String] = [], page: Int = 1, pageSize: Int = 20) {
+    public init(sorting: FeedSorting = .newest, period: FeedPeriod = .all, tags: [String] = [], community: String? = nil, page: Int = 1, pageSize: Int = 20) {
         self.sorting = sorting
         self.period = period
         self.tags = tags
+        self.community = community
         self.page = page
         self.pageSize = pageSize
     }

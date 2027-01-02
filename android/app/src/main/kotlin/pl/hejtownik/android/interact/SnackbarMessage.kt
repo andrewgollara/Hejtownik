@@ -41,8 +41,32 @@ sealed interface SnackbarText {
         override val key: String get() = "notifications-marked-read"
     }
 
+    data class PostHidden(val slug: String) : SnackbarText {
+        override val key: String get() = "post-hidden:$slug"
+    }
+
     data class ConversationArchived(val uuid: String) : SnackbarText {
         override val key: String get() = "conversation-archived:$uuid"
+    }
+
+    data class DraftDeleted(val id: String) : SnackbarText {
+        override val key: String get() = "draft-deleted:$id"
+    }
+
+    data class DraftSaved(val withPictures: Boolean) : SnackbarText {
+        override val key: String get() = "draft-saved:$withPictures"
+    }
+
+    data object ModeratorRoleLost : SnackbarText {
+        override val key: String get() = "moderator-role-lost"
+    }
+
+    data class WatchChangeFailed(val notKept: Boolean) : SnackbarText {
+        override val key: String get() = "watch-change-failed:$notKept"
+    }
+
+    data object ActionNoLongerAvailable : SnackbarText {
+        override val key: String get() = "moderator-action-gone"
     }
 
     data object EliteLockRefused : SnackbarText {

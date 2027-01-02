@@ -3,15 +3,14 @@ package pl.hejtownik.core.bridge
 import pl.hejtownik.core.model.Comment
 import pl.hejtownik.core.model.Post
 
+
 enum class BridgeSessionKind { Unknown, LoggedOut, LoggedIn }
 
 enum class BridgeLoginFailure { InvalidCredentials, FlowChanged, BotProtection, RateLimited, Network }
 
 class BridgeSession(
     val kind: BridgeSessionKind,
-
     val username: String?,
-
     val logoutReason: BridgeLoginFailure?,
 )
 
@@ -49,6 +48,7 @@ class BridgeNotification(
     val isRead: Boolean,
     val resourceName: String?,
     val resourceAction: String?,
+    val postSlug: String?,
 )
 
 class BridgeNotificationsResult(val items: List<BridgeNotification>, val page: Int, val hasNext: Boolean, val error: BridgeError?)
@@ -78,3 +78,28 @@ class BridgeUsersResult(val items: List<BridgeProfile>, val hasNext: Boolean, va
 class BridgeTag(val name: String, val numPosts: Int, val numFollows: Int, val isFollowed: Boolean, val isBlocked: Boolean)
 
 class BridgeTagsResult(val items: List<BridgeTag>, val hasNext: Boolean, val error: BridgeError?)
+
+class BridgePollOption(val title: String, val num: Int, val numVotes: Int)
+
+class BridgePoll(
+    val uuid: String,
+    val title: String,
+    val options: List<BridgePollOption>,
+    val totalVotes: Int,
+    val userVote: Int,
+    val isClosed: Boolean,
+)
+
+class BridgeCommunityInfo(
+    val slug: String,
+    val name: String,
+    val about: String?,
+    val numMembers: Int,
+    val numPosts: Int,
+    val isMember: Boolean,
+    val avatarUrls: Map<String, String>,
+)
+
+class BridgeCommunityResult(val community: BridgeCommunityInfo?, val error: BridgeError?)
+
+class BridgeUploadResult(val uuid: String?, val error: BridgeError?)

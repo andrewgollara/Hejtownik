@@ -34,7 +34,6 @@ sealed interface NewPost {
 }
 
 data class NewPoll(val title: String, val options: List<String>) {
-
     val question: String get() = cleanText(title)
 
     val answers: List<String> get() = options.map(::cleanText)
@@ -55,7 +54,6 @@ data class NewPoll(val title: String, val options: List<String>) {
     }
 
     companion object {
-
         fun cleanText(raw: String): String {
             val sb = StringBuilder(raw.length)
             for (c in MarkupSanitizer.normalise(raw)) {
@@ -137,10 +135,13 @@ internal fun imagesJson(uuids: List<String>): JsonArray = buildJsonArray {
 }
 
 enum class UploadTarget(internal val wire: String) {
-
     Post("post"),
 
     Comment("post_comment"),
 
     Attachment("attachment"),
+
+    UserAvatar("user_avatar"),
+    UserBackground("user_background"),
+    UserUserbar("user_userbar"),
 }

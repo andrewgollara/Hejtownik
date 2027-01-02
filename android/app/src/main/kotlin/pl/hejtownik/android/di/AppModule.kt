@@ -3,6 +3,8 @@ package pl.hejtownik.android.di
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -39,6 +41,7 @@ import pl.hejtownik.android.route.RouteSettingsViewModel
 import pl.hejtownik.android.route.RouteWebViewGuard
 import pl.hejtownik.android.route.WebViewGate
 import pl.hejtownik.android.route.platformWebViewProxy
+import pl.hejtownik.android.route.view
 import pl.hejtownik.android.route.RouteModeStore
 import pl.hejtownik.android.route.RouteSwitcher
 import pl.hejtownik.android.route.TorHeldNotice
@@ -57,8 +60,11 @@ import pl.hejtownik.android.route.proxy.ProxyRoute
 import pl.hejtownik.android.route.wg.WgConfigStore
 import pl.hejtownik.android.route.wg.WireGuardRoute
 import pl.hejtownik.android.route.wg.platformTunnelBackend
+import pl.hejtownik.core.livewatch.source.liveReads
 import pl.hejtownik.core.route.RouteController
+import pl.hejtownik.core.route.RouteMode
 import pl.hejtownik.core.route.RoutePolicy
+import pl.hejtownik.core.route.RouteProbe
 import pl.hejtownik.android.mediasave.KtorMediaFetcher
 import pl.hejtownik.android.mediasave.MediaSaveViewModel
 import pl.hejtownik.android.mediasave.MediaSaver
@@ -104,6 +110,17 @@ import pl.hejtownik.android.quests.reminder.QuestReminderRunner
 import pl.hejtownik.android.quests.reminder.QuestReminderScheduler
 import pl.hejtownik.android.quests.reminder.QuestReminderStore
 import pl.hejtownik.android.quests.reminder.WorkManagerQuestReminderScheduler
+import pl.hejtownik.android.quests.widget.AppWidgetQuestWidgets
+import pl.hejtownik.android.quests.widget.DataStoreQuestWidgetStore
+import pl.hejtownik.android.quests.widget.QuestWidgetCoordinator
+import pl.hejtownik.android.quests.widget.QuestWidgetHost
+import pl.hejtownik.android.quests.widget.QuestWidgetPublisher
+import pl.hejtownik.android.quests.widget.QuestWidgetRunner
+import pl.hejtownik.android.quests.widget.QuestWidgetScheduler
+import pl.hejtownik.android.quests.widget.QuestWidgetStore
+import pl.hejtownik.android.quests.widget.QuestWidgetViews
+import pl.hejtownik.android.quests.widget.StoringQuestWidgetPublisher
+import pl.hejtownik.android.quests.widget.WorkManagerQuestWidgetScheduler
 import pl.hejtownik.android.messages.notify.ResourceNotifyStrings
 import pl.hejtownik.android.messages.notify.SystemSettingsLinks
 import pl.hejtownik.android.nav.ShellRequests
@@ -126,10 +143,39 @@ import pl.hejtownik.android.notifications.UnreadBadgeViewModel
 import pl.hejtownik.android.notifications.UnreadCountRefresher
 import pl.hejtownik.android.notifications.UnreadNotificationsStore
 import pl.hejtownik.android.newpost.ComposePostViewModel
+import pl.hejtownik.android.newpost.PostDraftSlot
+import pl.hejtownik.android.share.SharedPostInbox
+import pl.hejtownik.android.share.SharedPostToken
 import pl.hejtownik.android.newpost.PickedImageReader
+import pl.hejtownik.android.profileimages.BitmapProfileImageFitter
+import pl.hejtownik.android.profileimages.ProfileImageFitter
+import pl.hejtownik.android.profileimages.ProfileImagesGateway
+import pl.hejtownik.android.profileimages.ProfileImagesViewModel
+import pl.hejtownik.android.profileimages.RepositoryProfileImagesGateway
 import pl.hejtownik.android.profile.ProfileViewModel
 import pl.hejtownik.android.account.ViewerResolver
 import pl.hejtownik.android.account.ViewerStore
+import pl.hejtownik.android.commandcenter.CommandCenterSessions
+import pl.hejtownik.android.commandcenter.HistoryVault
+import pl.hejtownik.android.trends.CommandCenterDataEraser
+import pl.hejtownik.android.trends.HistoryForgetter
+import pl.hejtownik.core.livewatch.hot.StaffActivityRules
+import pl.hejtownik.android.trends.SecretHistoryVault
+import pl.hejtownik.android.commandcenter.CommandCenterViewModel
+import pl.hejtownik.android.commandcenter.LiveCommandCenterSessions
+import pl.hejtownik.android.commandcenter.RequestUsageMemory
+import pl.hejtownik.android.commandcenter.PulseBadge
+import pl.hejtownik.android.commandcenter.WatchControls
+import pl.hejtownik.android.commandcenter.demo.CommandCenterDemoViewModel
+import pl.hejtownik.android.watch.RuntimeWatchControls
+import pl.hejtownik.android.watch.SecretWatchListStore
+import pl.hejtownik.android.watch.WatchEditorViewModel
+import pl.hejtownik.android.watch.WatchListStore
+import pl.hejtownik.android.watch.WatchRuntime
+import pl.hejtownik.android.commandcenter.demo.DemoRuns
+import pl.hejtownik.android.commandcenter.demo.SyntheticDemoRuns
+import pl.hejtownik.android.moderation.ActionLogForgetter
+import pl.hejtownik.android.moderation.ActionLogViewModel
 import pl.hejtownik.android.moderation.ContentModerationViewModel
 import pl.hejtownik.android.moderation.ModerationEffectTexts
 import pl.hejtownik.android.moderation.ModerationFeatures
@@ -149,6 +195,9 @@ import pl.hejtownik.core.repo.QuestRepository
 import pl.hejtownik.core.repo.UploadTarget
 import pl.hejtownik.core.repo.moderationRepository
 import pl.hejtownik.android.root.RootViewModel
+import pl.hejtownik.android.mute.DataStoreMuteList
+import pl.hejtownik.android.mute.MuteListStore
+import pl.hejtownik.android.mute.MuteSettingsViewModel
 import pl.hejtownik.android.search.DataStoreSearchHistory
 import pl.hejtownik.android.search.SearchHistoryStore
 import pl.hejtownik.android.search.SearchViewModel
@@ -199,6 +248,7 @@ import pl.hejtownik.android.standing.WarningSheetViewModel
 import pl.hejtownik.android.useractions.BlockedUsersViewModel
 import pl.hejtownik.android.useractions.ReportViewModel
 import pl.hejtownik.core.auth.SecretStore
+import pl.hejtownik.core.moderation.ActionLog
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.di.authModule
@@ -207,12 +257,27 @@ import pl.hejtownik.core.di.coreModule
 import pl.hejtownik.core.platform.defaultUserAgent
 
 internal const val APPLICATION_SCOPE = "applicationScope"
+
+internal const val HISTORY_STORE = "historyStore"
 internal const val TOR_ENGINE = "torEngine"
 
 val appModule: Module = module {
 
 
-    viewModel { RootViewModel(sessionManager = get(), savedStateHandle = get(), beforeLogout = { get<MessagingCoordinator>().beforeLogout() }) }
+
+    viewModel {
+        RootViewModel(
+            sessionManager = get(),
+            savedStateHandle = get(),
+            beforeLogout = {
+                try {
+                    get<MessagingCoordinator>().beforeLogout()
+                } finally {
+                    get<WatchRuntime>().deleteOnLogout()
+                }
+            },
+        )
+    }
 
     viewModelOf(::LoginViewModel)
 
@@ -299,6 +364,7 @@ val appModule: Module = module {
             offersWireGuard = BuildConfig.ROUTE_WIREGUARD,
             torHeldNotice = get(),
             notificationsAllowed = { SystemNotificationPermission(androidContext()).allowed() },
+            probe = RouteProbe(routed = get(), direct = { RouteProbe.directClient() }, userAgent = defaultUserAgent()),
         )
     }
     single {
@@ -333,7 +399,7 @@ val appModule: Module = module {
         moderationRepository(get()) { viewerStore.moderatorLevel.value }
     }
     viewModel { ChristmasGiftViewModel(repository = get()) }
-    viewModel { pl.hejtownik.android.quests.QuestsViewModel(repository = get(), sessionManager = get(), preferences = get()) }
+    viewModel { pl.hejtownik.android.quests.QuestsViewModel(repository = get(), sessionManager = get(), preferences = get(), widget = get()) }
     viewModel {
         pl.hejtownik.android.quests.GivePiorunyViewModel(
             posts = get(), quests = get<QuestRepository>(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get(),
@@ -362,9 +428,54 @@ val appModule: Module = module {
         AndroidWebLoginDriver(contextProvider = { scope.androidContext() }, gate = LazyWebViewGate(lazy { get<WebViewGate>() }))
     }
     single<ModerationEffectTexts> { ResourceModerationEffectTexts(androidContext()) }
+
+
+
+
+
+    single<CommandCenterSessions> {
+        val viewerStore = get<ViewerStore>()
+        val refresher = get<UnreadCountRefresher>()
+        val route = get<RoutePolicy>()
+        LiveCommandCenterSessions(
+            reads = liveReads(get(), level = { viewerStore.moderatorLevel.value }),
+            clock = kotlin.time.Clock.System,
+            refreshSession = { refresher.refresh() },
+            onBaseForbidden = { viewerStore.revokeModerator() },
+            routeSlow = route.view().map { it.mode != RouteMode.Off }.distinctUntilChanged()
+                .stateIn(get<CoroutineScope>(named(APPLICATION_SCOPE)), SharingStarted.Eagerly, route.mode != RouteMode.Off),
+            watch = get<WatchControls>(),
+            vault = get(),
+            staffNames = { viewerStore.moderatorLevel.value.hasAtLeast(StaffActivityRules.BREAKDOWN_MIN_LEVEL) },
+            account = { viewerStore.username.value },
+            usage = get(),
+        )
+    }
+
+    single { RequestUsageMemory() }
+    single { PulseBadge() }
+    viewModel { CommandCenterViewModel(sessions = get(), viewer = get(), settings = get(), messages = get(), badge = get()) }
+
+    single { SecretHistoryVault(secrets = get<SecretStore>(named(HISTORY_STORE)), legacy = get<SecretStore>()) }
+    single<HistoryVault> { get<SecretHistoryVault>() }
+    single<CommandCenterDataEraser> { get<SecretHistoryVault>() }
+    single { HistoryForgetter(sessionManager = get(), vault = get(), settings = get(), scope = get(named(APPLICATION_SCOPE)), usage = get()) }
+
+    single<WatchListStore> { SecretWatchListStore(get<SecretStore>()) }
+    single { WatchRuntime(store = get(), viewer = get(), clock = kotlin.time.Clock.System, scope = get(named(APPLICATION_SCOPE))) }
+    single<WatchControls> { RuntimeWatchControls(runtime = get(), clock = kotlin.time.Clock.System, scope = get(named(APPLICATION_SCOPE))) }
+    viewModel { WatchEditorViewModel(runtime = get()) }
+
+    single<DemoRuns> { SyntheticDemoRuns() }
+    viewModel { CommandCenterDemoViewModel(runs = get()) }
     viewModel { ReportsViewModel(moderation = get(), viewer = get()) }
-    viewModel { (type: String, identifier: String) -> ReportGroupViewModel(type = type, identifier = identifier, moderation = get(), viewer = get(), writes = get()) }
-    viewModel { ContentModerationViewModel(viewer = get(), writes = get()) }
+    viewModel { (type: String, identifier: String) -> ReportGroupViewModel(type = type, identifier = identifier, moderation = get(), viewer = get(), writes = get(), log = get<ActionLog>(), messages = get()) }
+    viewModel { ContentModerationViewModel(viewer = get(), writes = get(), log = get<ActionLog>(), messages = get()) }
+
+
+    single { ActionLog(secrets = get<SecretStore>(), clock = kotlin.time.Clock.System) }
+    single { ActionLogForgetter(sessionManager = get(), log = get(), scope = get(named(APPLICATION_SCOPE))) }
+    viewModel { ActionLogViewModel(log = get(), viewer = get()) }
 
     single { ViewerResolver(users = get(), sessionManager = get(), viewer = get()) }
 
@@ -398,16 +509,21 @@ val appModule: Module = module {
             savedState = get(),
             localSettings = get(),
             contentPreferences = get(),
+            muteList = get(),
         )
     }
     viewModelOf(::TagPickerViewModel)
 
     single<SearchHistoryStore> { DataStoreSearchHistory.open(androidContext()) }
 
+    single<MuteListStore> { DataStoreMuteList.open(androidContext()) }
+
     viewModel {
         SearchViewModel(
             posts = get(),
             users = get(),
+            communities = get(),
+            tags = get(),
             sessionManager = get(),
             interactions = get(),
             strings = get(),
@@ -424,11 +540,19 @@ val appModule: Module = module {
         SavedPostsViewModel(posts = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get())
     }
 
+    viewModel { pl.hejtownik.android.drafts.DraftsViewModel(persistence = get(), sessionManager = get(), messages = get()) }
+
     viewModel {
         VideoFeedViewModel(posts = get(), sessionManager = get(), interactions = get(), strings = get(), savedState = get(), contentPreferences = get())
     }
 
     single<PickedImageReader> { ContentResolverImageReader(androidContext()) }
+    single<ProfileImageFitter> { BitmapProfileImageFitter() }
+    single<ProfileImagesGateway> {
+        val refresher = get<UnreadCountRefresher>()
+        RepositoryProfileImagesGateway(posts = get(), images = get(), refresh = { refresher.refresh() })
+    }
+    viewModel { ProfileImagesViewModel(reader = get(), fitter = get(), gateway = get(), sessionManager = get()) }
     single<ImageUploader> { val posts = get<PostRepository>(); ImageUploader { bytes, name, mime -> posts.uploadImage(bytes, name, mime, UploadTarget.Attachment) } }
 
     viewModel { params ->
@@ -442,6 +566,11 @@ val appModule: Module = module {
             tags = get(),
             persist = get(),
             editSlug = params.getOrNull<String>(),
+            draft = params.getOrNull<PostDraftSlot>()?.id,
+            messages = get(),
+            shared = params.getOrNull<SharedPostToken>()?.let { get<SharedPostInbox>().take(it.value) },
+            fromShare = params.getOrNull<SharedPostToken>() != null,
+            onSharedSettled = { params.getOrNull<SharedPostToken>()?.let { token -> get<SharedPostInbox>().markSettled(token.value) } },
         )
     }
 
@@ -489,6 +618,7 @@ val appModule: Module = module {
             strings = get(),
             savedState = get(),
             contentPreferences = get(),
+            muteList = get(),
         )
     }
 
@@ -503,10 +633,12 @@ val appModule: Module = module {
             strings = get(),
             savedState = get(),
             contentPreferences = get(),
+            muteList = get(),
         )
     }
     viewModel { CommunitiesHubViewModel(communities = get(), sessionManager = get(), localSettings = get(), savedState = get()) }
     viewModel { TagListsViewModel(tags = get(), sessionManager = get(), messages = get()) }
+    viewModel { MuteSettingsViewModel(store = get()) }
 
     viewModel {
         NotificationsViewModel(
@@ -543,6 +675,7 @@ val appModule: Module = module {
 
     single { ForegroundState() }
     single { ShellRequests() }
+    single { SharedPostInbox() }
     single<NotifyStrings> { ResourceNotifyStrings(androidContext()) }
     single { NotificationChannels(androidContext()) }
     single { PendingIntents(androidContext()) }
@@ -602,6 +735,35 @@ val appModule: Module = module {
             scheduler = get(),
             notifier = get(),
             permission = SystemNotificationPermission(androidContext()),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+    single<QuestWidgetStore> { DataStoreQuestWidgetStore.open(androidContext()) }
+    single { AppWidgetQuestWidgets(androidContext(), store = get(), session = get(), views = QuestWidgetViews(androidContext(), get())) }
+    single<QuestWidgetHost> { get<AppWidgetQuestWidgets>() }
+    single<QuestWidgetScheduler> { WorkManagerQuestWidgetScheduler(androidContext()) }
+    single<QuestWidgetPublisher> { StoringQuestWidgetPublisher(
+            store = get(), host = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            account = { (get<SessionManager>().state.value as? SessionState.LoggedIn)?.username },
+        ) }
+    single {
+        QuestWidgetRunner(
+            session = get(),
+            quests = get<QuestRepository>(),
+            store = get(),
+            host = get(),
+            questsOff = { get<ContentPreferencesSource>().preferences.value.let { it.settled && it.questsOff } },
+            quietHours = { get<LocalSettingsStore>().settings.value.messaging.quietHours },
+            isForeground = { get<ForegroundState>().isForeground },
+            route = get(),
+        )
+    }
+    single {
+        QuestWidgetCoordinator(
+            sessions = get<SessionManager>().state,
+            host = get(),
+            store = get(),
+            scheduler = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     }
@@ -703,6 +865,7 @@ val appModule: Module = module {
             stats = get(),
             route = get(),
             notices = get(),
+            commandCenterData = get(),
         )
     }
 
@@ -738,12 +901,13 @@ val appModule: Module = module {
     }
 }
 
-fun hejtownikModules(secretStore: SecretStore, route: RoutePolicy, userAgent: String = defaultUserAgent()): List<Module> = listOf(
+fun hejtownikModules(secretStore: SecretStore, route: RoutePolicy, userAgent: String = defaultUserAgent(), historyStore: SecretStore = secretStore): List<Module> = listOf(
+    module { single<SecretStore>(named(HISTORY_STORE)) { historyStore } },
 
 
     module { single<RoutePolicy> { route } },
     coreModule(userAgent, route = route),
-    authModule(secretStore, userAgent),
+    authModule(secretStore, userAgent, route = route),
     contentModule(),
     statsModule(userAgent),
     appModule,

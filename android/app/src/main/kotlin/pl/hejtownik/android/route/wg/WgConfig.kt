@@ -82,6 +82,11 @@ class WgConfig internal constructor(
         keepalive?.let { appendLine("PersistentKeepalive = $it") }
     }
 
+    fun pokeServer(): String? {
+        val families = addresses.map { ':' in it }.toSet()
+        return dnsServers.firstOrNull { (':' in it) in families } ?: dnsServers.firstOrNull()
+    }
+
     override fun toString(): String = "WgConfig(redacted)"
 }
 

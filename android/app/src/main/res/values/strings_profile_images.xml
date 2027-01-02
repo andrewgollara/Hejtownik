@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_profile_images">Zmień avatar, baner i userbar</string>
+    <string name="profile_images_title">Zdjęcia profilu</string>
+    <string name="profile_images_kind_group">Które zdjęcie zmieniasz</string>
+    <string name="profile_images_kind_avatar">Avatar</string>
+    <string name="profile_images_kind_banner">Baner</string>
+    <string name="profile_images_kind_userbar">Userbar</string>
+    <string name="profile_images_size_avatar">Avatar jest kwadratem, do %1$s × %2$s px.</string>
+    <string name="profile_images_size_banner">Baner jest szerokim pasem w proporcji 3 : 1, do %1$s × %2$s px.</string>
+    <string name="profile_images_size_userbar">Userbar jest wąskim paskiem w proporcji 5 : 1, do %1$s × %2$s px.</string>
+    <string name="profile_images_mode_group">Jak dopasować zdjęcie</string>
+    <string name="profile_images_mode_crop">Przytnij</string>
+    <string name="profile_images_mode_whole">Dopasuj całe</string>
+    <string name="profile_images_pick">Wybierz zdjęcie</string>
+    <string name="profile_images_pick_another">Wybierz inne zdjęcie</string>
+    <string name="profile_images_save">Zapisz</string>
+    <string name="profile_images_saving">Zapisuję zdjęcie</string>
+    <string name="profile_images_discard">Odrzuć</string>
+    <string name="profile_images_empty">Nie wybrano zdjęcia. Zdjęcie wybierzesz w systemowym oknie wyboru, aplikacja nie prosi o dostęp do Twoich plików.</string>
+    <string name="profile_images_reading">Przygotowuję podgląd…</string>
+    <string name="profile_images_preview_description">Podgląd zdjęcia, tak jak trafi na serwer</string>
+    <string name="profile_images_saved">Zapisano. Nowe zdjęcie jest na twoim profilu.</string>
+    <string name="profile_images_privacy">Zdjęcie trafia tylko do serwera hejto (api.hejto.pl) i dopiero po dotknięciu „Zapisz”. Przed wysłaniem aplikacja zmniejsza je i zapisuje od nowa, więc lokalizacja i inne dane z pliku nie są wysyłane. Animowany GIF staje się zwykłym, nieruchomym obrazem.</string>
+    <string name="profile_images_problem_unsupported">Obsługujemy tylko zdjęcia JPEG, PNG, WebP i GIF. Wybierz inne.</string>
+    <string name="profile_images_problem_unreadable">Nie udało się odczytać zdjęcia. Wybierz je jeszcze raz.</string>
+    <string name="profile_images_problem_too_large">Zdjęcie jest za duże. Wybierz mniejsze.</string>
+    <string name="profile_images_problem_network">Nie udało się wysłać zdjęcia, brak połączenia. Zdjęcie profilu się nie zmieniło.</string>
+    <string name="profile_images_problem_server">Serwer ma problem. Spróbuj ponownie za chwilę.</string>
+    <string name="profile_images_problem_server_detail">Serwer ma problem: %1$s. Spróbuj ponownie za chwilę.</string>
+    <string name="profile_images_problem_rejected">Serwer nie przyjął zdjęcia. Wybierz inne.</string>
+    <string name="profile_images_problem_rejected_detail">Serwer nie przyjął zdjęcia: %1$s</string>
+    <string name="profile_images_problem_rate_limited">Za dużo prób. Spróbuj ponownie za chwilę.</string>
+    <string name="profile_images_problem_unconfirmed">Nie udało się potwierdzić przesłania zdjęcia. Dotknij „Zapisz”, żeby spróbować ponownie.</string>
+    <string name="profile_images_problem_session">Sesja wygasła. Zaloguj się i dotknij „Zapisz” jeszcze raz.</string>
+    <string name="profile_images_problem_dismiss">Zamknij</string>
+</resources>

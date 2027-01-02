@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct RootView: View {
     @State private var model: RootModel
+    @State private var appearance: AppearanceModel
     private let session: SessionClient
     private let posts: PostsClient
     private let social: SocialClient
@@ -9,6 +10,7 @@ public struct RootView: View {
 
     public init(model: RootModel, session: SessionClient, posts: PostsClient, social: SocialClient, openPostOnStart: String? = nil) {
         _model = State(initialValue: model)
+        _appearance = State(initialValue: AppearanceModel(store: UserDefaultsAppearanceStore()))
         self.session = session
         self.posts = posts
         self.social = social
@@ -28,6 +30,7 @@ public struct RootView: View {
                     session: session,
                     posts: posts,
                     social: social,
+                    appearance: appearance,
                     openPostOnStart: openPostOnStart,
                     onShowLogin: { model.showLogin() },
                     onLogout: { model.logout() }
@@ -35,6 +38,7 @@ public struct RootView: View {
             }
         }
         .tint(HejtoTheme.brand)
+        .preferredColorScheme(appearance.choice.colorScheme)
         .task { model.start() }
     }
 }

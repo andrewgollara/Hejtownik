@@ -30,6 +30,9 @@ import pl.hejtownik.android.interact.InteractionRunner
 import pl.hejtownik.android.interact.RelationState
 import pl.hejtownik.android.interact.SnackbarText
 import pl.hejtownik.android.interact.WriteKind
+import pl.hejtownik.android.mute.MemoryMuteList
+import pl.hejtownik.android.mute.MuteListStore
+import pl.hejtownik.android.mute.MuteNotice
 import pl.hejtownik.core.api.ApiError
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
@@ -44,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -80,6 +84,7 @@ class TagViewModelTest {
         session: SessionManager,
         name: String = "kotlin",
         handle: SavedStateHandle = SavedStateHandle(),
+        mute: MuteListStore? = null,
     ): TagViewModel {
         harness = InteractionHarness(dispatcher, posts, session)
         return TagViewModel(
@@ -92,6 +97,7 @@ class TagViewModelTest {
             messages = harness.messages,
             strings = TestFeedStrings,
             savedState = handle,
+            muteList = mute,
             clock = clock,
             zone = { ZoneId.of("Europe/Warsaw") },
         )
@@ -129,6 +135,82 @@ class TagViewModelTest {
         assertEquals(emptyList(), query.users)
     }
 
+    private fun mutedSlugs(vm: TagViewModel) = vm.current.list.items.filter { it.mutedBy != null }.map { it.slug }
+
+    @Test
+    fun theTagCanBePutOnTheMuteListAndTakenOffAgain() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        val mute = MemoryMuteList()
+        val vm = viewModel(guestSession(dispatcher), mute = mute)
+        advanceUntilIdle()
+        assertFalse(vm.current.muted)
+        vm.toggleMute()
+        advanceUntilIdle()
+        assertEquals(listOf("#kotlin"), mute.entries.value)
+        assertTrue(vm.current.muted)
+        assertNull(vm.current.muteNotice)
+        vm.toggleMute()
+        advanceUntilIdle()
+        assertEquals(emptyList(), mute.entries.value)
+        assertFalse(vm.current.muted)
+    }
+
+    @Test
+    fun aTagAlreadyOnTheListShowsAsMuted() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        val vm = viewModel(guestSession(dispatcher), mute = MemoryMuteList(listOf("#Kotlin")))
+        advanceUntilIdle()
+        assertTrue(vm.current.muted)
+    }
+
+    @Test
+    fun aRefusedMuteSaysWhyAndLeavesTheListAlone() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        val full = MemoryMuteList(List(100) { "wpis$it" })
+        val vm = viewModel(guestSession(dispatcher), mute = full)
+        advanceUntilIdle()
+        vm.toggleMute()
+        assertEquals(MuteNotice.ListFull, vm.current.muteNotice)
+        assertFalse(vm.current.muted)
+        assertEquals(100, full.entries.value.size)
+
+        val long = "a".repeat(41)
+        tags.details[long] = ApiResult.Ok(tag(name = long))
+        val vmLong = viewModel(guestSession(dispatcher), name = long, mute = MemoryMuteList())
+        advanceUntilIdle()
+        vmLong.toggleMute()
+        assertEquals(MuteNotice.TooLong, vmLong.current.muteNotice)
+
+        tags.details["x"] = ApiResult.Ok(tag(name = "x"))
+        val vmShort = viewModel(guestSession(dispatcher), name = "x", mute = MemoryMuteList())
+        advanceUntilIdle()
+        vmShort.toggleMute()
+        assertEquals(MuteNotice.TooShort, vmShort.current.muteNotice)
+    }
+
+    @Test
+    fun theOtherEntriesHidePostsOnATagPageButItsOwnTagDoesNot() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        posts.feedPages[1] = listOf(
+            testPost(slug = "a", title = "Zwykły", tags = listOf("kotlin")),
+            testPost(slug = "b", title = "Pijemy kawa", tags = listOf("kotlin")),
+        )
+        val vm = viewModel(guestSession(dispatcher), mute = MemoryMuteList(listOf("#kotlin", "kawa")))
+        advanceUntilIdle()
+        assertEquals(listOf("b"), mutedSlugs(vm))
+        assertEquals("kawa", vm.current.list.items.last().mutedBy?.entry)
+    }
+
+    @Test
+    fun aMuteThatWasNotAskedForCostsNoRequest() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        val vm = viewModel(guestSession(dispatcher), mute = MemoryMuteList())
+        advanceUntilIdle()
+        vm.toggleMute()
+        advanceUntilIdle()
+        assertEquals(1, posts.feedQueries.size)
+    }
+
     @Test
     fun anUnknownTagIsNotFoundAndNoPostsAreAskedFor() = runTest(dispatcher) {
         val vm = viewModel(guestSession(dispatcher), name = "nieistnieje")
@@ -160,6 +242,8 @@ class TagViewModelTest {
         advanceUntilIdle()
         assertEquals(FeedLoadState.Empty, vm.current.list.loadState)
     }
+
+
 
     @Test
     fun theViewersRelationComesFromTheTag() = runTest(dispatcher) {
@@ -246,6 +330,8 @@ class TagViewModelTest {
         assertEquals(listOf("tag:kotlin"), tags.detailCalls)
     }
 
+
+
     @Test
     fun aRankedSortReloadsTheFirstPageWithItsPeriod() = runTest(dispatcher) {
         tags.details["kotlin"] = ApiResult.Ok(tag())
@@ -303,6 +389,8 @@ class TagViewModelTest {
         assertEquals(FeedSort.MostLiked, posts.feedQueries.single().sort)
     }
 
+
+
     @Test
     fun pullToRefreshReloadsTheTagAndTheFirstPageKeepingWhatIsOnScreen() = runTest(dispatcher) {
         tags.details["kotlin"] = ApiResult.Ok(tag(postCount = 1))
@@ -349,5 +437,29 @@ class TagViewModelTest {
         advanceUntilIdle()
         assertIs<TagHeaderState.Content>(vm.current.header)
         assertNull(harness.messages.current.value)
+    }
+
+    @Test
+    fun aHiddenPostLeavesTheTagPageAndTheUndoBringsItBack() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        posts.feedPages[1] = tagged("a", "b")
+        val mute = MemoryMuteList()
+        val vm = viewModel(guestSession(dispatcher), mute = mute)
+        advanceUntilIdle()
+        vm.hidePost("a")
+        assertEquals(listOf("b"), vm.current.list.items.map { it.slug })
+        assertEquals(listOf("a"), mute.hidden.value)
+        harness.messages.performAction(assertNotNull(harness.messages.current.value))
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b"), vm.current.list.items.map { it.slug })
+    }
+
+    @Test
+    fun aPostHiddenBeforeStaysOutOnThePageOfItsOwnTagToo() = runTest(dispatcher) {
+        tags.details["kotlin"] = ApiResult.Ok(tag())
+        posts.feedPages[1] = tagged("a", "b")
+        val vm = viewModel(guestSession(dispatcher), mute = MemoryMuteList(initialHidden = listOf("a")))
+        advanceUntilIdle()
+        assertEquals(listOf("b"), vm.current.list.items.map { it.slug })
     }
 }

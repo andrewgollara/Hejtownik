@@ -20,14 +20,19 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import pl.hejtownik.android.newpost.ComposePostViewModel
 import pl.hejtownik.android.profile.ProfileTarget
+import pl.hejtownik.android.share.SharedPostInbox
+import pl.hejtownik.android.share.SharedPostToken
 import pl.hejtownik.android.standing.RecordsKind
 import pl.hejtownik.android.route.FakeRoutePolicy
 import pl.hejtownik.core.auth.SecretStore
+import pl.hejtownik.core.share.SharedPost
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 
@@ -101,6 +106,21 @@ class KoinGraphTest {
                 assertTrue(expected in names, "$expected must be bound in the graph (found $names)")
             }
             for (type in strings) assertNotNull(koin.get<Any>(type), "${type.simpleName} resolved to null")
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun aShareTokenGivesTheEditorTheSharedTextFromTheInbox() {
+        val koin = startKoin()
+        try {
+            val inbox = koin.get<SharedPostInbox>()
+            inbox.offer(SharedPost.Text("Ala ma kota"))
+            val token = inbox.pending.value!!.token
+            val editor = koin.get<ComposePostViewModel>(parameters = { parametersOf(SavedStateHandle(), SharedPostToken(token)) })
+            assertEquals("Ala ma kota", editor.state.value.text)
+            assertNull(inbox.pending.value, "taken once")
         } finally {
             koin.close()
         }

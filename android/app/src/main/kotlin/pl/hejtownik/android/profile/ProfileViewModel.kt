@@ -139,6 +139,19 @@ class ProfileViewModel(
         followWhoTheViewerIs()
         learnWhoTheViewerIs()
         refreshWhenOwnContentChanges()
+        refreshWhenTheViewersPicturesChange()
+    }
+
+    private fun refreshWhenTheViewersPicturesChange() {
+        viewModelScope.launch {
+            var shown: List<String?>? = null
+            viewer.account.collect { account ->
+                val pictures = account?.let { listOf(it.avatarUrl, it.backgroundUrl, it.userbarUrl) }
+                val changed = shown != null && pictures != null && pictures != shown
+                shown = pictures
+                if (changed && _state.value.isOwn && _state.value.header is ProfileHeaderState.Content) loadHeader(keepContent = true)
+            }
+        }
     }
 
     private fun refreshWhenOwnContentChanges() {
@@ -174,6 +187,8 @@ class ProfileViewModel(
             viewer.username.collect { _state.update { it.copy(isOwn = isTheViewers()) } }
         }
     }
+
+
 
     private fun loadHeader(keepContent: Boolean) {
         headerJob?.cancel()
@@ -240,6 +255,7 @@ class ProfileViewModel(
                     val previous = shownFor
                     shownFor = name
 
+
                     forgetTheNoteOfThePreviousAccount()
                     if (target is ProfileTarget.Own && (name == null || previous != null)) {
 
@@ -295,6 +311,8 @@ class ProfileViewModel(
             activeLoader?.retry()
         }
     }
+
+
 
     fun selectView(view: ProfileView) {
         if (_state.value.view == view) return
@@ -358,6 +376,8 @@ class ProfileViewModel(
         )
     }
 
+
+
     fun toggleFollow(wantsFollowed: Boolean, onRequireLogin: () -> Unit) {
         if (_state.value.isOwn) return
         relations?.toggleFollow(wantsFollowed, onRequireLogin)
@@ -384,6 +404,8 @@ class ProfileViewModel(
             },
         )
     }
+
+
 
     fun openNoteEditor(onRequireLogin: () -> Unit) {
         if (_state.value.isOwn) return

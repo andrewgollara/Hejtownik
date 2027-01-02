@@ -13,12 +13,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pl.hejtownik.android.ComposeTestRules
+import pl.hejtownik.core.automation.AutomationKind
+import pl.hejtownik.core.automation.DryRunEntry
+import pl.hejtownik.core.automation.NoteCode
+import pl.hejtownik.core.automation.QuestTask
+import pl.hejtownik.core.automation.StatusLine
 import pl.hejtownik.core.automation.StopReason
 import pl.hejtownik.core.automation.StopRecord
 import pl.hejtownik.designsystem.theme.HejtownikTheme
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
@@ -37,7 +43,7 @@ class QuestAutomationScreenTest {
         compose.setContent {
             HejtownikTheme(dynamicColor = false) {
                 QuestAutomationContent(
-                    ui = ui, onEnabled = enable, onPiorun = {}, onStart = {}, onComment = {}, onSaveComments = {}, onStop = stops,
+                    ui = ui, onEnabled = enable, onPiorun = {}, onStart = {}, onComment = {}, onDryRun = {}, onQuiet = {}, onSaveComments = {}, onStop = stops,
                     onConfirmConsent = confirm, onDismissConsent = dismiss, zone = ZoneOffset.UTC,
                 )
             }
@@ -84,5 +90,55 @@ class QuestAutomationScreenTest {
         show(QuestAutomationUi(lockedUntil = at + 20.hours, lastStop = StopRecord(StopReason.TooManyRequests, at - 4.hours)))
         compose.onNodeWithText("Powód: serwis odpowiedział, że zapytań jest za dużo", substring = true).assertIsDisplayed()
     }
-}
 
+    @Test
+    fun theStatusLineSaysWhatTheAutomationDoesAndOpensTheScreenOnATap() {
+        var opened = 0
+        compose.setContent {
+            HejtownikTheme(dynamicColor = false) {
+                QuestAutomationStatusLineContent(
+                    StatusLine(NoteCode.Working, QuestTask.GivePiorunyToComments, nextIn = 42.seconds), onOpen = { opened++ }, zone = ZoneOffset.UTC,
+                )
+            }
+        }
+
+        compose.onNodeWithText("Automat: piorunuje komentarze, następny za 0:42").assertIsDisplayed().performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun aStopWaitingForTheOwnerIsTheLineAndNamesTheReason() {
+        compose.setContent {
+            HejtownikTheme(dynamicColor = false) { QuestAutomationStatusLineContent(StatusLine(stop = StopReason.NoProgress), onOpen = {}, zone = ZoneOffset.UTC) }
+        }
+
+        compose.onNodeWithText("Automat zatrzymany: licznik wyzwania nie rośnie").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWaitsNameTheirReasonAndTheHour() {
+        val until = Instant.parse("2027-03-04T07:00:00Z")
+        compose.setContent {
+            HejtownikTheme(dynamicColor = false) {
+                androidx.compose.foundation.layout.Column {
+                    QuestAutomationStatusLineContent(StatusLine(NoteCode.QuietHours, until = until), onOpen = {}, zone = ZoneOffset.UTC)
+                    QuestAutomationStatusLineContent(StatusLine(NoteCode.NeedsOthers), onOpen = {}, zone = ZoneOffset.UTC)
+                }
+            }
+        }
+
+        compose.onNodeWithText("Automat czeka do 07:00 (godziny ciszy)").assertIsDisplayed()
+        compose.onNodeWithText("Automat czeka: to wyzwanie wymaga piorunów od innych").assertIsDisplayed()
+    }
+
+    @Test
+    fun theRehearsalListsWhatItWouldDo() {
+        show(
+            QuestAutomationUi(
+                dryLog = listOf(DryRunEntry(at, AutomationKind.CommentLike, "wpis-1", "c1", "ola", "Dobre jest", "q1")),
+            ),
+        )
+        compose.onNodeWithText("piorun dla komentarza „Dobre jest” (ola) w wpis-1").assertExists()
+    }
+}

@@ -11,8 +11,9 @@ public struct NotificationItem: Equatable, Hashable, Identifiable, Sendable {
     public var isRead: Bool
     public var resourceName: String?
     public var resourceAction: String?
+    public var postSlug: String?
 
-    public init(uuid: String, type: String = "", excerpt: String = "", senderName: String? = nil, senderAvatarURLs: [String: String] = [:], createdAt: Date, isRead: Bool = false, resourceName: String? = nil, resourceAction: String? = nil) {
+    public init(uuid: String, type: String = "", excerpt: String = "", senderName: String? = nil, senderAvatarURLs: [String: String] = [:], createdAt: Date, isRead: Bool = false, resourceName: String? = nil, resourceAction: String? = nil, postSlug: String? = nil) {
         self.uuid = uuid
         self.type = type
         self.excerpt = excerpt
@@ -22,6 +23,7 @@ public struct NotificationItem: Equatable, Hashable, Identifiable, Sendable {
         self.isRead = isRead
         self.resourceName = resourceName
         self.resourceAction = resourceAction
+        self.postSlug = postSlug
     }
 }
 
@@ -88,5 +90,26 @@ public struct TagInfo: Equatable, Hashable, Identifiable, Sendable {
         self.numFollows = numFollows
         self.isFollowed = isFollowed
         self.isBlocked = isBlocked
+    }
+}
+
+public struct CommunityInfo: Equatable, Hashable, Identifiable, Sendable {
+    public var id: String { slug }
+    public var slug: String
+    public var name: String
+    public var description: String?
+    public var numMembers: Int
+    public var numPosts: Int
+    public var isMember: Bool
+    public var avatarURLs: [String: String]
+
+    public init(slug: String, name: String, description: String? = nil, numMembers: Int = 0, numPosts: Int = 0, isMember: Bool = false, avatarURLs: [String: String] = [:]) {
+        self.slug = slug
+        self.name = name
+        self.description = description
+        self.numMembers = numMembers
+        self.numPosts = numPosts
+        self.isMember = isMember
+        self.avatarURLs = avatarURLs
     }
 }

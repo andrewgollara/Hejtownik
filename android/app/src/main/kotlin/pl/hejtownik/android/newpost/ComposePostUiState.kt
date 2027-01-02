@@ -8,6 +8,8 @@ import pl.hejtownik.core.repo.NewPoll
 import pl.hejtownik.core.repo.PollProblem
 import pl.hejtownik.designsystem.text.CharacterBudget
 
+data class PostDraftSlot(val id: String)
+
 enum class PostKind(val wire: String, val stored: String) {
     Discussion("discussion", "discussion"),
     Link("link", "link"),
@@ -23,7 +25,6 @@ enum class PostKind(val wire: String, val stored: String) {
 enum class ComposeField { Community, Title, Link, Text, Images, Poll }
 
 sealed interface FieldProblem {
-
     data object Required : FieldProblem
 
     data object TitleTooShort : FieldProblem
@@ -52,7 +53,6 @@ enum class Phase { Editing, Publishing, Loading }
 data class EditBaseline(val text: String, val title: String, val nsfw: Boolean, val imageIds: List<Int>)
 
 enum class UploadFailure {
-
     Unreadable,
 
     TooLarge,
@@ -65,7 +65,6 @@ enum class UploadFailure {
 }
 
 sealed interface AttachmentStatus {
-
     data object Idle : AttachmentStatus
 
     data object Uploading : AttachmentStatus
@@ -75,12 +74,10 @@ sealed interface AttachmentStatus {
 }
 
 data class AttachedImage(val id: Int, val uri: String, val status: AttachmentStatus = AttachmentStatus.Idle) {
-
     override fun toString(): String = "AttachedImage(id=$id, status=${status::class.simpleName})"
 }
 
 sealed interface PublishError {
-
     data class Rejected(val detail: String) : PublishError
 
     data class Image(val number: Int, val failure: UploadFailure) : PublishError
@@ -88,7 +85,6 @@ sealed interface PublishError {
     data class Failed(val reason: FailureReason, val detail: String = "") : PublishError
 
     companion object {
-
         const val MAX_DETAIL_LENGTH = 200
 
         private const val LINE_SEPARATOR = 0x2028
@@ -126,15 +122,17 @@ data class ComposePostUiState(
     val error: PublishError? = null,
     val fieldProblems: Map<ComposeField, FieldProblem> = emptyMap(),
     val confirmingDiscard: Boolean = false,
-
     val tagSuggestions: List<String> = emptyList(),
     val editSlug: String? = null,
     val baseline: EditBaseline? = null,
     val loadProblem: EditProblem? = null,
-
     val poll: PollDraft? = null,
+    val draftsFull: Boolean = false,
 ) {
     val isEdit: Boolean get() = editSlug != null
+
+    val canSaveDraft: Boolean
+        get() = editSlug == null && !draftsFull && phase == Phase.Editing && (text.isNotBlank() || title.isNotBlank() || link.isNotBlank())
 
     val offersPoll: Boolean get() = kind == PostKind.Discussion && editSlug == null
 
@@ -158,7 +156,6 @@ data class ComposePostUiState(
 }
 
 sealed interface ComposePostEvent {
-
     data object Close : ComposePostEvent
 }
 

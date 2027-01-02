@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -39,6 +43,7 @@ import org.koin.core.parameter.parametersOf
 import pl.hejtownik.android.R
 import pl.hejtownik.android.interact.RelationState
 import pl.hejtownik.android.nav.ContentNavigation
+import pl.hejtownik.android.mute.MuteNotice
 import pl.hejtownik.android.tag.TagHeaderState
 import pl.hejtownik.android.tag.TagHeaderUi
 import pl.hejtownik.android.tag.TagUiState
@@ -49,6 +54,7 @@ import pl.hejtownik.android.ui.common.LabeledCount
 import pl.hejtownik.android.ui.common.LoadingPanel
 import pl.hejtownik.android.ui.common.NotFoundPanel
 import pl.hejtownik.android.ui.common.RelationButtons
+import pl.hejtownik.android.ui.mute.messageRes
 import pl.hejtownik.android.ui.feed.FeedErrorState
 import pl.hejtownik.android.ui.feed.PostListActions
 import pl.hejtownik.android.ui.feed.PostListSection
@@ -58,6 +64,7 @@ import pl.hejtownik.core.repo.Period
 import pl.hejtownik.designsystem.component.HejtoDetailTopBar
 import pl.hejtownik.designsystem.component.HejtoNavBarDefaults
 import pl.hejtownik.designsystem.theme.HejtownikTheme
+import pl.hejtownik.designsystem.theme.MinTouchTarget
 
 private val SideMargin = 16.dp
 
@@ -71,6 +78,7 @@ fun TagPageScreen(
     viewModel: TagViewModel = koinViewModel(parameters = { parametersOf(name) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
@@ -92,10 +100,13 @@ fun TagPageScreen(
                         onRetry = viewModel::retry,
                         onLoadNext = viewModel::loadNext,
                         onResume = viewModel::relabel,
+                        onContinueAfterMute = viewModel::continueAfterMute,
+                        onHide = viewModel::hidePost,
                     )
                 },
                 onFollowToggle = { wants -> viewModel.toggleFollow(wants, onRequireLogin) },
                 onBlockToggle = { wants -> viewModel.toggleBlock(wants, onRequireLogin) },
+                onMuteToggle = viewModel::toggleMute,
                 onSortChange = viewModel::setSort,
                 onPeriodChange = viewModel::setPeriod,
                 onBack = onBack,
@@ -117,6 +128,7 @@ fun TagContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = HejtoNavBarDefaults.ContentBottomPadding,
+    onMuteToggle: (() -> Unit)? = null,
 ) {
     when (val header = state.header) {
         TagHeaderState.Loading -> LoadingPanel(stringResource(R.string.tag_loading), modifier)
@@ -155,6 +167,9 @@ fun TagContent(
                             relation = state.relation,
                             onFollowToggle = onFollowToggle,
                             onBlockToggle = onBlockToggle,
+                            muted = state.muted,
+                            muteNotice = state.muteNotice,
+                            onMuteToggle = onMuteToggle,
                         )
                     }
                     item(key = "#ordering", contentType = "ordering") {
@@ -188,6 +203,9 @@ fun TagHeader(
     onFollowToggle: (wantsFollowed: Boolean) -> Unit,
     onBlockToggle: (wantsBlocked: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    muteNotice: MuteNotice? = null,
+    onMuteToggle: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = SideMargin),
@@ -219,6 +237,17 @@ fun TagHeader(
             onFollowToggle = onFollowToggle,
             onBlockToggle = onBlockToggle,
         )
+        if (onMuteToggle != null) {
+            TextButton(onClick = onMuteToggle, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+                Text(stringResource(if (muted) R.string.tag_unmute else R.string.tag_mute))
+            }
+            Text(
+                text = stringResource(muteNotice?.messageRes() ?: R.string.tag_mute_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         if (relation.blocked) {
             Text(
                 text = stringResource(R.string.tag_blocked_notice),

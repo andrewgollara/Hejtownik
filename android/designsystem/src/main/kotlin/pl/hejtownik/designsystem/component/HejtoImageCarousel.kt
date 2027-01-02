@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import pl.hejtownik.designsystem.R
 import pl.hejtownik.designsystem.motion.LocalReducedMotion
 import pl.hejtownik.designsystem.theme.HejtoCardMetrics
@@ -79,7 +78,7 @@ fun HejtoImageCarousel(
 
             key = { index -> "$index:${images[index].url}" },
         ) { page ->
-            AsyncImage(
+            HejtoPicture(
                 model = images[page].url,
                 contentDescription = stringResource(R.string.ds_post_image),
                 contentScale = ContentScale.Fit,

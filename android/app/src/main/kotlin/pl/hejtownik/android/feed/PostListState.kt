@@ -8,6 +8,7 @@ data class PostListState(
     val endReached: Boolean = false,
     val appendError: FeedError? = null,
     val refreshError: FeedError? = null,
+    val mutePaused: Boolean = false,
 )
 
 fun PostListState.withoutUnsaved(): PostListState {

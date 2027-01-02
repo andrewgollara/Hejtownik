@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.hejtownik.android.feed.ContentPreferencesSource
+import pl.hejtownik.android.quests.widget.QuestWidgetPublisher
 import pl.hejtownik.core.api.ApiResult
 import pl.hejtownik.core.auth.SessionManager
 import pl.hejtownik.core.auth.SessionState
@@ -65,6 +66,7 @@ class QuestsViewModel(
     private val sessionManager: SessionManager,
     private val preferences: ContentPreferencesSource,
     private val clock: Clock = Clock.System,
+    private val widget: QuestWidgetPublisher = QuestWidgetPublisher.None,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -79,6 +81,12 @@ class QuestsViewModel(
     private var loadJob: Job? = null
     private var generation = 0
     private var lastReadAt: Instant? = null
+    private var publishedOff: Boolean? = null
+
+    private fun publish(items: List<UserQuest>, off: Boolean) {
+        publishedOff = off
+        widget.published(items, off)
+    }
 
     init {
         if (_state.value.loggedIn) load(refreshing = false)
@@ -99,7 +107,10 @@ class QuestsViewModel(
             }
         }
         viewModelScope.launch {
-            preferences.preferences.map { it.questsOff }.distinctUntilChanged().collect { off -> _state.update { it.copy(questsOff = off) } }
+            preferences.preferences.map { it.questsOff }.distinctUntilChanged().collect { off ->
+                _state.update { it.copy(questsOff = off) }
+                _state.value.let { if (it.loggedIn && it.load == QuestsLoad.Ready && publishedOff != off) publish(it.quests, off) }
+            }
         }
     }
 
@@ -134,8 +145,11 @@ class QuestsViewModel(
             if (mine != generation) return@launch
             lastReadAt = clock.now()
             when (result) {
-                is ApiResult.Ok -> _state.update {
-                    it.copy(now = clock.now(), load = QuestsLoad.Ready, quests = result.value.items, problem = null, refreshing = false)
+                is ApiResult.Ok -> {
+                    _state.update {
+                        it.copy(now = clock.now(), load = QuestsLoad.Ready, quests = result.value.items, problem = null, refreshing = false)
+                    }
+                    publish(result.value.items, _state.value.questsOff)
                 }
                 is ApiResult.Err -> {
                     val problem = result.toQuestProblem()

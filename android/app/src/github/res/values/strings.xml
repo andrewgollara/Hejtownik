@@ -15,11 +15,21 @@
 
     <string name="qa_kinds_heading">Co ma robić</string>
     <string name="qa_kind_piorun">Rozdawaj pioruny</string>
-    <string name="qa_kind_piorun_hint">Przy wyzwaniu „daj N piorunów” daje pioruny wpisom z kanału, których jeszcze nie piorunowałeś, aż do progu wyzwania i nie dalej.</string>
+    <string name="qa_kind_piorun_hint">Przy wyzwaniu „daj N piorunów” daje pioruny wpisom z kanału, których jeszcze nie piorunowałeś, a przy wyzwaniu „zapiorunuj N komentarzy” komentarzom pod nimi, aż do progu wyzwania i nie dalej. Wyzwań „zdobądź pioruny” nie wykonuje, bo zależą od innych osób.</string>
     <string name="qa_kind_start">Rozpoczynaj kolejne wyzwanie</string>
     <string name="qa_kind_start_hint">Gdy lista wyzwań pokazuje, że można zacząć nowe.</string>
     <string name="qa_kind_comment">Komentuj</string>
     <string name="qa_kind_comment_hint">Tylko przy wyzwaniu, które wymaga komentarzy, i tylko tekstami z Twojej listy poniżej. Przy pustej liście ten krok jest pomijany.</string>
+
+    <string name="qa_care_heading">Ostrożność</string>
+    <string name="qa_dry_run">Tryb próbny</string>
+    <string name="qa_dry_run_hint">Czyta i wybiera tak jak naprawdę, ale niczego nie wysyła. Poniżej pokazuje, co by zrobił.</string>
+    <string name="qa_quiet">Godziny ciszy</string>
+    <string name="qa_quiet_hint">Bez żadnych akcji między 00:00 a 07:00.</string>
+    <string name="qa_dry_heading">Zrobiłbym</string>
+    <string name="qa_dry_post_like">piorun dla wpisu %1$s</string>
+    <string name="qa_dry_comment_like">piorun dla komentarza „%1$s” (%2$s) w %3$s</string>
+    <string name="qa_dry_comment">komentarz we wpisie %1$s</string>
 
     <string name="qa_comments_heading">Twoje teksty komentarzy</string>
     <string name="qa_comments_field">Jeden tekst w wierszu</string>
@@ -45,6 +55,8 @@
     <string name="qa_reason_ban_hint">odpowiedź serwisu wskazuje na ograniczenie konta</string>
     <string name="qa_reason_no_progress">licznik wyzwania nie rośnie</string>
     <string name="qa_reason_refused">serwis odrzucił kilka akcji z rzędu</string>
+    <string name="qa_reason_server_errors">serwis wielokrotnie odpowiedział błędem</string>
+    <string name="qa_reason_route_closed">połączenie (Tor lub WireGuard) nie działało przez godzinę</string>
     <string name="qa_reason_state_lost">zapisany stan automatyzacji był nieczytelny</string>
     <string name="qa_reason_manual">zatrzymane przez Ciebie</string>
 
@@ -55,4 +67,31 @@
     <string name="qa_notify_stopped_title">Automatyzacja wyzwań zatrzymana</string>
     <string name="qa_notify_stopped_text">Powód: %1$s. Wyłączona na 24 godziny.</string>
     <string name="qa_notify_stopped_text_short">Powód: %1$s.</string>
+
+    <string name="qa_status_stopped">Automat zatrzymany: %1$s</string>
+    <string name="qa_status_starting">Automat włączony, sprawdza wyzwanie</string>
+    <string name="qa_status_working">Automat działa</string>
+    <string name="qa_status_giving_posts">Automat: piorunuje wpisy</string>
+    <string name="qa_status_giving_comments">Automat: piorunuje komentarze</string>
+    <string name="qa_status_writing">Automat: komentuje wpisy</string>
+    <string name="qa_status_next">, następny za %1$s</string>
+    <string name="qa_status_probing">Automat: sprawdza, czy licznik rośnie (pierwsza akcja)</string>
+    <string name="qa_status_dry_run">Automat (tryb próbny): wybiera i niczego nie wysyła</string>
+    <string name="qa_status_dry_run_done">Automat (tryb próbny): pokazał, co by zrobił; wyłącz tryb próbny, żeby działał naprawdę</string>
+    <string name="qa_status_blocks_unknown">Automat czeka: lista zablokowanych użytkowników nie jest jeszcze wczytana</string>
+    <string name="qa_status_quiet">Automat czeka do %1$s (godziny ciszy)</string>
+    <string name="qa_status_hourly_cap">Automat czeka: limit godzinny, wznowi o %1$s</string>
+    <string name="qa_status_daily_cap">Automat czeka: limit dobowy, wznowi o %1$s</string>
+    <string name="qa_status_read_cap">Automat czeka: limit odczytów, wznowi o %1$s</string>
+    <string name="qa_status_transient">Automat czeka: błąd sieci lub serwisu, spróbuje ponownie</string>
+    <string name="qa_status_route">Automat czeka: połączenie (Tor lub WireGuard) nie jest gotowe</string>
+    <string name="qa_status_needs_others">Automat czeka: to wyzwanie wymaga piorunów od innych</string>
+    <string name="qa_status_not_automated">Automat czeka: tego wyzwania nie umie wykonać</string>
+    <string name="qa_status_kind_off">Automat czeka: ta czynność jest wyłączona w ustawieniach</string>
+    <string name="qa_status_no_candidates">Automat czeka: nie ma teraz odpowiednich wpisów ani komentarzy</string>
+    <string name="qa_status_no_text">Automat czeka: brak tekstów komentarzy</string>
+    <string name="qa_status_no_threshold">Automat czeka: wyzwanie nie ma progu</string>
+    <string name="qa_status_complete">Automat: wyzwanie wykonane</string>
+    <string name="qa_status_no_quest">Automat czeka na wyzwanie</string>
+    <string name="qa_status_start_pending">Automat czeka: niedawno próbował rozpocząć wyzwanie</string>
 </resources>

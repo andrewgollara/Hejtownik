@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pl.hejtownik.android.R
 import pl.hejtownik.android.feed.FeedLoadState
+import pl.hejtownik.android.search.ResultListState
+import pl.hejtownik.android.search.SearchTab
 import pl.hejtownik.android.search.UserListState
 import pl.hejtownik.android.search.UserResultUi
 import pl.hejtownik.android.ui.common.LoadNextNearTheEnd
@@ -71,14 +73,37 @@ fun UserResultsList(
     onLoadNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    SearchResultsList(
+        list = list,
+        loadingDescription = stringResource(R.string.search_loading_users),
+        emptyTitle = stringResource(R.string.search_empty_users_title),
+        emptyBody = stringResource(R.string.search_empty_users_body, query),
+        keyOf = { it.username.lowercase() },
+        contentType = "user",
+        onRefresh = onRefresh,
+        onRetry = onRetry,
+        onLoadNext = onLoadNext,
+        modifier = modifier,
+    ) { user -> UserResultRow(user = user, onClick = { onOpenProfile(user.username) }) }
+}
+
+@Composable
+internal fun <R> SearchResultsList(
+    list: ResultListState<R>,
+    loadingDescription: String,
+    emptyTitle: String,
+    emptyBody: String,
+    keyOf: (R) -> String,
+    contentType: String,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadNext: () -> Unit,
+    modifier: Modifier = Modifier,
+    row: @Composable (R) -> Unit,
+) {
     when (val load = list.loadState) {
-        FeedLoadState.Initial -> LoadingPanel(description = stringResource(R.string.search_loading_users), modifier = modifier)
-        FeedLoadState.Empty -> FeedEmptyState(
-            onRefresh = onRefresh,
-            modifier = modifier,
-            title = stringResource(R.string.search_empty_users_title),
-            body = stringResource(R.string.search_empty_users_body, query),
-        )
+        FeedLoadState.Initial -> LoadingPanel(description = loadingDescription, modifier = modifier)
+        FeedLoadState.Empty -> FeedEmptyState(onRefresh = onRefresh, modifier = modifier, title = emptyTitle, body = emptyBody)
         is FeedLoadState.Error -> FeedErrorState(kind = load.kind, onRetry = onRetry, modifier = modifier)
         FeedLoadState.Content -> {
             val listState = rememberLazyListState()
@@ -90,9 +115,7 @@ fun UserResultsList(
                             FeedRefreshErrorBar(kind = kind, onRetry = onRetry, modifier = Modifier.padding(horizontal = SideMargin, vertical = 4.dp))
                         }
                     }
-                    items(items = list.items, key = { it.username.lowercase() }, contentType = { "user" }) { user ->
-                        UserResultRow(user = user, onClick = { onOpenProfile(user.username) })
-                    }
+                    items(items = list.items, key = keyOf, contentType = { contentType }) { item -> row(item) }
                     item(key = "#footer", contentType = "footer") {
                         FeedFooter(appending = list.appending, appendError = list.appendError, endReached = list.endReached, onRetry = onRetry)
                     }
@@ -151,6 +174,7 @@ fun UserResultRow(user: UserResultUi, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 fun SearchHintPanel(hasRecent: Boolean, modifier: Modifier = Modifier) {
 
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -173,12 +197,17 @@ fun SearchHintPanel(hasRecent: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SearchTooShortPanel(modifier: Modifier = Modifier) {
+fun SearchTooShortPanel(modifier: Modifier = Modifier, tab: SearchTab = SearchTab.Posts) {
+    val body = when (tab) {
+        SearchTab.Communities -> R.string.search_communities_short_body
+        SearchTab.Tags -> R.string.search_tags_short_body
+        else -> R.string.search_posts_short_body
+    }
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         HejtoState(
             kind = HejtoStateKind.Waiting,
             title = stringResource(R.string.search_posts_short_title),
-            body = stringResource(R.string.search_posts_short_body),
+            body = stringResource(body),
         )
     }
 }

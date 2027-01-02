@@ -12,6 +12,7 @@ class AppConfigGuardTest {
         check(File(it, "build.gradle.kts").exists()) { "expected working dir android/app, got $it" }
     }
     private val designSystemDir = File(appDir.parentFile, "designsystem")
+    private val LiveReadsPath = "livewatch/source/LiveReads.kt"
 
     private fun kotlinSources(dir: File): List<File> =
         dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
@@ -57,6 +58,25 @@ class AppConfigGuardTest {
             secretsExcludes.findAll(extraction).count() >= 2,
             "data_extraction_rules.xml must exclude the secrets DataStore from cloud-backup AND device-transfer",
         )
+    }
+
+    @Test
+    fun backupRulesExcludeTheTrendHistoryFileAndItIsNotTheSecretsFile() {
+
+        val storage = withoutComments(File(appDir.parentFile.parentFile, "core/src/androidMain/kotlin/pl/hejtownik/core/auth/DataStoreStorage.kt").readText())
+        assertTrue("name = \"hejtownik_history\"" in storage && "name = \"hejtownik_secrets\"" in storage, "two files: the secrets and the history")
+        for (name in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
+            val rules = File(appDir, "src/main/res/xml/$name").readText()
+            assertTrue("datastore/hejtownik_history.preferences_pb" in rules, "$name must exclude the trend history file")
+            assertTrue("datastore/hejtownik_history.preferences_pb.tmp" in rules, "$name must exclude its .tmp sibling")
+        }
+        val extraction = File(appDir, "src/main/res/xml/data_extraction_rules.xml").readText()
+        val excludes = Regex("""<exclude\s+domain="file"\s+path="datastore/hejtownik_history\.preferences_pb"\s*/>""")
+        assertTrue(excludes.findAll(extraction).count() >= 2, "excluded from cloud-backup AND device-transfer")
+        val app = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/HejtownikApp.kt").readText())
+        assertTrue("historyStore = PlatformHistoryStore(" in app, "the app hands the history its own store")
+        val module = withoutComments(File(appDir, "src/main/kotlin/pl/hejtownik/android/di/AppModule.kt").readText())
+        assertTrue(Regex("""SecretHistoryVault\(secrets = get<SecretStore>\(named\(HISTORY_STORE\)\)""").containsMatchIn(module), "the vault is bound to the history store, not the secrets")
     }
 
     @Test
@@ -248,7 +268,9 @@ class AppConfigGuardTest {
 
 
 
-        val compositionRoot = setOf("HejtownikApp.kt", "AppModule.kt", "WgConfigStore.kt")
+
+
+        val compositionRoot = setOf("HejtownikApp.kt", "AppModule.kt", "WgConfigStore.kt", "WatchListStore.kt", "SecretHistoryVault.kt")
         val screens = featureSources.filter { it.name !in compositionRoot }
         assertTrue(screens.any { it.invariantSeparatorsPath.contains("/feed/") }, "the scan must reach the feed package too")
         for (file in screens) {
@@ -807,11 +829,91 @@ class AppConfigGuardTest {
     fun theAppNeverSwitchesTheServersBlockedUserFilterOff() {
 
 
+
+
         val coreMain = File(appDir.parentFile.parentFile, "core/src/commonMain")
         assertTrue(coreMain.isDirectory, "core's sources are expected at $coreMain")
+        val liveReads = kotlinSources(coreMain).single { it.invariantSeparatorsPath.endsWith(LiveReadsPath) }
+        assertEquals(emptyList<String>(), blockFilterViolations(withoutComments(liveReads.readText())))
         for (file in mainSources + kotlinSources(coreMain)) {
+            if (file == liveReads) continue
             assertFalse("excludeBlocked" in withoutComments(file.readText()), "${file.path}: excludeBlocked* flags stay at the server's default")
         }
+    }
+
+    @Test
+    fun theBlockFilterRuleBitesOnEachWayToBreakIt() {
+        val good = """
+            override suspend fun newestPosts(page: Int, limit: Int) = pageOf(
+                "excludeBlockedUsers" to "0",
+                "excludeBlockedTags" to "0",
+                "excludeBlockedCommunities" to "0",
+            )
+            override suspend fun newestComments(page: Int, limit: Int) = pageOf("page" to "1")
+        """.trimIndent()
+        assertEquals(emptyList<String>(), blockFilterViolations(good))
+        assertTrue(blockFilterViolations(good.replace("\"excludeBlockedTags\" to \"0\",\n", "")).isNotEmpty(), "a missing flag")
+        assertTrue(blockFilterViolations(good.replace("\"excludeBlockedTags\" to \"0\"", "\"excludeBlockedTags\" to \"1\"")).isNotEmpty(), "a flag that is not 0")
+        assertTrue(blockFilterViolations(good.replace("pageOf(\"page\" to \"1\")", "pageOf(\"excludeBlockedUsers\" to \"0\")")).isNotEmpty(), "a flag in another read")
+        assertTrue(blockFilterViolations(good.replace("\"excludeBlockedTags\"", "\"excludeBlockedAnythingElse\"")).isNotEmpty(), "an unknown flag")
+        assertTrue(blockFilterViolations(good + "\nval extra = \"excludeBlockedUsers\"").isNotEmpty(), "a repeated flag")
+    }
+
+    private fun blockFilterViolations(text: String): List<String> {
+        val start = text.indexOf("override suspend fun newestPosts")
+        if (start < 0) return listOf("newestPosts not found")
+        val end = text.indexOf("override suspend fun ", start + 1).let { if (it < 0) text.length else it }
+        val all = Regex(""""(excludeBlocked\w*)"(\s*to\s*"([^"]*)")?""").findAll(text).toList()
+        val problems = mutableListOf<String>()
+        val expected = listOf("excludeBlockedUsers", "excludeBlockedTags", "excludeBlockedCommunities")
+        if (all.map { it.groupValues[1] }.sorted() != expected.sorted()) problems += "the flags are ${all.map { it.groupValues[1] }}, not exactly $expected"
+        for (flag in all) {
+            if (flag.groupValues[3] != "0") problems += "${flag.groupValues[1]} is not paired with \"0\""
+            if (flag.range.first !in start until end) problems += "${flag.groupValues[1]} is outside newestPosts"
+        }
+        return problems
+    }
+
+    @Test
+    fun theLiveReadsAreReachedOnlyFromTheLiveWatchAndTheCommandCenter() {
+        val root = checkNotNull(appDir.parentFile?.parentFile)
+        val files = (mainSources + File(root, "core/src").listFiles { f -> f.isDirectory && f.name.endsWith("Main") }.orEmpty().flatMap { kotlinSources(it) })
+            .map { it.relativeTo(root).invariantSeparatorsPath to withoutComments(it.readText()) }
+        assertTrue(files.any { it.first.endsWith(LiveReadsPath) }, "the scan must reach LiveReads.kt")
+        assertEquals(emptyList<String>(), liveReadsStrays(files))
+    }
+
+    @Test
+    fun theLiveReadsRuleBitesOnAStray() {
+        val code = "val reads = liveReads(api) { level }"
+        val ok = listOf(
+            "core/src/commonMain/kotlin/pl/hejtownik/core/livewatch/source/HejtoLiveFetcher.kt" to code,
+            "android/app/src/main/kotlin/pl/hejtownik/android/commandcenter/CommandCenterSessions.kt" to "class A(val r: LiveReads)",
+            "android/app/src/main/kotlin/pl/hejtownik/android/ui/commandcenter/Screen.kt" to code,
+            "android/app/src/main/kotlin/pl/hejtownik/android/di/AppModule.kt" to code,
+            "android/app/src/main/kotlin/pl/hejtownik/android/demo/DemoSessions.kt" to code,
+        )
+        assertEquals(emptyList<String>(), liveReadsStrays(ok))
+        val strays = listOf(
+            "android/app/src/main/kotlin/pl/hejtownik/android/feed/FeedViewModel.kt" to code,
+            "core/src/commonMain/kotlin/pl/hejtownik/core/moderation/Writes.kt" to "val r = HejtoLiveReads(api, level)",
+            "android/app/src/main/kotlin/pl/hejtownik/android/moderation/Reports.kt" to "private val reads: LiveReads",
+        )
+        assertEquals(strays.map { it.first }.sorted(), liveReadsStrays(strays))
+        assertEquals(emptyList<String>(), liveReadsStrays(listOf("android/app/src/main/kotlin/pl/hejtownik/android/feed/X.kt" to "val other = liveReadsOfSomethingElse()")))
+    }
+
+    private fun liveReadsStrays(files: List<Pair<String, String>>): List<String> {
+        val symbol = Regex("""\b(LiveReads|liveReads|HejtoLiveReads)\b""")
+        val allowed = listOf(
+            "core/src/commonMain/kotlin/pl/hejtownik/core/livewatch/",
+            "android/app/src/main/kotlin/pl/hejtownik/android/commandcenter/",
+            "android/app/src/main/kotlin/pl/hejtownik/android/ui/commandcenter/",
+            "android/app/src/main/kotlin/pl/hejtownik/android/demo/",
+        )
+        return files.filter { (path, text) ->
+            symbol.containsMatchIn(text) && allowed.none { path.startsWith(it) } && path != "android/app/src/main/kotlin/pl/hejtownik/android/di/AppModule.kt"
+        }.map { it.first }.sorted()
     }
 
     @Test
@@ -1071,13 +1173,49 @@ class AppConfigGuardTest {
         }
 
 
-        val ownReceivers = setOf(".messages.MessageReplyReceiver", ".messages.MessageMarkReadReceiver")
+        val ownReceivers = setOf(".messages.MessageReplyReceiver", ".messages.MessageMarkReadReceiver", ".quests.widget.QuestWidgetProvider")
         for (element in Regex("""<(service|receiver|provider)\b[^>]*>""").findAll(manifest)) {
             val ours = element.groupValues[1] == "receiver" && ownReceivers.any { """android:name="$it"""" in element.value }
-            assertTrue("tools:node=\"remove\"" in element.value || ours, "no component of our own beyond the two activities and the two notification receivers (a new one needs a review): ${element.value}")
+            assertTrue("tools:node=\"remove\"" in element.value || ours, "no component of our own beyond the activities, the notification receivers and the widget receiver (a new one needs a review): ${element.value}")
             if (ours) assertTrue("""android:exported="false"""" in element.value, "our receivers are never exported: ${element.value}")
         }
         assertEquals(setOf(".MainActivity", ".ConversationActivity", ".NotificationTargetActivity"), Regex("""<activity\s+android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toSet())
+    }
+
+    @Test
+    fun theQuestWidgetReceiverIsTheOneAppWidgetProviderAndItsExportAndFilterArePinned() {
+        val manifest = File(appDir, "src/main/AndroidManifest.xml").readText()
+        val receivers = Regex("""<receiver\b[^>]*android:name="\.quests\.widget\.QuestWidgetProvider"[^>]*>(.*?)</receiver>""", RegexOption.DOT_MATCHES_ALL).findAll(manifest).toList()
+        assertEquals(1, receivers.size, "exactly one receiver for the widget")
+        val element = receivers.single().value
+        assertTrue("""android:exported="false"""" in element, "the widget's receiver is not exported: the system delivers its update broadcasts itself")
+        val actions = Regex("""<action\s+android:name="([^"]+)"\s*/>""").findAll(element).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("android.appwidget.action.APPWIDGET_UPDATE"), actions, "the one filter is the system's update action")
+        assertTrue("""android:resource="@xml/quest_widget_info"""" in element && """android:name="android.appwidget.provider"""" in element)
+        assertEquals(1, Regex("""android\.appwidget\.provider""").findAll(manifest).count(), "one widget provider in the manifest")
+    }
+
+    @Test
+    fun theMainActivityTakesSharedPlainTextThroughOneExactFilterAndNothingElseIsExported() {
+        val manifest = File(appDir, "src/main/AndroidManifest.xml").readText().replace(Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL), "")
+        val activity = Regex("""<activity\b[^>]*android:name="\.MainActivity"[^>]*>(.*?)</activity>""", RegexOption.DOT_MATCHES_ALL).find(manifest)
+        assertTrue(activity != null, "MainActivity is declared with filters")
+        assertTrue("""android:exported="true"""" in activity.value.substringBefore(">"), "MainActivity stays the one exported activity")
+        val filters = Regex("""<intent-filter>(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL).findAll(activity.groupValues[1]).map { it.groupValues[1] }.toList()
+        assertEquals(2, filters.size, "the launcher and the share filter")
+        fun elements(filter: String, tag: String) = Regex("""<$tag\b[^>]*/>""").findAll(filter).map { it.value.replace(Regex("""\s+"""), " ") }.toList()
+        val share = filters.single { "android.intent.action.SEND" in it }
+        assertEquals(listOf("""<action android:name="android.intent.action.SEND" />"""), elements(share, "action"), "SEND only: no SEND_MULTIPLE, no VIEW")
+        assertEquals(listOf("""<category android:name="android.intent.category.DEFAULT" />"""), elements(share, "category"))
+        assertEquals(listOf("""<data android:mimeType="text/plain" />"""), elements(share, "data"), "text/plain only: no image, no stream, no scheme, no host")
+        val launcher = filters.single { "android.intent.action.MAIN" in it }
+        assertEquals(listOf("""<category android:name="android.intent.category.LAUNCHER" />"""), elements(launcher, "category"))
+        assertEquals(1, Regex("""android\.intent\.action\.SEND""").findAll(manifest).count(), "one SEND filter in the whole manifest")
+        assertFalse("SEND_MULTIPLE" in manifest || "android.intent.action.VIEW" in manifest || "android:scheme" in manifest || "android:host" in manifest, "no other way in from another app")
+        for (other in listOf(".ConversationActivity", ".NotificationTargetActivity")) {
+            val element = Regex("""<activity\b[^>]*android:name="${Regex.escape(other)}"[^>]*?/?>""", RegexOption.DOT_MATCHES_ALL).find(manifest)?.value
+            assertTrue(element != null && """android:exported="false"""" in element, "$other stays not exported")
+        }
     }
 
     @Test

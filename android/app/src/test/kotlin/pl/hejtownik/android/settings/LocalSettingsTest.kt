@@ -64,6 +64,8 @@ class LocalSettingsTest {
         for ((choice, systemDark, expected) in table) assertEquals(expected, choice.isDark(systemDark), "$choice, phone dark=$systemDark")
     }
 
+
+
     private val dir = createTempDirectory("hejtownik-settings").toFile()
     private val scopes = mutableListOf<CoroutineScope>()
 
@@ -78,7 +80,6 @@ class LocalSettingsTest {
     private fun file() = File(dir, "settings.preferences_pb")
 
     private class Opened(val store: DataStoreLocalSettings, val scope: CoroutineScope, val dataStore: DataStore<Preferences>) {
-
         fun close() = runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
     }
 
@@ -120,6 +121,24 @@ class LocalSettingsTest {
         first.close()
 
         assertEquals(LocalSettings(ThemeChoice.Dark, dynamicColor = true, previewsFromOtherSites = true), openOver(disk).store.settings.value)
+    }
+
+    @Test
+    fun theCommandCenterLayoutAndDayCapSurviveARestartAndABadStoredValueIsDropped() = runBlocking {
+        val disk = InMemoryPreferences()
+        val first = openOver(disk)
+        first.store.update { it.copy(commandCenter = it.commandCenter.copy(dayCap = 1_000, widgetOrder = listOf("Trends", "Pulse"), hiddenWidgets = setOf("HotSpots"))) }
+        withTimeout(5_000) { disk.data.first { it[stringPreferencesKey("command_center_hidden_widgets")] == "HotSpots" } }
+        first.close()
+
+        val back = openOver(disk).store.settings.value.commandCenter
+        assertEquals(1_000, back.dayCap)
+        assertEquals(listOf("Trends", "Pulse"), back.widgetOrder)
+        assertEquals(setOf("HotSpots"), back.hiddenWidgets)
+
+        val wrong = InMemoryPreferences()
+        wrong.updateData { it.toMutablePreferences().also { p -> p[androidx.datastore.preferences.core.intPreferencesKey("command_center_day_cap")] = 7 } }
+        assertEquals(null, openOver(wrong).store.settings.value.commandCenter.dayCap, "a cap outside the allowed range is not applied")
     }
 
     @Test
@@ -336,6 +355,8 @@ class LocalSettingsTest {
         assertEquals(LocalSettings(theme = ThemeChoice.Dark, homeView = HomeChoice.New, fontSize = FontSizeChoice.Large), changed.withDefaultLook())
     }
 
+
+
     @Test
     fun theAppearanceIsDefaultOnlyWhenTheLookAndBothSizesAre() {
         assertTrue(LocalSettings().isDefaultAppearance())
@@ -361,6 +382,8 @@ class LocalSettingsTest {
         assertEquals(LocalSettings(theme = ThemeChoice.Dark, homeView = HomeChoice.New), changed.withDefaultAppearance())
         assertTrue(changed.withDefaultAppearance().isDefaultAppearance())
     }
+
+
 
     @Test
     fun theWallpaperColoursAreOffWhenNeverStoredAndTheStoredChoiceIsKeptWhenItWas() = runBlocking {

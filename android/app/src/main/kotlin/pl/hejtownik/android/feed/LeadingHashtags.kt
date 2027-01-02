@@ -26,7 +26,8 @@ private fun leadingRun(content: String): LeadingRun? {
         val word = match.groupValues[1].ifEmpty { match.groupValues[2] }
         if (!isTagWord(word)) break
         val end = match.range.last + 1
-        val endsAtBlank = end >= text.length || text[end].isWhitespace()
+        val glued = HashtagToken.matchAt(text, end)?.let { isTagWord(it.groupValues[1].ifEmpty { it.groupValues[2] }) } == true
+        val endsAtBlank = end >= text.length || text[end].isWhitespace() || glued
         var gapEnd = end
         while (gapEnd < text.length && text[gapEnd].isWhitespace()) gapEnd++
         tokens += RunToken(word, endsAtBlank, text.substring(end, gapEnd).contains('\n'))

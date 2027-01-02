@@ -17,7 +17,6 @@ extension PostKind {
         } else if type == PostType.offer {
             self = .offer
         } else {
-
             self = .discussion
         }
     }
@@ -26,6 +25,19 @@ extension PostKind {
 extension RemoteImage {
     init(bridge image: ImageRef) {
         self.init(urls: image.urls, isVideo: (image.type ?? "").lowercased() == "video")
+    }
+}
+
+extension PollInfo {
+    init(bridge poll: BridgePoll) {
+        self.init(
+            uuid: poll.uuid,
+            title: poll.title,
+            options: poll.options.map { PollOptionInfo(title: $0.title, num: Int($0.num), numVotes: Int($0.numVotes)) },
+            totalVotes: Int(poll.totalVotes),
+            userVote: poll.userVote > 0 ? Int(poll.userVote) : nil,
+            isClosed: poll.isClosed
+        )
     }
 }
 
@@ -52,6 +64,8 @@ extension PostSummary {
             salePrice: post.salePrice,
             couponCode: post.couponCode,
             communityName: post.community?.name,
+            communitySlug: post.community?.slug,
+            poll: HejtownikIos.shared.pollOf(post: post).map { PollInfo(bridge: $0) },
             author: AuthorInfo(bridge: post.author),
             tags: post.tags.map { $0.name },
             nsfw: post.nsfw,

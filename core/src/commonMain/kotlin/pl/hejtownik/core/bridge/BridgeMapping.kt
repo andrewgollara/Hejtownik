@@ -9,7 +9,9 @@ import pl.hejtownik.core.auth.SessionState
 import pl.hejtownik.core.model.Comment
 import pl.hejtownik.core.model.Community
 import pl.hejtownik.core.model.Notification
+import pl.hejtownik.core.model.Poll
 import pl.hejtownik.core.model.Tag
+import pl.hejtownik.core.model.UploadedImage
 import pl.hejtownik.core.model.UserProfile
 import pl.hejtownik.core.model.Post
 
@@ -83,6 +85,7 @@ internal fun Notification.toBridge(): BridgeNotification = BridgeNotification(
     isRead = isRead,
     resourceName = resourceName,
     resourceAction = resourceAction,
+    postSlug = postSlug(),
 )
 
 internal fun ApiResult<Page<Notification>>.toNotificationsResult(): BridgeNotificationsResult = when (this) {
@@ -121,4 +124,33 @@ internal fun ApiResult<Page<UserProfile>>.toUsersResult(): BridgeUsersResult = w
 internal fun ApiResult<Page<Tag>>.toTagsResult(): BridgeTagsResult = when (this) {
     is ApiResult.Ok -> BridgeTagsResult(value.items.map { BridgeTag(it.name, it.numPosts, it.numFollows, it.isFollowed, it.isBlocked) }, value.hasNext, null)
     is ApiResult.Err -> BridgeTagsResult(emptyList(), false, error.toBridge())
+}
+
+internal fun Poll.toBridge(): BridgePoll = BridgePoll(
+    uuid = uuid,
+    title = title,
+    options = options.map { BridgePollOption(it.title, it.num, it.numVotes) },
+    totalVotes = totalVotes,
+    userVote = userVote ?: 0,
+    isClosed = isClosed,
+)
+
+internal fun Community.toBridgeInfo(): BridgeCommunityInfo = BridgeCommunityInfo(
+    slug = slug,
+    name = name,
+    about = description?.takeIf { it.isNotBlank() },
+    numMembers = numMembers,
+    numPosts = numPosts,
+    isMember = isMember,
+    avatarUrls = avatar?.urls.orEmpty(),
+)
+
+internal fun ApiResult<Community>.toCommunityResult(): BridgeCommunityResult = when (this) {
+    is ApiResult.Ok -> BridgeCommunityResult(value.toBridgeInfo(), null)
+    is ApiResult.Err -> BridgeCommunityResult(null, error.toBridge())
+}
+
+internal fun ApiResult<UploadedImage>.toUploadResult(): BridgeUploadResult = when (this) {
+    is ApiResult.Ok -> BridgeUploadResult(value.uuid, null)
+    is ApiResult.Err -> BridgeUploadResult(null, error.toBridge())
 }

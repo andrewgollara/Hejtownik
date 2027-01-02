@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import pl.hejtownik.designsystem.R
 import pl.hejtownik.designsystem.icon.HejtoIcons
@@ -76,10 +75,9 @@ fun HejtoPostCard(
     mediaContent: @Composable (MediaUi) -> Unit = { HejtoStaticMedia(it) },
     avatarModifier: Modifier = Modifier,
     likeHaptics: Boolean = true,
-
     onShowReactions: (() -> Unit)? = null,
-
     onSummon: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
 ) {
     val openPost = stringResource(R.string.ds_open_post)
     val feedback = LocalHapticFeedback.current
@@ -108,6 +106,7 @@ fun HejtoPostCard(
         val padding = density.cardPadding
         val gap = density.blockGap
         val masked = post.maskReason != null
+
 
         val showsLinkHost = !masked && !post.linkIsPreviewed && post.kind == PostCardKind.Link && !post.linkHost.isNullOrBlank()
         val showsPrice = !masked && post.kind == PostCardKind.Offer && post.price != null
@@ -144,6 +143,7 @@ fun HejtoPostCard(
                 }
             }
 
+
             if (!masked && !post.imageUrl.isNullOrBlank()) {
                 CardPicture(url = post.imageUrl, natural = look.naturalFeedImages, modifier = imageModifier.padding(top = gap))
             }
@@ -157,10 +157,12 @@ fun HejtoPostCard(
                         key(media.key) { mediaContent(media) }
                     }
 
+
                     if (showsLinkHost) LinkHostRow(host = post.linkHost.orEmpty())
                     if (showsPrice) post.price?.let { PriceRow(price = it) }
                 }
             }
+
 
             if (post.tags.isNotEmpty()) {
                 HejtoHashtagLine(tags = post.tags, onTagClick = onTagClick, startPadding = padding, modifier = Modifier.padding(top = HejtoSpacing.xs))
@@ -175,6 +177,7 @@ fun HejtoPostCard(
                 onFavoriteToggle = onFavoriteToggle,
                 onFollowToggle = onFollowToggle,
                 onSummon = onSummon,
+                onHide = onHide,
                 modifier = Modifier
                     .padding(start = padding, end = padding, bottom = padding - HejtoSpacing.xs)
                     .then(if (post.tags.isEmpty()) Modifier.padding(top = gap - HejtoSpacing.xs) else Modifier),
@@ -201,6 +204,8 @@ private fun TapCard(
         Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
     } else {
         Card(
+
+
 
             modifier = modifier
                 .clip(shape)
@@ -234,7 +239,7 @@ private fun CardPicture(url: String, natural: Boolean, modifier: Modifier = Modi
     } else {
         null
     }
-    AsyncImage(
+    HejtoPicture(
         model = url,
         contentDescription = stringResource(R.string.ds_post_image),
         contentScale = ContentScale.Crop,
